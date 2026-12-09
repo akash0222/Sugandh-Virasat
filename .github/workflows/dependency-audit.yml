@@ -1,0 +1,28 @@
+name: Dependency security audit
+on:
+  push:
+    branches:
+      - security/dependency-audit
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-fund --ignore-scripts
+      - name: Identify vulnerable packages
+        shell: bash
+        run: |
+          npm audit --json > audit.json || true
+          node --input-type=module -e '
+          import fs from "node:fs";
+          const a=JSON.parse(fs.readFileSync("audit.json","utf8"));
+          console.log("Audit summary:",JSON.stringify(a.metadata?.vulnerabilities||{}));
+          for (const [name,v] of Object.entries(a.vulnerabilities||{})) {
+            console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via}));
+          }
+          '
+          node --input-type=module -e 'import fs from "node:fs"; const a=JSON.parse(fs.readFileSync("audit.json","utf8"));if((a.metadata?.vulnerabilities?.critical||0)>0)process.exitCode=1;'
