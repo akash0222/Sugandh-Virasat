@@ -13,6 +13,11 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --no-fund --ignore-scripts
+      - name: Verify application build and server syntax
+        run: |
+          node --check api/index.js
+          node --check server.js
+          npm run build
       - name: Identify vulnerable packages
         shell: bash
         run: |
