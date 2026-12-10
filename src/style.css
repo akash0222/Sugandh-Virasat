@@ -301,3 +301,28 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .modal .photo-frame{height:100%;min-height:390px;aspect-ratio:auto}
 .site .modal .photo-frame .product-image{height:100%;max-height:none}
 @media(max-width:540px){.site .modal .photo-frame{min-height:240px;height:240px}}
+
+/* Each fragrance has its own consistent bottle-concept setting.
+   Custom owner-uploaded images remain unchanged and take priority. */
+.site .scent-concept{position:relative;width:100%;aspect-ratio:4/4.3;overflow:hidden;background:#e9ddc8}
+.site .scent-concept .art{height:100%;min-height:0;background:radial-gradient(ellipse at 48% 35%,#f8edd5 0%,var(--scent-soft,#e8d2af) 54%,var(--scent-deep,#9f805c) 125%);border:0}
+.site .scent-concept .art-orbit{border-color:var(--scent-ink,#aa8557);opacity:.48}
+.site .scent-concept .art-ornament{color:var(--scent-ink,#a58562);opacity:.24}
+.site .scent-motif{position:absolute;left:12px;top:3px;z-index:1;font:clamp(84px,11vw,150px) Georgia,serif;line-height:1;color:var(--scent-ink,#a58562);opacity:.26}
+.site .scent-concept-label{position:absolute;left:10px;bottom:10px;z-index:2;background:#fff9e8d9;color:#51412f;padding:6px 9px;font-size:9px;letter-spacing:.12em;font-weight:700}
+.site .scent-concept .art-caption{display:none}
+.site .scent-rose{--scent-soft:#f2c7c0;--scent-deep:#ac5361;--scent-ink:#8f304a}
+.site .scent-jasmine{--scent-soft:#e8ead2;--scent-deep:#99a67b;--scent-ink:#7a9159}
+.site .scent-earth{--scent-soft:#dac29f;--scent-deep:#816047;--scent-ink:#805b41}
+.site .scent-vetiver{--scent-soft:#d8e2c1;--scent-deep:#5e7653;--scent-ink:#5f7c51}
+.site .scent-sandalwood{--scent-soft:#edce9c;--scent-deep:#a2754b;--scent-ink:#926841}
+.site .scent-oud{--scent-soft:#ae9880;--scent-deep:#49342d;--scent-ink:#48362e}
+.site .scent-musk{--scent-soft:#eae6dd;--scent-deep:#b7a9a4;--scent-ink:#b2a09f}
+.site .scent-shamama{--scent-soft:#e0b781;--scent-deep:#885441;--scent-ink:#875742}
+.site .scent-saffron{--scent-soft:#f5c47a;--scent-deep:#c07735;--scent-ink:#b65b28}
+.site .scent-kewra{--scent-soft:#d7e7bb;--scent-deep:#799966;--scent-ink:#7a9966}
+.site .modal .scent-concept{min-height:390px;height:100%;aspect-ratio:auto}
+.site .modal .scent-concept .art{height:100%}
+@media(max-width:540px){.site .modal .scent-concept{min-height:240px;height:240px}}
+/* Prevent the sticky navigation from masking the start of hash-routed pages. */
+.site .page-heading{scroll-margin-top:110px}
