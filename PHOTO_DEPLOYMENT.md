@@ -1,6 +1,6 @@
 # Generated fragrance photography deployment
 
-The public catalogue supports ten AI-generated luxury attar concept photographs. The client code maps product codes `SV-001` through `SV-010` to `/products/SV-001.webp` through `/products/SV-010.webp`. The photos are enabled only if a matching `public/products/manifest.json` is present, so deploying code without the binary assets safely retains the existing illustrations.
+The public catalogue now displays ten AI-generated luxury attar concept photographs using the locally published optimized photo sprite (`public/products/attar-photo-sprite.webp`, 900 × 360 px). The first Gulab-e-Shahi image is additionally available at full card quality as `public/products/SV-001.webp`. The client code maps product codes `SV-001` through `SV-010` to `/products/SV-001.webp` through `/products/SV-010.webp`. The photos are enabled for codes listed in `public/products/manifest.json`. All ten are currently enabled, with administrator-supplied HTTPS image URLs taking priority. Other full-resolution files in the ZIP can be added later if needed; the currently deployed ten-image sprite already provides a complete photographic catalogue.
 
 ## Add the photo assets
 
