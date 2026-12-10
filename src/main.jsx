@@ -11,7 +11,26 @@ const families=["All","Floral","Earthy","Woody","Musk","Spiced"];
 const familyDetails=[["Floral","Petals & blossoms","✿"],["Earthy","Rain & rooted notes","◈"],["Woody","Warm & profound","♧"],["Musk","Soft & delicate","◇"],["Spiced","Warm & expressive","✧"]];
 const wa=t=>"https://wa.me/919956191939?text="+encodeURIComponent(t);
 function Bottle({index=0,label,variant=""}){return <div className={"art "+variant} role="img" aria-label={"Illustrative bottle for "+(label||names[index])}><span className="art-orbit art-orbit-one"/><span className="art-orbit art-orbit-two"/><span className="art-ornament">✳</span><div className="bottle"><div className="cap"/><div className="neck"/><div className="glass"><div className="glasslabel"><span className="mini-mark">❦</span><small>SUGANDH<br/>VIRASAT</small><b>{label||names[index]}</b></div></div></div><span className="art-caption">CONCEPT VISUAL</span></div>}
-function ProductVisual({product}){return product.imageUrl?<img className="product-image" src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer"/>:<Bottle index={product.i||0} label={product.name}/>}
+// Ingredient photography is editorial inspiration, not a photograph of a finished product.
+// Custom product images supplied through Admin always take priority.
+const inspirationPhotos={
+ "SV-001":"https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=850&q=80",
+ "SV-002":"https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=850&q=80",
+ "SV-003":"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=850&q=80",
+ "SV-004":"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=850&q=80",
+ "SV-005":"https://images.unsplash.com/photo-1448375240586-882707db888b?w=850&q=80",
+ "SV-006":"https://images.unsplash.com/photo-1519681393784-d120267933ba?w=850&q=80",
+ "SV-007":"https://images.unsplash.com/photo-1457089328109-e5d9bd499191?w=850&q=80",
+ "SV-008":"https://images.unsplash.com/photo-1509358271058-acd22cc93898?w=850&q=80",
+ "SV-009":"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=850&q=80",
+ "SV-010":"https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=850&q=80"
+};
+function ProductVisual({product}){
+ const [failed,setFailed]=useState(false);
+ const photo=product.imageUrl||inspirationPhotos[product.code];
+ useEffect(()=>setFailed(false),[photo]);
+ return photo&&!failed?<div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — fragrance inspiration photograph"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">FRAGRANCE INSPIRATION</span>}</div>:<Bottle index={product.i||0} label={product.name}/>;
+}
 
 function EnquiryForm({items=[],onSuccess}){const [state,setState]=useState({busy:false,error:"",success:""});async function submit(e){e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const name=String(data.get("name")||"").trim(),message=String(data.get("message")||"").trim(),phone=String(data.get("phone")||"").trim(),type=String(data.get("type")||"Retail");if(!name||message.length<5){setState({busy:false,error:"Please enter your name and a message of at least 5 characters.",success:""});return}setState({busy:true,error:"",success:""});try{const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,type,message,items,website:data.get("website")})});const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||"Unable to send enquiry");form.reset();setState({busy:false,error:"",success:"Thank you. Your enquiry has been received."});onSuccess?.()}catch(err){setState({busy:false,error:err.message||"We couldn't send your enquiry. Please try again or use WhatsApp.",success:""})}}
 return <form className="enquiry-form" onSubmit={submit}><div className="form-columns"><label>Your name <span>*</span><input name="name" autoComplete="name" placeholder="Full name" maxLength={100} required/></label><label>WhatsApp number <small>(optional)</small><input type="tel" name="phone" autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" maxLength={24}/></label></div><label>Enquiry type<select name="type"><option>Retail</option><option>Wholesale</option><option>Gifting</option></select></label><label>Your message <span>*</span><textarea name="message" minLength={5} maxLength={1000} placeholder="Tell us which fragrances or bottle sizes interest you..." required/></label><label className="hidden-honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label><button className="btn submit-btn" type="submit" disabled={state.busy}>{state.busy?"Sending enquiry…":"Send enquiry"} <span aria-hidden="true">↗</span></button>{state.error&&<p className="form-error" role="alert">{state.error}</p>}{state.success&&<p className="form-success" role="status">{state.success}</p>}<small>We use your details only to respond to your enquiry. No online prices or payments.</small></form>}
