@@ -8,6 +8,7 @@ import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
+import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -56,18 +57,20 @@ export function productBody(x){
   prices[size]=amount;
  }
  const uniqueSizes=[...new Set(sizes)];
+ const inventory=stockInput(x,uniqueSizes);
+ if(!inventory)return null;
  if(showPrice&&uniqueSizes.some(size=>prices[size]===undefined))return null;
  return {name,code,category,description,imageUrl,sizes:uniqueSizes,
-  active:x.active!==false,featured:x.featured===true,showPrice,prices,updatedAt:new Date()};
+  active:x.active!==false,featured:x.featured===true,showPrice,prices,...inventory,updatedAt:new Date()};
 }
 // Only publish pricing when the administrator explicitly enables it AND every
 // listed size has a complete, valid amount. Hidden prices never leave the API.
 export function publicProduct(product,id){
- const {prices,sizes,...rest}=product;
+ const {prices,sizes,stock,...rest}=product;
  const valid=product.showPrice===true&&Array.isArray(sizes)&&sizes.length>0&&
   sizes.every(size=>allowedSizes.includes(size)&&typeof prices?.[size]==="number"&&
     Number.isFinite(prices[size])&&prices[size]>0&&prices[size]<=9999999);
- return {...rest,sizes,showPrice:valid,...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
+ return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
 }
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
 app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1,showPrice:1,prices:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
@@ -81,6 +84,49 @@ const count=counter?.value?.count??counter?.count;
 if(typeof count!=="number"){console.error("Enquiry rate-limit counter did not return a document");return res.status(503).json({error:"Enquiry service temporarily unavailable"})}
 if(count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
 const doc={name:n,type:kind,phone,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
+async function readCommerce(db){
+ const doc=await db.collection("store_settings").findOne({_id:"commerce"});
+ return doc?{shipping:doc.shipping,policies:doc.policies}:defaultCommerce();
+}
+app.get("/api/storefront-config",async(req,res,next)=>{
+ try{
+  const db=await database();const settings=await readCommerce(db);
+  const {pincodes,...shipping}=settings.shipping;
+  res.json({shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
+ }catch(e){next(e)}
+});
+app.get("/api/shipping/check",async(req,res,next)=>{
+ try{
+  const db=await database(),settings=await readCommerce(db);
+  const subtotal=Number(req.query.subtotal);
+  if(!Number.isFinite(subtotal)||subtotal<0||subtotal>10000000)return bad(res,"Invalid subtotal");
+  const result=shippingQuote(settings,String(req.query.pincode||""),subtotal);
+  res.json(result);
+ }catch(e){next(e)}
+});
+app.get("/api/admin/store-settings",auth,async(req,res,next)=>{
+ try{res.json(await readCommerce(await database()))}catch(e){next(e)}
+});
+app.put("/api/admin/store-settings",auth,async(req,res,next)=>{
+ try{
+  const parsed=validateCommerce(req.body);
+  if(parsed.error)return bad(res,parsed.error);
+  const db=await database();
+  await db.collection("store_settings").updateOne({_id:"commerce"},{$set:{...parsed.settings,updatedAt:new Date()}},{upsert:true});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
+app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const db=await database(),product=await db.collection("products").findOne({_id:id});
+  if(!product)return res.status(404).json({error:"Product not found"});
+  const stock=stockInput(req.body,product.sizes||[]);
+  if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
+  await db.collection("products").updateOne({_id:id},{$set:{...stock,updatedAt:new Date()}});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
 app.post("/api/orders",async(req,res,next)=>{
  try{
   const orderRequest=req.body;
