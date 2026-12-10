@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
+import { normalizeOrder,orderStates } from "./orders.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -16,7 +17,7 @@ app.use(express.json({limit:"20kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -80,6 +81,40 @@ const count=counter?.value?.count??counter?.count;
 if(typeof count!=="number"){console.error("Enquiry rate-limit counter did not return a document");return res.status(503).json({error:"Enquiry service temporarily unavailable"})}
 if(count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
 const doc={name:n,type:kind,phone,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
+app.post("/api/orders",async(req,res,next)=>{
+ try{
+  const orderRequest=req.body;
+  if(!Array.isArray(orderRequest?.items)||!orderRequest.items.length||orderRequest.items.length>20)return bad(res,"Select 1 to 20 cart items");
+  if(orderRequest.website)return res.status(202).json({ok:true});
+  const db=await database();
+  const codes=[...new Set(orderRequest.items.map(item=>typeof item?.code==="string"?item.code.slice(0,40):""))];
+  const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,prices:1,sizes:1,showPrice:1,active:1}}).toArray();
+  const result=normalizeOrder(orderRequest,catalogue);
+  if(result.error)return bad(res,result.error);
+  // Separate checkout rate limit from the existing enquiry rate limit.
+  const id=createHash("sha256").update("orders|"+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
+  const expiry=new Date(Date.now()+60*60*1000);
+  const hit=await db.collection("order_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiry}},{upsert:true,returnDocument:"after"});
+  const attempts=hit?.value?.count??hit?.count;
+  if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
+  if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
+  const inserted=await db.collection("orders").insertOne(result.order);
+  res.status(201).json({ok:true,orderId:String(inserted.insertedId),total:result.order.total,status:"New",message:"Order request received. We will confirm availability and delivery details."});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/orders",auth,async(req,res,next)=>{
+ try{const db=await database();const records=await db.collection("orders").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:records.map(({_id,...r})=>({...r,id:String(_id)}))})}catch(e){next(e)}
+});
+app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const status=clean(req.body?.status,30);
+  if(!orderStates.includes(status))return bad(res,"Invalid order status");
+  const db=await database();
+  const result=await db.collection("orders").updateOne({_id:id},{$set:{status,updatedAt:new Date()}});
+  res.status(result.matchedCount?200:404).json({ok:!!result.matchedCount});
+ }catch(e){next(e)}
+});
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
 const username=clean(req.body?.username,100),password=typeof req.body?.password==="string"?req.body.password:"";

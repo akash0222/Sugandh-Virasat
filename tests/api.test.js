@@ -11,7 +11,7 @@ test("health returns 503 without database configuration", async()=>{
 test("admin routes reject unauthenticated requests",async()=>{
  const checks=[
  ["get","/api/admin/session"],["get","/api/admin/products"],["post","/api/admin/products"],["patch","/api/admin/products/bulk-prices"],
- ["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
+ ["get","/api/admin/orders"],["patch","/api/admin/orders/507f1f77bcf86cd799439011"],["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
  ["delete","/api/admin/enquiries/507f1f77bcf86cd799439011"],["post","/api/admin/image-upload-signature"]
  ];
  for(const [method,url] of checks){const res=await request(app)[method](url);assert.equal(res.status,401,method+" "+url)}
@@ -38,4 +38,13 @@ test("session is not leaked in public routes",async()=>{
  const res=await request(app).get("/api/products");
  assert.equal(res.status,503);
  assert.equal(res.headers["set-cookie"],undefined);
+});
+
+test("COD checkout is unavailable without configured database",async()=>{
+ const res=await request(app).post("/api/orders").send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
+ assert.equal(res.status,503);
+});
+test("cross-origin order submission is rejected",async()=>{
+ const res=await request(app).post("/api/orders").set("Origin","https://untrusted.example").send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
+ assert.equal(res.status,403);
 });
