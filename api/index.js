@@ -93,7 +93,7 @@ app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
  try{
   const ids=req.body?.ids;
   // Reject malformed or duplicate IDs before connecting to the database.
-  if(!Array.isArray(ids)||ids.length<1||ids.length>100||ids.some(id=>typeof id!=="string"||!/^[a-f\\d]{24}$/i.test(id))||new Set(ids).size!==ids.length)
+  if(!Array.isArray(ids)||ids.length<1||ids.length>100||ids.some(id=>typeof id!=="string"||!/^[a-f\d]{24}$/i.test(id))||new Set(ids).size!==ids.length)
    return bad(res,"Select 1 to 100 unique products");
   const db=await database();
   const objectIds=ids.map(id=>new ObjectId(id));
