@@ -6,6 +6,7 @@ import { MongoClient, ObjectId } from "mongodb";
 import { createHash } from "node:crypto";
 import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
+import { bulkPricePlan } from "./bulk-prices.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -88,6 +89,22 @@ app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=;
 app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true}));
 app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({}).sort({code:1}).limit(300).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
+app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
+ try{
+  const ids=req.body?.ids;
+  // Reject malformed or duplicate IDs before connecting to the database.
+  if(!Array.isArray(ids)||ids.length<1||ids.length>100||ids.some(id=>typeof id!=="string"||!/^[a-f\\d]{24}$/i.test(id))||new Set(ids).size!==ids.length)
+   return bad(res,"Select 1 to 100 unique products");
+  const db=await database();
+  const objectIds=ids.map(id=>new ObjectId(id));
+  const products=await db.collection("products").find({_id:{$in:objectIds}},{projection:{code:1,sizes:1,prices:1,showPrice:1}}).toArray();
+  const plan=bulkPricePlan(req.body,products);
+  if(plan.error)return bad(res,plan.error);
+  const result=await db.collection("products").updateMany({_id:{$in:objectIds}},plan.update);
+  if(result.matchedCount!==ids.length)return res.status(409).json({error:"Selected products changed. Reload and try again."});
+  res.json({ok:true,updated:result.modifiedCount,matched:result.matchedCount});
+ }catch(e){next(e)}
+});
 app.patch("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();const duplicate=await db.collection("products").findOne({code:doc.code,_id:{$ne:id}});if(duplicate)return res.status(409).json({error:"Product code already exists"});const result=await db.collection("products").updateOne({_id:id},{$set:doc});if(!result.matchedCount)return res.status(404).json({error:"Not found"});res.json({ok:true})}catch(e){next(e)}});
 app.delete("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const db=await database();const r=await db.collection("products").deleteOne({_id:id});res.status(r.deletedCount?200:404).json({ok:!!r.deletedCount})}catch(e){next(e)}});
 app.post("/api/admin/image-upload-signature",auth,(req,res)=>{
