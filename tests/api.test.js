@@ -11,7 +11,7 @@ test("health returns 503 without database configuration", async()=>{
 test("admin routes reject unauthenticated requests",async()=>{
  const checks=[
  ["get","/api/admin/session"],["get","/api/admin/products"],["post","/api/admin/products"],["patch","/api/admin/products/bulk-prices"],
- ["get","/api/admin/orders"],["patch","/api/admin/orders/507f1f77bcf86cd799439011"],["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
+ ["get","/api/admin/orders"],["patch","/api/admin/orders/507f1f77bcf86cd799439011"],["get","/api/admin/store-settings"],["put","/api/admin/store-settings"],["patch","/api/admin/products/507f1f77bcf86cd799439011/stock"],["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
  ["delete","/api/admin/enquiries/507f1f77bcf86cd799439011"],["post","/api/admin/image-upload-signature"]
  ];
  for(const [method,url] of checks){const res=await request(app)[method](url);assert.equal(res.status,401,method+" "+url)}
@@ -47,4 +47,13 @@ test("COD checkout is unavailable without configured database",async()=>{
 test("cross-origin order submission is rejected",async()=>{
  const res=await request(app).post("/api/orders").set("Origin","https://untrusted.example").send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
  assert.equal(res.status,403);
+});
+
+test("public checkout settings require working backend database",async()=>{
+ const response=await request(app).get("/api/storefront-config");
+ assert.equal(response.status,503);
+});
+test("cross-site inventory modifications are rejected",async()=>{
+ const response=await request(app).patch("/api/admin/products/507f1f77bcf86cd799439011/stock").set("Origin","https://attacker.example").send({trackInventory:true,stock:{"3 ml":999}});
+ assert.equal(response.status,403);
 });

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {normalizeOrder,orderStates} from "../api/orders.js";
-const products=[{code:"SV-001",name:"Gulab-e-Shahi",active:true,showPrice:true,sizes:["3 ml","6 ml"],prices:{"3 ml":199,"6 ml":349.5}},{code:"SV-002",name:"Mogra Mehfil",active:true,showPrice:false,sizes:["3 ml"],prices:{"3 ml":200}}];
+const products=[{code:"SV-001",name:"Gulab-e-Shahi",active:true,showPrice:true,sizes:["3 ml","6 ml"],prices:{"3 ml":199,"6 ml":349.5},trackInventory:true,stock:{"3 ml":30,"6 ml":30}},{code:"SV-002",name:"Mogra Mehfil",active:true,showPrice:false,sizes:["3 ml"],prices:{"3 ml":200},trackInventory:true,stock:{"3 ml":10}}];
 const make=(changes={})=>({name:"An Indian Customer",phone:"9999999999",address:"123 Main Road, Near Central Park",city:"Kannauj",state:"Uttar Pradesh",pincode:"209725",items:[{code:"SV-001",size:"6 ml",quantity:2}],...changes});
 test("COD order totals are computed from server catalogue",()=>{
  const result=normalizeOrder(make({total:1,items:[{code:"SV-001",size:"6 ml",quantity:2}]}),products);
@@ -37,4 +37,10 @@ test("amounts remain exact for decimals and excessive carts are rejected",()=>{
  assert.equal(result.order.total,2.97);
  const big=normalizeOrder(make({items:[{code:"SV-001",size:"3 ml",quantity:10},{code:"SV-001",size:"6 ml",quantity:10}]}),priced);
  assert.equal(big.order.items.length,2);
+});
+
+test("stock-tracked checkout rejects insufficient quantity and disabled inventory",()=>{
+ const limited=[{...products[0],stock:{"3 ml":2,"6 ml":1}}];
+ assert.match(normalizeOrder(make(),limited).error,/Insufficient stock/);
+ assert.match(normalizeOrder(make(),[{...products[0],trackInventory:false}]).error,/not available/);
 });

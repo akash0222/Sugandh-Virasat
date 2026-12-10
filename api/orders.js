@@ -17,7 +17,8 @@ export const normalizeOrder=(body,products)=>{
   if(!code||!["3 ml","6 ml","12 ml"].includes(size)||!Number.isInteger(qty)||qty<1||qty>10)return {error:"Invalid cart selection or quantity"};
   const key=code+"|"+size;if(seen.has(key))return {error:"Duplicate cart line"};seen.add(key);
   const p=catalogue.get(code);
-  if(!p||p.active===false||p.showPrice!==true||!p.sizes?.includes(size))return {error:"A selected fragrance is not available for checkout"};
+  if(!p||p.active===false||p.showPrice!==true||!p.sizes?.includes(size)||p.trackInventory!==true)return {error:"A selected fragrance is not available for checkout"};
+  if(!Number.isInteger(p.stock?.[size])||p.stock[size]<qty)return {error:"Insufficient stock for "+p.name+" ("+size+")"};
   const price=p.prices?.[size];
   if(typeof price!=="number"||!Number.isFinite(price)||price<=0||price>9999999)return {error:"Price unavailable for "+code};
   const paise=Math.round(price*100);

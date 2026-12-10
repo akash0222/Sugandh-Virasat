@@ -670,3 +670,29 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-order-total{padding:16px 0 4px;color:#2b4c33;font-size:15px}
 @media(max-width:900px){.site .sv-cart-layout{grid-template-columns:1fr}}
 @media(max-width:520px){.site .sv-cart-fields{grid-template-columns:1fr}.site .sv-cart-list,.site .sv-cart-checkout{padding:17px}.site .sv-cart-line{flex-wrap:wrap}.site .sv-cart-qty{width:100%}.sv-admin .sv-order-head{align-items:start;flex-direction:column}}
+
+/* COD inventory and shipping management; scoped to the admin workspace. */
+.sv-admin .sv-inventory-table{overflow:auto;margin:15px 0}
+.sv-admin .sv-inventory-table table{width:100%;border-collapse:collapse;min-width:675px}
+.sv-admin .sv-inventory-table th,.sv-admin .sv-inventory-table td{border-bottom:1px solid #e7ece5;padding:12px;text-align:left;font-size:12px}
+.sv-admin .sv-inventory-table th{background:#f6f8f4;color:#69816d;font-weight:700}
+.sv-admin .sv-inventory-table td small{display:block;letter-spacing:0}
+.sv-admin .sv-inventory-table td button{white-space:nowrap;padding:9px 12px}
+.sv-admin .sv-inventory-editor{padding:18px;background:#f6faf5;border:1px solid #dce9da;border-radius:7px;margin-top:20px;gap:16px}
+.sv-admin .sv-inventory-editor h3{margin:0;font-size:19px}
+.sv-admin .sv-inventory-editor>label{display:flex;flex-direction:row;align-items:center;gap:10px}
+.sv-admin .sv-commerce-form{display:flex;flex-direction:column;gap:19px}
+.sv-admin .sv-commerce-form .sv-panel-heading{margin-bottom:0}
+.sv-admin .sv-commerce-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.sv-admin .sv-commerce-grid label,.sv-admin .sv-commerce-policies label{display:flex;flex-direction:column;gap:8px;color:#3b5640;font-weight:650;font-size:12px}
+.sv-admin .sv-commerce-grid .wide{grid-column:1/-1}
+.sv-admin .sv-commerce-grid input,.sv-admin .sv-commerce-grid textarea,.sv-admin .sv-commerce-policies textarea{width:100%}
+.sv-admin .sv-commerce-grid .sv-commerce-toggle{flex-direction:row;align-items:center;gap:10px;grid-column:1/-1}
+.sv-admin .sv-commerce-policies{display:grid;gap:18px}
+.sv-admin .sv-commerce-policies textarea{min-height:150px;resize:vertical}
+.sv-admin .sv-commerce-form>.sv-primary{align-self:flex-start}
+.site .sv-public-policy article{background:#fffdf7;border:1px solid #e5dac6;padding:30px;max-width:900px;margin:20px auto 30px;min-height:150px}
+.site .sv-public-policy article p{white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}
+.site .sv-public-policy>a{display:table;margin:0 auto}
+.site .sv-cart-caveat a{text-decoration:underline;color:#2e5941}
+@media(max-width:580px){.sv-admin .sv-commerce-grid{grid-template-columns:1fr}.sv-admin .sv-commerce-grid .wide,.sv-admin .sv-commerce-grid .sv-commerce-toggle{grid-column:auto}.site .sv-public-policy article{padding:20px}}

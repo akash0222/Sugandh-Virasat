@@ -1,0 +1,52 @@
+import React,{useEffect,useState} from "react";
+const sizes=["3 ml","6 ml","12 ml"];
+const initial=()=>({shipping:{enabled:false,flatRate:null,freeShippingThreshold:null,pincodes:[]},policies:{shipping:"",returns:"",privacy:""}});
+async function call(url,options={}){
+ const res=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...options});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw Error(data.error||"Request failed");return data;
+}
+export default function CommerceAdmin({products,onRefresh}){
+ const [settings,setSettings]=useState(initial),[pinText,setPinText]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [inventory,setInventory]=useState({}),[editingId,setEditingId]=useState(null);
+ useEffect(()=>{let active=true;call("/api/admin/store-settings").then(data=>{if(!active)return;setSettings(data);setPinText((data.shipping?.pincodes||[]).join(", "))}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
+ const updateShipping=(key,value)=>setSettings(s=>({...s,shipping:{...s.shipping,[key]:value}}));
+ const updatePolicy=(key,value)=>setSettings(s=>({...s,policies:{...s.policies,[key]:value}}));
+ const updateInventory=(key,value)=>setInventory(s=>({...s,[key]:value}));
+ async function saveSettings(e){
+  e.preventDefault();setBusy(true);setError("");setMessage("");
+  const pincodes=[...new Set(pinText.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];
+  try{
+   const payload={...settings,shipping:{...settings.shipping,pincodes,flatRate:settings.shipping.flatRate===""?null:settings.shipping.flatRate,freeShippingThreshold:settings.shipping.freeShippingThreshold===""?null:settings.shipping.freeShippingThreshold}};
+   await call("/api/admin/store-settings",{method:"PUT",body:JSON.stringify(payload)});
+   setSettings(payload);setMessage("Delivery configuration and policy text saved.");
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ function openStock(product){
+  setEditingId(product.id);
+  setInventory({trackInventory:product.trackInventory===true,stock:Object.fromEntries(sizes.map(size=>[size,product.stock?.[size]??0]))});
+  setMessage("");setError("");
+ }
+ async function saveStock(e){
+  e.preventDefault();setBusy(true);setError("");setMessage("");
+  try{
+   const product=products.find(p=>p.id===editingId);if(!product)throw Error("Product not found");
+   const stock=Object.fromEntries(product.sizes.map(sz=>[sz,Number(inventory.stock?.[sz])]));
+   await call("/api/admin/products/"+editingId+"/stock",{method:"PATCH",body:JSON.stringify({trackInventory:inventory.trackInventory,stock})});
+   await onRefresh();
+   setMessage("Inventory updated for "+product.name);
+   setEditingId(null);
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ return <div className="sv-commerce-settings">
+ <div className="sv-page-title"><div><small>STORE OPERATIONS</small><h1>Inventory & delivery</h1><p>Configure stock, COD delivery coverage, shipping rates and customer policies.</p></div></div>
+ {message&&<div className="sv-alert success" role="status">{message}</div>}
+ {error&&<div className="sv-alert error" role="alert">{error}</div>}
+ <div className="sv-panel"><div className="sv-panel-heading"><div><small>STOCK CONTROL</small><h2>Product inventory</h2></div></div>
+ <p className="sv-muted">Stock tracking must be enabled for each product before it can be ordered. Quantities are per bottle size. COD requests reserve stock; cancelling an order restores it.</p>
+ <div className="sv-inventory-table"><table><thead><tr><th>Product</th><th>3 ml</th><th>6 ml</th><th>12 ml</th><th>Tracking</th><th></th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.code}</small></td>{sizes.map(sz=><td key={sz}>{p.sizes?.includes(sz)?(p.trackInventory===true?p.stock?.[sz]??0:"—"):"N/A"}</td>)}<td>{p.trackInventory===true?"Enabled":"Off"}</td><td><button className="sv-secondary" onClick={()=>openStock(p)} disabled={busy}>Edit stock</button></td></tr>)}</tbody></table></div>
+ {editingId&&<form className="sv-inventory-editor" onSubmit={saveStock}><h3>{products.find(p=>p.id===editingId)?.name}</h3><label><input type="checkbox" checked={inventory.trackInventory} onChange={e=>updateInventory("trackInventory",e.target.checked)}/> Enable inventory tracking</label><div className="sv-bulk-fields">{sizes.filter(sz=>products.find(p=>p.id===editingId)?.sizes?.includes(sz)).map(sz=><label key={sz}>Available {sz}<input type="number" min="0" max="1000000" step="1" required disabled={!inventory.trackInventory} value={inventory.stock?.[sz]??0} onChange={e=>setInventory(x=>({...x,stock:{...x.stock,[sz]:e.target.value}}))}/></label>)}</div><div className="sv-form-actions"><button className="sv-primary" disabled={busy}>Save inventory</button><button type="button" className="sv-secondary" onClick={()=>setEditingId(null)}>Cancel</button></div></form>}
+ </div>
+ {loading?<p>Loading store configuration…</p>:<form className="sv-panel sv-commerce-form" onSubmit={saveSettings}><div className="sv-panel-heading"><div><small>CASH ON DELIVERY</small><h2>Shipping & coverage</h2></div></div><p className="sv-muted">COD only. Delivery is disabled until you enter a fee and supported PIN codes. No default delivery promises are assumed.</p><div className="sv-commerce-grid"><label>Flat shipping charge (₹)<input type="number" min="0" max="9999999" step="0.01" required={settings.shipping.enabled} value={settings.shipping.flatRate??""} onChange={e=>updateShipping("flatRate",e.target.value)} placeholder="Enter your shipping rate"/></label><label>Free shipping above subtotal (₹) — optional<input type="number" min="0.01" max="9999999" step="0.01" value={settings.shipping.freeShippingThreshold??""} onChange={e=>updateShipping("freeShippingThreshold",e.target.value)} placeholder="Leave empty for no threshold"/></label><label className="wide">Serviceable six-digit PIN codes<textarea value={pinText} onChange={e=>setPinText(e.target.value)} placeholder="Enter PIN codes separated by comma, space or line break" rows={4}/></label><label className="sv-commerce-toggle"><input type="checkbox" checked={settings.shipping.enabled} onChange={e=>updateShipping("enabled",e.target.checked)}/> Enable COD checkout for configured PIN codes</label></div><div className="sv-panel-heading"><div><small>CUSTOMER INFORMATION</small><h2>Store policies</h2></div></div><p className="sv-muted">Write and review your actual business commitments. Blank policies display a not-yet-published notice; no return period or delivery time is invented.</p><div className="sv-commerce-policies">{[["shipping","Shipping & delivery policy"],["returns","Returns & cancellations policy"],["privacy","Privacy policy"]].map(([key,title])=><label key={key}>{title}<textarea rows={6} maxLength={12000} value={settings.policies[key]||""} onChange={e=>updatePolicy(key,e.target.value)} placeholder={"Enter your "+title.toLowerCase()+"..."}/></label>)}</div><button className="sv-primary" disabled={busy}>{busy?"Saving…":"Save store configuration"}</button></form>}
+ </div>;
+}
