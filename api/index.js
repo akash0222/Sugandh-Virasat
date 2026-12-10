@@ -57,11 +57,10 @@ export function productBody(x){
   prices[size]=amount;
  }
  const uniqueSizes=[...new Set(sizes)];
- const inventory=stockInput(x,uniqueSizes);
- if(!inventory)return null;
+
  if(showPrice&&uniqueSizes.some(size=>prices[size]===undefined))return null;
  return {name,code,category,description,imageUrl,sizes:uniqueSizes,
-  active:x.active!==false,featured:x.featured===true,showPrice,prices,...inventory,updatedAt:new Date()};
+  active:x.active!==false,featured:x.featured===true,showPrice,prices,updatedAt:new Date()};
 }
 // Only publish pricing when the administrator explicitly enables it AND every
 // listed size has a complete, valid amount. Hidden prices never leave the API.
@@ -212,7 +211,7 @@ await db.collection("login_attempts").deleteOne({_id:id});const token=await new 
 app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0");res.json({ok:true})});
 app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true}));
 app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({}).sort({code:1}).limit(300).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
-app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
+app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,trackInventory:false,stock:{},createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
 app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
  try{
   const ids=req.body?.ids;
