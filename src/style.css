@@ -443,3 +443,15 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .vial-fallback{display:grid;place-items:center;width:100%;height:100%;font:42px Georgia,serif;color:#d4ac68}
 @media(max-width:800px){.site .collection-gallery{gap:16px}.site .collection-card>.gallery-media{aspect-ratio:1.25/1}.site .collection-card>div:last-child{padding:19px}}
 @media(max-width:600px){.site .collection-gallery{grid-template-columns:1fr}.site .collection-card>.gallery-media{aspect-ratio:1.45/1}.site .collection-card h2{font-size:28px}.site .collection-card>div:last-child{padding:22px}}
+
+/* Distinct heritage colour directions for the ten additional fragrance concepts. */
+.site .scent-nightjasmine{--scent-soft:#c9c5d9;--scent-deep:#514c76;--scent-ink:#514969}
+.site .scent-bela{--scent-soft:#f0ecd4;--scent-deep:#a3ad82;--scent-ink:#73864a}
+.site .scent-nargis{--scent-soft:#f6e4ad;--scent-deep:#ad9a65;--scent-ink:#9a762d}
+.site .scent-hina{--scent-soft:#b6c19b;--scent-deep:#61764b;--scent-ink:#435e3e}
+.site .scent-baarish{--scent-soft:#c1d5d3;--scent-deep:#597f86;--scent-ink:#4a747b}
+.site .scent-amber{--scent-soft:#e2bd87;--scent-deep:#985b35;--scent-ink:#80472c}
+.site .scent-oudgarden{--scent-soft:#cda4ab;--scent-deep:#63434d;--scent-ink:#713748}
+.site .scent-kasturi{--scent-soft:#e8d7ca;--scent-deep:#a58a90;--scent-ink:#836c76}
+.site .scent-cardamom{--scent-soft:#c9dbab;--scent-deep:#82914c;--scent-ink:#66713d}
+.site .scent-zafran{--scent-soft:#f2bc7b;--scent-deep:#b36933;--scent-ink:#a05728}
