@@ -28,12 +28,38 @@ const siteCheck=(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req
 app.use(siteCheck);
 async function auth(req,res,next){try{const raw=req.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("sv_session="))?.slice(11);if(!raw)return res.status(401).json({error:"Sign in required"});await jwtVerify(raw,secret(),{issuer:"sugandh-virasat",audience:"admin"});next()}catch{return res.status(401).json({error:"Session expired"})}}
 function requireId(req,res){if(!ObjectId.isValid(req.params.id)){bad(res,"Invalid record ID");return null}return new ObjectId(req.params.id)}
-function productBody(x){if(!x||typeof x!=="object")return null;const name=clean(x.name,100),code=clean(x.code,40),category=clean(x.category,40),description=clean(x.description,1000),imageUrl=clean(x.imageUrl,600),sizes=x.sizes;
-if(!name||!code||!allowedCategories.includes(category)||!Array.isArray(sizes)||!sizes.length||sizes.some(s=>!allowedSizes.includes(s)))return null;
-if(imageUrl){try{const u=new URL(imageUrl);if(u.protocol!=="https:")return null}catch{return null}}
-return {name,code,category,description,imageUrl,sizes:[...new Set(sizes)],active:x.active!==false,featured:x.featured===true,updatedAt:new Date()}}
+// All prices are INR amounts per bottle size. They are optional when hidden.
+// Accept only finite positive amounts with up to two decimal places; reject
+// malformed or excessive values instead of silently coercing them.
+export function productBody(x){
+ if(!x||typeof x!=="object"||Array.isArray(x))return null;
+ const name=clean(x.name,100),code=clean(x.code,40),category=clean(x.category,40),
+  description=clean(x.description,1000),imageUrl=clean(x.imageUrl,600),sizes=x.sizes;
+ if(!name||!code||!allowedCategories.includes(category)||!Array.isArray(sizes)||!sizes.length||
+    sizes.some(s=>!allowedSizes.includes(s)))return null;
+ if(imageUrl){try{const u=new URL(imageUrl);if(u.protocol!=="https:")return null}catch{return null}}
+ const showPrice=x.showPrice===true;
+ const incoming=x.prices===undefined?{}:x.prices;
+ if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)||
+    Object.keys(incoming).some(key=>!allowedSizes.includes(key)))return null;
+ const prices={};
+ for(const size of allowedSizes){
+  const raw=incoming[size];
+  if(raw===undefined||raw===null||raw==="")continue;
+  if(typeof raw!=="number"&&typeof raw!=="string")return null;
+  const value=typeof raw==="string"?raw.trim():String(raw);
+  if(!/^(?:[1-9]\d{0,6})(?:\.\d{1,2})?$/.test(value))return null;
+  const amount=Number(value);
+  if(!Number.isFinite(amount)||amount<=0||amount>9999999)return null;
+  prices[size]=amount;
+ }
+ const uniqueSizes=[...new Set(sizes)];
+ if(showPrice&&uniqueSizes.some(size=>prices[size]===undefined))return null;
+ return {name,code,category,description,imageUrl,sizes:uniqueSizes,
+  active:x.active!==false,featured:x.featured===true,showPrice,prices,updatedAt:new Date()};
+}
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
-app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>({...p,id:String(_id)}))})}catch(e){next(e)}});
+app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1,showPrice:1,prices:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>({...p,showPrice:p.showPrice===true&&p.sizes?.every(size=>typeof p.prices?.[size]==="number"&&p.prices[size]>0),prices:p.showPrice===true?Object.fromEntries((p.sizes||[]).filter(size=>typeof p.prices?.[size]==="number"&&p.prices[size]>0).map(size=>[size,p.prices[size]])):undefined,id:String(_id)}))})}catch(e){next(e)}});
 app.post("/api/enquiries",async(req,res,next)=>{try{const db=await database();const {name,type,message,items=[],website}=req.body||{};if(website)return res.status(202).json({ok:true});
 const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30),phone=clean(req.body?.phone,24).replace(/[\s()-]/g,"");
 if(phone&&!/^\+?[0-9]{10,15}$/.test(phone))return bad(res,"Enter a valid contact number or leave it blank");if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
