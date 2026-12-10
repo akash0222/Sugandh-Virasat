@@ -24,6 +24,15 @@ test("cross-site write request is blocked",async()=>{
  const res=await request(app).post("/api/enquiries").set("Origin","https://evil.invalid").send({name:"Tester",type:"Retail",message:"Testing request"});
  assert.equal(res.status,403);
 });
+test("canonical Vercel origin passes cross-origin gate and reaches API",async()=>{
+ const res=await request(app).post("/api/enquiries").set("Origin","https://sugandhvirasat.vercel.app").send({name:"Tester",type:"Retail",message:"Testing request"});
+ assert.notEqual(res.status,403);
+ assert.equal(res.status,503);
+});
+test("lookalike Vercel origin is rejected",async()=>{
+ const res=await request(app).post("/api/enquiries").set("Origin","https://sugandhvirasat.vercel.app.evil.invalid").send({name:"Tester",type:"Retail",message:"Testing request"});
+ assert.equal(res.status,403);
+});
 test("session is not leaked in public routes",async()=>{
  const res=await request(app).get("/api/products");
  assert.equal(res.status,503);
