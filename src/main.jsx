@@ -4,9 +4,6 @@ import Admin from "./Admin.jsx";
 import "./style.css";
 
 const names=["Gulab-e-Shahi","Mogra Mehfil","Mitti Ki Khushboo","Khus-e-Bahar","Chandan Amrit","Oud-e-Sultan","Musk Safed","Shahi Shamama","Kesar Mahal","Kewra Noor"];
-const groups=["Floral","Floral","Earthy","Earthy","Woody","Woody","Musk","Spiced","Spiced","Floral"];
-const descriptions=["Royal rose with an elegant floral character","A delicate, jasmine-inspired floral impression","The comforting aroma of earth after the first rain","Fresh green vetiver-inspired aromatic character","A warm, creamy sandalwood-inspired composition","Rich aromatic woods with a deep oud-inspired profile","Clean, soft, powdery musk-inspired fragrance","A warming blend of aromatic spices and herbs","Saffron-inspired notes with a rich, inviting character","A bright, sweet kewra-inspired floral impression"];
-const sample=names.map((name,i)=>({name,category:groups[i],notes:descriptions[i],code:"SV-"+String(i+1).padStart(3,"0"),sizes:["3 ml","6 ml","12 ml"],i,featured:i<4}));
 const families=["All","Floral","Earthy","Woody","Musk","Spiced"];
 const familyDetails=[["Floral","Petals & blossoms","✿"],["Earthy","Rain & rooted notes","◈"],["Woody","Warm & profound","♧"],["Musk","Soft & delicate","◇"],["Spiced","Warm & expressive","✧"]];
 const wa=t=>"https://wa.me/919956191939?text="+encodeURIComponent(t);
@@ -47,7 +44,7 @@ const modalCloseRef=useRef(null);
 const [photoCodes,setPhotoCodes]=useState([]);
 const [enquirySent,setEnquirySent]=useState(false);
 const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[page,setPage]=useState(["home","shop","gallery","about","contact","enquiry","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"home"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[selected,setSelected]=useState(null),[size,setSize]=useState("6 ml"),[bag,setBag]=useState([]),[menu,setMenu]=useState(false);
-useEffect(()=>{const fn=()=>{const next=location.hash.slice(1)||"home";setPage(["home","shop","gallery","about","contact","enquiry","admin"].includes(next)?next:"home");setMenu(false);window.scrollTo({top:0,behavior:"instant"})};window.addEventListener("hashchange",fn);return()=>window.removeEventListener("hashchange",fn)},[]);
+useEffect(()=>{const fn=()=>{const next=location.hash.slice(1)||"home";setPage(["home","shop","gallery","about","contact","enquiry","admin"].includes(next)?next:"home");setMenu(false);window.scrollTo({top:0,behavior:"auto"})};window.addEventListener("hashchange",fn);return()=>window.removeEventListener("hashchange",fn)},[]);
 useEffect(()=>{if(!selected)return;
  const previous=document.activeElement;
  modalCloseRef.current?.focus();
