@@ -1,34 +1,54 @@
-# Phase 2 — Admin & enquiry setup
+# SUGANDH VIRASAT — Deployment and administration
 
-## Status
+## Working architecture
 
-This branch implements a first version of the admin UI and MongoDB API, but is **not ready for production** until credentials, database, tests and smoke checks are configured. Keep this PR unmerged until the checks complete.
+- **React frontend:** Vercel at https://sugandhvirasat.vercel.app and Render at https://sugandh-virasat.onrender.com.
+- **API:** Node/Express on Render, with Vercel `/api/*` traffic forwarded to Render.
+- **Data:** MongoDB Atlas. All products and enquiries are shared by both frontend domains.
+- **Admin:** Use https://sugandh-virasat.onrender.com/#admin (the Render-hosted admin interface). Session cookies are HttpOnly, Secure and SameSite=Strict.
 
-## Environment
+Do not commit passwords, secrets or database connection strings. Do not copy your database credentials to frontend environment variables.
 
-Set in Vercel Project Settings > Environment Variables (production and previews as appropriate):
+## Required Render environment variables
 
-- `MONGODB_URI`: MongoDB Atlas connection URI. Keep secret; never commit.
-- `MONGODB_DB_NAME`: `sugandh_virasat` (optional).
-- `ADMIN_USERNAME`: choose a unique admin username.
-- `ADMIN_PASSWORD_HASH`: bcrypt hash of your chosen high-entropy password; do not use plaintext. E.g. `node -e "const b=require('bcryptjs');console.log(b.hashSync(process.argv[1],12))" "YOUR_PASSWORD"`.
-- `SESSION_SECRET`: at least 32 cryptographically random characters.
+- `MONGODB_URI`: MongoDB Atlas connection string, stored privately.
+- `MONGODB_DB_NAME`: usually `sugandh_virasat`.
+- `ADMIN_USERNAME`: chosen administrator username.
+- `ADMIN_PASSWORD_HASH`: bcrypt hash of the chosen password, not plaintext.
+- `SESSION_SECRET`: strong random string (at least 32 characters).
 
-MongoDB Atlas network access must allow the deployed Vercel function's outbound connection; use an appropriately secured connectivity setup and minimum-privilege database user.
+Prefer a MongoDB account with `readWrite` permission for the application database only. Restrict Atlas network permissions after testing. Do not expose database secrets in tickets or screenshots.
 
-## Routes
+## Admin features
 
-- Public: `GET /api/products`, `POST /api/enquiries`
-- Admin: `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`, `GET/POST /api/admin/products`, `PATCH/DELETE /api/admin/products/:id`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`
-- Health: `GET /api/health`
+- Overview: product/enquiry counts, new, in-progress and resolved enquiries, recent enquiries.
+- Products: add, edit, activate, feature, delete, and upload or link an image.
+- Enquiries: search by name, message, optional phone or fragrance; filter by type/status; update status; permanently delete with confirmation.
+- WhatsApp follow-up link only appears when the customer provides a valid number in the contact form. Enquiries created before that field existed do not have a saved contact number.
 
-Admin page: `/#admin` (not linked in the public navigation). This is **not** the security boundary: all administrative API endpoints verify an HttpOnly, Secure, SameSite=Strict JWT cookie.
+## Optional Cloudinary image uploads
 
-## Important
+The admin form accepts an HTTPS product image URL without any extra configuration. **Direct upload is optional** and is disabled until all three Render variables are set:
 
-- The sample ten catalogue fragrances remain available as fallback when MongoDB is not configured or contains no active products.
-- Product illustrations are conceptual. An image URL field is supported, but photo upload to Cloudinary is **not yet implemented**.
-- Contact-form enquiries are saved to MongoDB only when the database is configured. Direct WhatsApp enquiries are not automatically recorded.
-- Online payments and prices are not included.
-- Before activating this in production: verify auth, endpoint authorization, rate limiting, Vercel routing, enquiry flow, and accessibility.
-- All customer information should be handled with an appropriate privacy notice, access controls, and a deletion/retention policy before production data collection.
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+
+The backend returns a short-lived, authenticated, signed Cloudinary upload request, and the browser uploads the image directly to Cloudinary. The API secret is never sent to the browser; the signature is only available after admin authentication. JPG, PNG or WebP up to 5 MB is accepted by the UI. **Set equivalent file-size, format, and folder restrictions in Cloudinary** before allowing production uploads, since browser validation alone is not an upload security boundary. Never place the API secret in Vercel frontend variables.
+
+After uploading, click **Save product** to record the image URL. Cloudinary asset deletion/orphan cleanup is not implemented, so deleted products do not delete their Cloudinary images automatically.
+
+## QA checklist
+
+1. Confirm `GET /api/health` responds `{"ok":true,"database":"connected"}` through Render and Vercel.
+2. Log into Render admin; confirm unauthenticated administration requests return 401.
+3. Create/edit an active test fragrance with a 3 ml/6 ml/12 ml selection, then verify it in the public collection; remove the test product afterward.
+4. Set an item Featured and verify it appears in the homepage featured section; uncheck it and verify it disappears.
+5. Send a test enquiry with at least five characters in the message and an optional valid contact number. Confirm it appears once under Admin → Enquiries on Render, and then delete that test record.
+6. Filter by status and type; verify status changes persist after refresh.
+7. For direct upload (when enabled), test a small JPG, PNG or WebP file; save the product and check its public image.
+8. Run `npm test`, `npm run build`, and `npm audit` and review failures before release.
+
+## Limitations and privacy
+
+The admin listing currently returns up to 200 enquiries; pagination/export is not implemented. Permanent deletion requires a browser confirmation and cannot be undone. Only collect contact details needed to respond; publish an appropriate privacy notice and retention policy before broad customer acquisition. Back up MongoDB data before bulk cleanups. No product prices or payments are supported. Illustrative catalogue images may differ from actual packaging.
