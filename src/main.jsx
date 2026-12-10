@@ -20,11 +20,15 @@ const scentStyles={
  "SV-007":["musk","✦"],"SV-008":["shamama","❈"],"SV-009":["saffron","✺"],
  "SV-010":["kewra","✿"]
 };
+// Photo assets are served as ordinary optimized WebP files from public/products.
+// Keep admin-selected image URLs authoritative and fall back to the drawn bottle.
 function ProductVisual({product}){
  const [failed,setFailed]=useState(false);
- const photo=product.imageUrl;
+ const code=String(product.code||"");
+ const localPhoto=/^SV-00(?:[1-9])$|^SV-010$/.test(code)?"/products/"+code+".webp":null;
+ const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.name+" product image"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/></div>;
+ if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — illustrative luxury attar bottle concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
  const [theme,motif]=scentStyles[product.code]||["classic","❦"];
  return <div className={"scent-concept scent-"+theme}><span className="scent-motif" aria-hidden="true">{motif}</span><Bottle index={product.i||0} label={product.name}/><span className="scent-concept-label">ILLUSTRATIVE BOTTLE CONCEPT</span></div>;
 }
