@@ -52,3 +52,11 @@ After uploading, click **Save product** to record the image URL. Cloudinary asse
 ## Limitations and privacy
 
 The admin listing currently returns up to 200 enquiries; pagination/export is not implemented. Permanent deletion requires a browser confirmation and cannot be undone. Only collect contact details needed to respond; publish an appropriate privacy notice and retention policy before broad customer acquisition. Back up MongoDB data before bulk cleanups. No product prices or payments are supported. Illustrative catalogue images may differ from actual packaging.
+
+## Starter catalogue (one-time)
+
+On the first successful MongoDB connection after this release, the backend checks a one-time migration marker, `starter-heritage-fragrances-v1`. If it has not already run, the migration **adds only missing** fragrances from the ten-product collection (`SV-001` to `SV-010`). It never overwrites an existing record or reactivates an inactive product, including those created through Admin. Once the migration completes, the marker prevents future redeployments from recreating products deleted by the administrator.
+
+The fragrances are **illustrative catalogue concepts**, with descriptions written as scent inspiration rather than verified formulation or inventory claims. Bottle artwork remains conceptual until genuine product photography is uploaded. Prices remain hidden, and customers enquire rather than purchase online.
+
+You can edit, deactivate, feature, or delete these records using the ordinary admin dashboard. This migration is a one-time production data write: back up MongoDB before deploying if necessary.
