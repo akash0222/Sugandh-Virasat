@@ -25,10 +25,17 @@ const scentStyles={
 function ProductVisual({product,photoCodes=[]}){
  const [failed,setFailed]=useState(false);
  const code=String(product.code||"");
- const localPhoto=/^SV-00(?:[1-9])$|^SV-010$/.test(code)?"/products/"+code+".webp":null;
- const photo=product.imageUrl||(photoCodes.includes(code)?localPhoto:null);
+ const supported=/^SV-00[1-9]$|^SV-010$/.test(code);
+ const hasConcept=photoCodes.includes(code)&&supported;
+ const localPhoto=hasConcept?"/products/"+code+".webp":null;
+ const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — illustrative luxury attar bottle concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
+ if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated luxury attar concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
+ if(hasConcept){
+  const index=Number(code.slice(3))-1;
+  const column=index%5,row=Math.floor(index/5);
+  return <div className="photo-frame"><div className="attar-photo-sprite" role="img" aria-label={product.name+" — AI-generated luxury attar bottle concept"} style={{backgroundPosition:(column*25)+"% "+(row*100)+"%"}}/><span className="concept-tag">DIGITAL PRODUCT CONCEPT</span></div>;
+ }
  const [theme,motif]=scentStyles[product.code]||["classic","❦"];
  return <div className={"scent-concept scent-"+theme}><span className="scent-motif" aria-hidden="true">{motif}</span><Bottle index={product.i||0} label={product.name}/><span className="scent-concept-label">ILLUSTRATIVE BOTTLE CONCEPT</span></div>;
 }
