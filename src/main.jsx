@@ -15,7 +15,11 @@ const scentStyles={
  "SV-001":["rose","✿"],"SV-002":["jasmine","❀"],"SV-003":["earth","◈"],
  "SV-004":["vetiver","❧"],"SV-005":["sandalwood","♧"],"SV-006":["oud","✧"],
  "SV-007":["musk","✦"],"SV-008":["shamama","❈"],"SV-009":["saffron","✺"],
- "SV-010":["kewra","✿"]
+ "SV-010":["kewra","✿"],
+ "SV-011":["nightjasmine","✽"],"SV-012":["bela","❀"],"SV-013":["nargis","✿"],
+ "SV-014":["hina","❧"],"SV-015":["baarish","◈"],"SV-016":["amber","✧"],
+ "SV-017":["oudgarden","❦"],"SV-018":["kasturi","✦"],
+ "SV-019":["cardamom","❈"],"SV-020":["zafran","✺"]
 };
 // Photo assets are served as ordinary optimized WebP files from public/products.
 // Keep admin-selected image URLs authoritative and fall back to the drawn bottle.
