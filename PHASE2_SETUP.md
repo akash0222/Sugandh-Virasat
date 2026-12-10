@@ -60,3 +60,11 @@ On the first successful MongoDB connection after this release, the backend check
 The fragrances are **illustrative catalogue concepts**, with descriptions written as scent inspiration rather than verified formulation or inventory claims. Bottle artwork remains conceptual until genuine product photography is uploaded. Prices remain hidden, and customers enquire rather than purchase online.
 
 You can edit, deactivate, feature, or delete these records using the ordinary admin dashboard. This migration is a one-time production data write: back up MongoDB before deploying if necessary.
+
+## Catalogue expansion — SV-011 through SV-020
+
+A separate one-time migration, `heritage-fragrances-11-to-20-v1`, adds up to 10 new **concept** fragrance records on first database access following an updated Render backend deployment. It does not modify any existing record (including inactive products), and it writes a migration marker so it will not restore an admin-deleted product on subsequent restarts.
+
+The ten additions are Raat Ki Rani, Bela-e-Noor, Nargis Nazakat, Hina-e-Kannauj, Baarish-e-Sahar, Amber-e-Shahi, Oud Gulzar, Kasturi Noor, Ilaichi Mehfil, and Zafran-e-Khas. Each entry starts as active, with 3 ml, 6 ml and 12 ml sizes, a descriptive scent-inspired concept and no price. They are **proposed catalogue concepts**, not verified manufactured products or inventory declarations. Admin can edit, hide or delete them.
+
+The initial image presentation uses distinguishable illustrated bottle concepts with individual fragrance colours, not real product photography. Admin-uploaded HTTPS product images override the illustrations. To verify: deploy the new backend code to Render, confirm `GET /api/products` returns 20 records (if the original 10 are still present), and check `/#shop` on Vercel. If automatic Render deployments lag, manually deploy latest GitHub main and check again.
