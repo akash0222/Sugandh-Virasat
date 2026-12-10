@@ -13,12 +13,12 @@ async function api(url,opts={}){
  return data;
 }
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
-const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"]];
+const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"]];
 
 export default function Admin(){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
  const [username,setUsername]=useState(""),[password,setPassword]=useState("");
- const [page,setPage]=useState("overview"),[products,setProducts]=useState([]),[enquiries,setEnquiries]=useState([]);
+ const [page,setPage]=useState("overview"),[products,setProducts]=useState([]),[enquiries,setEnquiries]=useState([]),[orders,setOrders]=useState([]);
  const [draft,setDraft]=useState(fresh),[editId,setEditId]=useState(null),[editing,setEditing]=useState(false);
  const [productQuery,setProductQuery]=useState(""),[productCategory,setProductCategory]=useState("All"),[productState,setProductState]=useState("All");
  const [enquiryQuery,setEnquiryQuery]=useState(""),[statusFilter,setStatusFilter]=useState("All"),[typeFilter,setTypeFilter]=useState("All");
@@ -30,8 +30,9 @@ export default function Admin(){
   featured:products.filter(p=>p.featured).length,enquiries:enquiries.length,
   new:enquiries.filter(e=>e.status==="New").length,
   pending:enquiries.filter(e=>["Contacted","In Progress"].includes(e.status)).length,
-  done:enquiries.filter(e=>["Resolved","Closed"].includes(e.status)).length
- }),[products,enquiries]);
+  done:enquiries.filter(e=>["Resolved","Closed"].includes(e.status)).length,
+  orders:orders.length,newOrders:orders.filter(o=>o.status==="New").length
+ }),[products,enquiries,orders]);
  const productRows=useMemo(()=>products.filter(p=>
   (productCategory==="All"||p.category===productCategory)&&
   (productState==="All"||(productState==="Active"?p.active:p.active===false))&&
@@ -44,10 +45,11 @@ export default function Admin(){
  ),[enquiries,enquiryQuery,statusFilter,typeFilter]);
 
  async function load(){
-  const [p,e]=await Promise.all([api("/api/admin/products"),api("/api/admin/enquiries")]);
+  const [p,e,o]=await Promise.all([api("/api/admin/products"),api("/api/admin/enquiries"),api("/api/admin/orders")]);
   setProducts(Array.isArray(p.items)?p.items:[]);
   setSelectedIds(current=>current.filter(id=>(p.items||[]).some(product=>product.id===id)));
   setEnquiries(Array.isArray(e.items)?e.items:[]);
+  setOrders(Array.isArray(o.items)?o.items:[]);
  }
  useEffect(()=>{let live=true;api("/api/admin/session").then(async()=>{if(!live)return;await load();if(live)setAuthorized(true)}).catch(()=>{}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
@@ -78,7 +80,8 @@ export default function Admin(){
    setMessage("Bulk pricing updated for "+result.matched+" products.");
   });
  }
- function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setProducts([]);setEnquiries([]);setPassword("");setPage("overview")})}
+ function changeOrderStatus(id,status){act(async()=>{await api("/api/admin/orders/"+id,{method:"PATCH",body:JSON.stringify({status})});await load();setMessage("Order status updated")})}
+ function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setProducts([]);setEnquiries([]);setOrders([]);setPassword("");setPage("overview")})}
  async function uploadImage(e){
   const file=e.target.files?.[0];if(!file)return;
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){setError("Choose a JPG, PNG or WebP image smaller than 5 MB.");e.target.value="";return}
@@ -119,11 +122,11 @@ export default function Admin(){
    <aside className={"sv-sidebar "+(mobileMenu?"sv-sidebar-open":"")}>
     <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div></div>
     <span className="sv-sidebar-label">WORKSPACE</span>
-    <nav aria-label="Admin sections">{navItems.map(([id,icon,label])=><button type="button" key={id} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{id==="enquiries"&&metrics.new>0&&<span className="sv-nav-count">{metrics.new}</span>}</button>)}</nav>
+    <nav aria-label="Admin sections">{navItems.map(([id,icon,label])=><button type="button" key={id} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</nav>
     <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy}>⇥ Sign out</button><small>Protected administration</small></div>
    </aside>
    <div className="sv-workspace">
-    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
     <div className="sv-workspace-inner">
      {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
      {message&&<div className="sv-alert success" role="status">{message}<button type="button" onClick={()=>setMessage("")} aria-label="Dismiss notification">×</button></div>}
@@ -140,6 +143,7 @@ export default function Admin(){
       {bulkOpen&&<form className="sv-bulk-panel" onSubmit={applyBulkPrices}><div><h3>Bulk price management</h3><p>Only filled price fields are changed. Empty fields preserve each product's existing price.</p></div><div className="sv-bulk-fields">{sizes.map(sz=><label key={sz}>{sz} price (₹)<input type="number" min="0.01" max="9999999" step="0.01" inputMode="decimal" placeholder="Leave unchanged" value={bulkPrices[sz]??""} onChange={e=>setBulkPrices(v=>({...v,[sz]:e.target.value}))}/></label>)}<label>Public price visibility<select value={bulkVisibility} onChange={e=>setBulkVisibility(e.target.value)}><option value="keep">Keep current setting</option><option value="show">Show prices</option><option value="hide">Hide prices</option></select></label></div><p className="sv-bulk-note">Showing prices requires valid prices for every available size of each selected fragrance. Existing product names, photos, categories and active status remain unchanged.</p><div className="sv-form-actions"><button className="sv-primary" type="submit" disabled={busy||!selectedIds.length}>{busy?"Saving…":"Apply to "+selectedIds.length+" products"}</button><button className="sv-secondary" type="button" onClick={()=>setBulkOpen(false)}>Cancel</button></div></form>}
       <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" placeholder="Search by name or code..." aria-label="Search products" value={productQuery} onChange={e=>setProductQuery(e.target.value)}/></label><select aria-label="Filter by category" value={productCategory} onChange={e=>setProductCategory(e.target.value)}>{["All",...categories].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Filter by visibility" value={productState} onChange={e=>setProductState(e.target.value)}>{["All","Active","Inactive"].map(x=><option key={x}>{x}</option>)}</select></div><div className="sv-table-wrap"><table className="sv-product-table"><thead><tr><th><span className="sr-only">Select</span></th><th>Fragrance</th><th>Code</th><th>Category</th><th>Visibility</th><th>Pricing</th><th>Featured</th><th>Actions</th></tr></thead><tbody>{productRows.map(p=><tr key={p.id}><td><input type="checkbox" aria-label={"Select "+p.name} checked={selectedIds.includes(p.id)} onChange={()=>toggleProduct(p.id)}/></td><td><div className="sv-product-identity">{productImage(p)}<strong>{p.name}</strong></div></td><td className="sv-monospace">{p.code}</td><td>{p.category}</td><td><span className={"sv-status "+(p.active?"sv-active":"sv-inactive")}>{p.active?"Active":"Inactive"}</span></td><td><span className={"sv-status "+(p.showPrice?"sv-active":"sv-inactive")}>{p.showPrice?"Visible":"Hidden"}</span></td><td>{p.featured?"★ Yes":"—"}</td><td><div className="sv-row-actions"><button disabled={busy} onClick={()=>openEdit(p)}>Edit</button><button className="danger" disabled={busy} onClick={()=>removeProduct(p)}>Delete</button></div></td></tr>)}</tbody></table>{!productRows.length&&<p className="sv-empty">No fragrances match your filters.</p>}</div><p className="sv-results">{productRows.length} of {products.length} products shown</p></div>
      </>}
+     {page==="orders"&&<><div className="sv-page-title"><div><small>COMMERCE OPERATIONS</small><h1>COD order requests</h1><p>Review customer requests and confirm availability and delivery before fulfilment.</p></div></div><div className="sv-metric-grid sv-metric-grid-three">{stat("Total orders",metrics.orders,"Latest 200 requests",true)}{stat("New requests",metrics.newOrders,"Awaiting confirmation")}{stat("Confirmed",orders.filter(o=>o.status==="Confirmed").length,"Ready for processing")}</div><div className="sv-panel"><div className="sv-panel-heading"><div><small>ORDER MANAGEMENT</small><h2>Customer orders</h2></div></div>{orders.length?orders.map(o=><article className="sv-order-row" key={o.id}><div className="sv-order-head"><div><strong>#{o.id.slice(-8).toUpperCase()}</strong><small>{dateTime(o.createdAt)} · {o.paymentMethod||"COD"} · {o.paymentStatus||"Unpaid"}</small></div><label>Status<select value={o.status} aria-label={"Status for order "+o.id} disabled={busy} onChange={e=>changeOrderStatus(o.id,e.target.value)}>{["New","Confirmed","Packed","Shipped","Delivered","Cancelled"].map(status=><option key={status}>{status}</option>)}</select></label></div><p><strong>{o.name}</strong> · {o.phone}</p><p>{o.address}, {o.city}, {o.state} — {o.pincode}</p>{o.notes&&<p>Note: {o.notes}</p>}<div>{(o.items||[]).map((line,i)=><div className="sv-order-line" key={i}><span>{line.quantity} × {line.name} · {line.size}</span><strong>₹{line.lineTotal?.toLocaleString("en-IN")}</strong></div>)}</div><div className="sv-order-total"><span>Product subtotal</span><strong>₹{o.total?.toLocaleString("en-IN")}</strong></div></article>):<p className="sv-empty">No COD order requests received yet.</p>}</div></>}
      {page==="enquiries"&&<>
       <div className="sv-page-title"><div><small>CUSTOMER RELATIONSHIPS</small><h1>Enquiries</h1><p>Review, respond and track customer requests.</p></div><div className="sv-enquiry-total"><strong>{metrics.new}</strong><span>New enquiries</span></div></div>
       <div className="sv-metric-grid sv-metric-grid-three">{stat("Total enquiries",metrics.enquiries,"Customer requests",true)}{stat("Awaiting reply",metrics.new,"New enquiries")}{stat("In progress",metrics.pending,"Active follow-ups")}</div>
