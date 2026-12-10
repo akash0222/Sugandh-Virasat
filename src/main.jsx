@@ -26,13 +26,13 @@ const scentStyles={
 function ProductVisual({product,photoCodes=[]}){
  const [failed,setFailed]=useState(false);
  const code=String(product.code||"");
- const supported=/^SV-00[1-9]$|^SV-010$/.test(code);
+ const supported=/^SV-(?:00[1-9]|01[0-9]|020)$/.test(code);
  const hasConcept=photoCodes.includes(code)&&supported;
  const localPhoto=hasConcept?"/products/"+code+".webp":null;
  const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
  if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated luxury attar concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
- if(hasConcept){
+ if(hasConcept&&Number(code.slice(3))<=10){
   const index=Number(code.slice(3))-1;
   const column=index%5,row=Math.floor(index/5);
   return <div className="photo-frame"><div className="attar-photo-sprite" role="img" aria-label={product.name+" — AI-generated luxury attar bottle concept"} style={{backgroundPosition:(column*25)+"% "+(row*100)+"%"}}/><span className="concept-tag">DIGITAL PRODUCT CONCEPT</span></div>;
@@ -79,7 +79,7 @@ useEffect(()=>{if(!selected)return;
  document.addEventListener("keydown",onKey);
  return()=>{document.removeEventListener("keydown",onKey);previous?.focus?.()}
 },[selected]);
-useEffect(()=>{let active=true;fetch("/products/manifest.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Missing photos");return r.json()}).then(j=>{if(active&&j?.version===1&&Array.isArray(j.codes))setPhotoCodes(j.codes.filter(code=>/^SV-00[1-9]$|^SV-010$/.test(code)))}).catch(()=>{});return()=>{active=false}},[]);
+useEffect(()=>{let active=true;fetch("/products/manifest.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Missing photos");return r.json()}).then(j=>{if(active&&j?.version===1&&Array.isArray(j.codes))setPhotoCodes(j.codes.filter(code=>/^SV-(?:00[1-9]|01[0-9]|020)$/.test(code)))}).catch(()=>{});return()=>{active=false}},[]);
 useEffect(()=>{let active=true;fetch("/api/products").then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(json=>{if(active&&Array.isArray(json.items)){setProducts(json.items.map((p,i)=>({...p,notes:p.description||"",i})));setCatalogueState("ready")}}).catch(()=>{if(active)setCatalogueState("offline")});return()=>{active=false}},[]);
 const filtered=useMemo(()=>products.filter(p=>(category==="All"||p.category===category)&&[p.name,p.notes,p.category,p.code].join(" ").toLowerCase().includes(search.trim().toLowerCase())),[products,category,search]);
 const featured=products.filter(p=>p.featured).slice(0,4);

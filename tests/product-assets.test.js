@@ -5,7 +5,7 @@ import {resolve} from "node:path";
 
 test("every fragrance product has a bundled WebP image",()=>{
  const manifest=JSON.parse(readFileSync(resolve("public/products/manifest.json"),"utf8"));
- const codes=Array.from({length:10},(_,i)=>"SV-"+String(i+1).padStart(3,"0"));
+ const codes=Array.from({length:20},(_,i)=>"SV-"+String(i+1).padStart(3,"0"));
  assert.equal(manifest.version,1);
  assert.deepEqual(manifest.codes,codes);
  for(const code of codes){
