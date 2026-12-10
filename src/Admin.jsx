@@ -1,57 +1,129 @@
 import React,{useEffect,useMemo,useState} from "react";
 
-const empty=()=>({name:"",code:"",category:"Floral",description:"",imageUrl:"",sizes:["3 ml","6 ml","12 ml"],active:true,featured:false});
-const statuses=["New","Contacted","In Progress","Resolved","Closed"];
 const categories=["Floral","Earthy","Woody","Musk","Spiced"];
+const statuses=["New","Contacted","In Progress","Resolved","Closed"];
 const sizes=["3 ml","6 ml","12 ml"];
-async function request(url,options={}){
- const response=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...options.headers},...options});
- const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||"Request failed (HTTP "+response.status+")");
- return result;
+const fresh=()=>({name:"",code:"",category:"Floral",description:"",imageUrl:"",sizes:[...sizes],active:true,featured:false});
+const dateLabel=d=>d?new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const dateTime=d=>d?new Date(d).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
+async function api(url,opts={}){
+ const response=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...opts.headers},...opts});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(data.error||"Request failed (HTTP "+response.status+")");
+ return data;
 }
-function whatsappLink(enquiry){
- const phone=(enquiry.phone||"").replace(/\D/g,"");
- if(!phone)return null;
- const text="Hello "+enquiry.name+", thank you for contacting Sugandh Virasat about your "+enquiry.type.toLowerCase()+" enquiry. How may we assist you?";
- return "https://wa.me/"+phone+"?text="+encodeURIComponent(text);
-}
+const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
+const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"]];
+
 export default function Admin(){
- const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true),[username,setUsername]=useState(""),[password,setPassword]=useState("");
- const [tab,setTab]=useState("overview"),[products,setProducts]=useState([]),[enquiries,setEnquiries]=useState([]),[draft,setDraft]=useState(empty),[editId,setEditId]=useState(null);
- const [query,setQuery]=useState(""),[statusFilter,setStatusFilter]=useState("All"),[typeFilter,setTypeFilter]=useState("All");
- const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
- const counts=useMemo(()=>Object.fromEntries(statuses.map(s=>[s,enquiries.filter(e=>e.status===s).length])),[enquiries]);
- const filtered=useMemo(()=>enquiries.filter(e=>(statusFilter==="All"||e.status===statusFilter)&&(typeFilter==="All"||e.type===typeFilter)&&[e.name,e.phone,e.message,e.type,...(e.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.trim().toLowerCase())),[enquiries,statusFilter,typeFilter,query]);
- async function load(){const [p,e]=await Promise.all([request("/api/admin/products"),request("/api/admin/enquiries")]);setProducts(p.items);setEnquiries(e.items)}
- useEffect(()=>{let alive=true;request("/api/admin/session").then(async()=>{if(!alive)return;setAuthorized(true);await load()}).catch(()=>{}).finally(()=>{if(alive)setChecking(false)});return()=>{alive=false}},[]);
- async function run(action){setBusy(true);setError("");setMessage("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
- function login(e){e.preventDefault();run(async()=>{await request("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setPassword("");await load();setAuthorized(true);setTab("overview")})}
- function save(e){e.preventDefault();run(async()=>{await request(editId?"/api/admin/products/"+editId:"/api/admin/products",{method:editId?"PATCH":"POST",body:JSON.stringify(draft)});await load();setEditId(null);setDraft(empty());setMessage("Product saved successfully")})}
- function edit(p){setDraft({name:p.name,code:p.code,category:p.category,description:p.description||"",imageUrl:p.imageUrl||"",sizes:p.sizes||sizes,active:p.active!==false,featured:!!p.featured});setEditId(p.id);setTab("products");window.scrollTo({top:0,behavior:"smooth"})}
- function removeProduct(p){if(!window.confirm("Permanently delete product "+p.name+"?"))return;run(async()=>{await request("/api/admin/products/"+p.id,{method:"DELETE"});await load();setMessage("Product deleted")})}
- function removeEnquiry(e){if(!window.confirm("Permanently delete enquiry from "+e.name+"? This cannot be undone."))return;run(async()=>{await request("/api/admin/enquiries/"+e.id,{method:"DELETE"});await load();setMessage("Enquiry deleted")})}
- function updateStatus(id,status){run(async()=>{await request("/api/admin/enquiries/"+id,{method:"PATCH",body:JSON.stringify({status})});await load();setMessage("Status updated")})}
- async function uploadImage(event){
-  const file=event.target.files?.[0];if(!file)return;
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){setError("Select a JPG, PNG or WebP image up to 5 MB.");event.target.value="";return}
-  setUploading(true);setError("");setMessage("");
-  try{
-   const signed=await request("/api/admin/image-upload-signature",{method:"POST",body:"{}"});
-   const data=new FormData();data.set("file",file);for(const [key,value] of Object.entries(signed.params))data.set(key,String(value));data.set("api_key",signed.apiKey);data.set("signature",signed.signature);
-   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(signed.cloudName)+"/image/upload",{method:"POST",body:data});
-   const result=await response.json().catch(()=>({}));if(!response.ok||!result.secure_url)throw Error(result.error?.message||"Image upload failed");
-   setDraft(d=>({...d,imageUrl:result.secure_url}));setMessage("Image uploaded. Save the product to apply it.");
-  }catch(e){setError(e.message)}finally{setUploading(false);event.target.value=""}
+ const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
+ const [username,setUsername]=useState(""),[password,setPassword]=useState("");
+ const [page,setPage]=useState("overview"),[products,setProducts]=useState([]),[enquiries,setEnquiries]=useState([]);
+ const [draft,setDraft]=useState(fresh),[editId,setEditId]=useState(null),[editing,setEditing]=useState(false);
+ const [productQuery,setProductQuery]=useState(""),[productCategory,setProductCategory]=useState("All"),[productState,setProductState]=useState("All");
+ const [enquiryQuery,setEnquiryQuery]=useState(""),[statusFilter,setStatusFilter]=useState("All"),[typeFilter,setTypeFilter]=useState("All");
+ const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[mobileMenu,setMobileMenu]=useState(false);
+
+ const metrics=useMemo(()=>({
+  products:products.length,active:products.filter(p=>p.active).length,
+  featured:products.filter(p=>p.featured).length,enquiries:enquiries.length,
+  new:enquiries.filter(e=>e.status==="New").length,
+  pending:enquiries.filter(e=>["Contacted","In Progress"].includes(e.status)).length,
+  done:enquiries.filter(e=>["Resolved","Closed"].includes(e.status)).length
+ }),[products,enquiries]);
+ const productRows=useMemo(()=>products.filter(p=>
+  (productCategory==="All"||p.category===productCategory)&&
+  (productState==="All"||(productState==="Active"?p.active:p.active===false))&&
+  [p.name,p.code,p.category,p.description].join(" ").toLowerCase().includes(productQuery.trim().toLowerCase())
+ ),[products,productQuery,productCategory,productState]);
+ const enquiryRows=useMemo(()=>enquiries.filter(e=>
+  (statusFilter==="All"||e.status===statusFilter)&&
+  (typeFilter==="All"||e.type===typeFilter)&&
+  [e.name,e.phone,e.message,e.type,...(e.items||[]).map(x=>x.name)].join(" ").toLowerCase().includes(enquiryQuery.trim().toLowerCase())
+ ),[enquiries,enquiryQuery,statusFilter,typeFilter]);
+
+ async function load(){
+  const [p,e]=await Promise.all([api("/api/admin/products"),api("/api/admin/enquiries")]);
+  setProducts(Array.isArray(p.items)?p.items:[]);
+  setEnquiries(Array.isArray(e.items)?e.items:[]);
  }
- const enquiryRow=e=><div className="admin-item" key={e.id}><div className="admin-enquiry-details"><strong>{e.name} · {e.type}</strong><small>{new Date(e.createdAt).toLocaleString()}</small><p>{e.message}</p>{e.items?.length>0&&<small>{e.items.map(i=>i.name+" ("+i.size+")").join(", ")}</small>}{e.phone&&<small>WhatsApp: {e.phone}</small>}</div><div className="admin-actions"><select aria-label={"Status for "+e.name} value={e.status} disabled={busy} onChange={v=>updateStatus(e.id,v.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select>{whatsappLink(e)?<a className="outline" href={whatsappLink(e)} target="_blank" rel="noopener noreferrer">WhatsApp follow-up</a>:<small>No phone supplied</small>}<button className="outline" type="button" disabled={busy} onClick={()=>removeEnquiry(e)}>Delete</button></div></div>;
- return <section className="admin"><div className="heading"><small>PRIVATE ADMINISTRATION</small><h1>Sugandh Virasat Admin</h1></div>
- {checking?<p>Checking session…</p>:!authorized?<div className="admin-box"><h2>Sign in</h2><form onSubmit={login}><label>Username<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn" disabled={busy}>Sign in</button></form></div>:<>
- <nav className="admin-toolbar" aria-label="Admin modules"><button className="outline" onClick={()=>setTab("overview")}>Overview</button><button className="outline" onClick={()=>setTab("products")}>Products ({products.length})</button><button className="outline" onClick={()=>setTab("enquiries")}>Enquiries ({enquiries.length})</button><button className="outline" onClick={()=>run(async()=>{await request("/api/admin/logout",{method:"POST"});setAuthorized(false);setProducts([]);setEnquiries([])})}>Sign out</button></nav>
- {tab==="overview"&&<><div className="admin-stats"><div><small>Total products</small><strong>{products.length}</strong></div><div><small>Active products</small><strong>{products.filter(p=>p.active).length}</strong></div><div><small>Total enquiries</small><strong>{enquiries.length}</strong></div><div><small>New enquiries</small><strong>{counts.New||0}</strong></div><div><small>In progress</small><strong>{(counts.Contacted||0)+(counts["In Progress"]||0)}</strong></div><div><small>Resolved / closed</small><strong>{(counts.Resolved||0)+(counts.Closed||0)}</strong></div></div><div className="admin-box"><h2>Recent enquiries</h2>{enquiries.slice(0,5).map(enquiryRow)}{!enquiries.length&&<p>No enquiries received yet.</p>}<button className="outline" onClick={()=>setTab("enquiries")}>View all enquiries</button></div></>}
- {tab==="products"&&<><div className="admin-box"><h2>{editId?"Edit product":"Add product"}</h2><form onSubmit={save}><div className="admin-fields"><label>Product name<input required maxLength={100} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Product code<input required maxLength={40} value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Category<select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label><label>Image URL (HTTPS)<input type="url" value={draft.imageUrl} onChange={e=>setDraft({...draft,imageUrl:e.target.value})}/></label></div><label>Upload product image (JPG, PNG or WebP; up to 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||uploading} onChange={uploadImage}/></label>{uploading&&<p role="status">Uploading image…</p>}{draft.imageUrl&&<img className="admin-image-preview" src={draft.imageUrl} alt="Selected product preview"/>}<small>Uploading uses Cloudinary when configured. You can also paste an existing HTTPS image URL.</small><label>Description<textarea maxLength={1000} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})}/></label><div className="admin-checks">{sizes.map(x=><label key={x}><input type="checkbox" checked={draft.sizes.includes(x)} onChange={e=>setDraft({...draft,sizes:e.target.checked?[...draft.sizes,x]:draft.sizes.filter(s=>s!==x)})}/>{x}</label>)}<label><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/>Active</label><label><input type="checkbox" checked={draft.featured} onChange={e=>setDraft({...draft,featured:e.target.checked})}/>Featured</label></div><div className="admin-actions"><button className="btn" disabled={busy||uploading||!draft.sizes.length}>Save product</button>{editId&&<button type="button" className="outline" onClick={()=>{setEditId(null);setDraft(empty())}}>Cancel edit</button>}</div></form></div><div className="admin-box"><h2>Products</h2>{products.map(p=><div className="admin-item" key={p.id}><div><strong>{p.name}</strong><small>{p.code} · {p.category} · {p.active?"Active":"Inactive"}{p.featured?" · Featured":""}</small></div><div className="admin-actions"><button className="outline" disabled={busy} onClick={()=>edit(p)}>Edit</button><button className="outline" disabled={busy} onClick={()=>removeProduct(p)}>Delete</button></div></div>)}{!products.length&&<p>No products in the database.</p>}</div></>}
- {tab==="enquiries"&&<div className="admin-box"><h2>Customer enquiries</h2><div className="admin-fields"><label>Search enquiries<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, message, phone or fragrance"/></label><label>Status<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>{["All",...statuses].map(x=><option key={x}>{x}</option>)}</select></label><label>Enquiry type<select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>{["All","Retail","Wholesale","Gifting"].map(x=><option key={x}>{x}</option>)}</select></label></div><p>{filtered.length} of {enquiries.length} enquiries shown</p>{filtered.map(enquiryRow)}{!filtered.length&&<p>No enquiries match these filters.</p>}</div>}
- </>}
- {error&&<p role="alert" className="error">{error}</p>}{message&&<p role="status">{message}</p>}
+ useEffect(()=>{let live=true;api("/api/admin/session").then(async()=>{if(!live)return;await load();if(live)setAuthorized(true)}).catch(()=>{}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
+ async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
+ function login(e){e.preventDefault();act(async()=>{await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});await load();setPassword("");setAuthorized(true);setPage("overview")})}
+ function switchPage(value){setPage(value);setMobileMenu(false);setEditing(false);setEditId(null);setError("");setMessage("")}
+ function openAdd(){setDraft(fresh());setEditId(null);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
+ function openEdit(product){setDraft({name:product.name,code:product.code,category:product.category,description:product.description||"",imageUrl:product.imageUrl||"",sizes:product.sizes||sizes,active:product.active!==false,featured:!!product.featured});setEditId(product.id);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
+ function save(e){e.preventDefault();act(async()=>{await api(editId?"/api/admin/products/"+editId:"/api/admin/products",{method:editId?"PATCH":"POST",body:JSON.stringify(draft)});await load();setEditing(false);setEditId(null);setDraft(fresh());setMessage(editId?"Product updated successfully":"Product added successfully")})}
+ function removeProduct(p){if(!window.confirm("Permanently delete "+p.name+"? This cannot be undone."))return;act(async()=>{await api("/api/admin/products/"+p.id,{method:"DELETE"});await load();setMessage("Product deleted")})}
+ function removeEnquiry(e){if(!window.confirm("Permanently delete the enquiry from "+e.name+"?"))return;act(async()=>{await api("/api/admin/enquiries/"+e.id,{method:"DELETE"});await load();setMessage("Enquiry deleted")})}
+ function updateStatus(id,status){act(async()=>{await api("/api/admin/enquiries/"+id,{method:"PATCH",body:JSON.stringify({status})});await load();setMessage("Enquiry status updated")})}
+ function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setProducts([]);setEnquiries([]);setPassword("");setPage("overview")})}
+ async function uploadImage(e){
+  const file=e.target.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){setError("Choose a JPG, PNG or WebP image smaller than 5 MB.");e.target.value="";return}
+  setUploading(true);setError("");
+  try{
+   const signed=await api("/api/admin/image-upload-signature",{method:"POST",body:"{}"});
+   const data=new FormData();data.set("file",file);
+   for(const [key,value] of Object.entries(signed.params))data.set(key,String(value));
+   data.set("api_key",signed.apiKey);data.set("signature",signed.signature);
+   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(signed.cloudName)+"/image/upload",{method:"POST",body:data});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.secure_url)throw Error(result.error?.message||"Image upload failed");
+   setDraft(d=>({...d,imageUrl:result.secure_url}));
+   setMessage("Image uploaded. Save the product to apply it.");
+  }catch(err){setError(err.message)}finally{setUploading(false);e.target.value=""}
+ }
+ function productPicture(p){
+  const code=String(p.code||"");
+  const local=/^SV-0(?:0[1-9]|1[0-9]|20)$/.test(code)?"/products/"+code+".webp":null;
+  return p.imageUrl||local;
+ }
+ function productImage(p){
+  const src=productPicture(p);
+  return src?<img className="sv-admin-thumb" src={src} alt={p.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none"}}/>:<span className="sv-admin-placeholder" aria-hidden="true">❦</span>;
+ }
+ const enquiryCard=e=><article className="sv-enquiry-card" key={e.id}>
+  <div className="sv-enquiry-top"><div className="sv-enquiry-avatar">{(e.name||"?").slice(0,1).toUpperCase()}</div><div className="sv-enquiry-customer"><strong>{e.name}</strong><span>{e.type} · {dateTime(e.createdAt)}</span></div><span className={"sv-status sv-status-"+String(e.status||"New").toLowerCase().replace(/\s+/g,"-")}>{e.status||"New"}</span></div>
+  <p>{e.message}</p>
+  {e.items?.length>0&&<div className="sv-enquiry-items">{e.items.map((x,i)=><span key={i}>{x.name} · {x.size}</span>)}</div>}
+  {e.phone&&<p className="sv-phone">{e.phone}</p>}
+  <div className="sv-enquiry-actions"><label>Status<select aria-label={"Enquiry status for "+e.name} value={e.status||"New"} disabled={busy} onChange={event=>updateStatus(e.id,event.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>{contactLink(e)&&<a className="sv-mini-action" href={contactLink(e)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}<button type="button" className="sv-mini-action danger" disabled={busy} onClick={()=>removeEnquiry(e)}>Delete</button></div>
+ </article>;
+ const stat=(name,value,note,accent)=><div className={"sv-metric "+(accent?"sv-metric-accent":"")}><span>{name}</span><strong>{value}</strong><small>{note}</small></div>;
+ if(checking)return <section className="admin sv-admin"><div className="sv-auth"><span className="sv-auth-logo">❦</span><p>Checking your admin session…</p></div></section>;
+ if(!authorized)return <section className="admin sv-admin"><div className="sv-auth"><div className="sv-auth-logo">❦</div><small>PRIVATE ADMINISTRATION</small><h1>Welcome back.</h1><p>Sign in to manage your fragrances and customer enquiries.</p><form onSubmit={login}><label>Username<input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="sv-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely →"}</button></form>{error&&<p className="sv-alert error" role="alert">{error}</p>}<a href="#home">← Return to public website</a></div></section>;
+ return <section className="admin sv-admin">
+  <div className="sv-dashboard">
+   <aside className={"sv-sidebar "+(mobileMenu?"sv-sidebar-open":"")}>
+    <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div></div>
+    <span className="sv-sidebar-label">WORKSPACE</span>
+    <nav aria-label="Admin sections">{navItems.map(([id,icon,label])=><button type="button" key={id} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{id==="enquiries"&&metrics.new>0&&<span className="sv-nav-count">{metrics.new}</span>}</button>)}</nav>
+    <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy}>⇥ Sign out</button><small>Protected administration</small></div>
+   </aside>
+   <div className="sv-workspace">
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
+    <div className="sv-workspace-inner">
+     {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
+     {message&&<div className="sv-alert success" role="status">{message}<button type="button" onClick={()=>setMessage("")} aria-label="Dismiss notification">×</button></div>}
+     {page==="overview"&&<>
+      <div className="sv-page-title"><div><small>BUSINESS OVERVIEW</small><h1>Good to have you back.</h1><p>Here's what's happening across your fragrance catalogue.</p></div><button type="button" className="sv-primary" onClick={openAdd}>+ Add product</button></div>
+      <div className="sv-metric-grid">{stat("Total fragrances",metrics.products,"Products in catalogue",true)}{stat("Active fragrances",metrics.active,"Visible to customers")}{stat("Total enquiries",metrics.enquiries,"Latest 200 enquiries")}{stat("New enquiries",metrics.new,"Awaiting your response")}</div>
+      <div className="sv-dashboard-panels"><div className="sv-panel"><div className="sv-panel-heading"><div><small>ENQUIRY PIPELINE</small><h2>Customer activity</h2></div><button className="sv-text-action" onClick={()=>switchPage("enquiries")}>View all →</button></div><div className="sv-pipeline"><div><strong>{metrics.new}</strong><span>New</span></div><div><strong>{metrics.pending}</strong><span>In progress</span></div><div><strong>{metrics.done}</strong><span>Resolved / closed</span></div></div><h3>Latest enquiries</h3>{enquiries.slice(0,3).map(e=><div key={e.id} className="sv-activity-row"><span className="sv-activity-initial">{e.name?.slice(0,1).toUpperCase()}</span><div><strong>{e.name}</strong><small>{e.type} · {dateLabel(e.createdAt)}</small></div><span className="sv-status">{e.status}</span></div>)}{enquiries.length===0&&<p className="sv-muted">No enquiries received yet.</p>}</div>
+       <div className="sv-panel"><div className="sv-panel-heading"><div><small>CATALOGUE HEALTH</small><h2>Product snapshot</h2></div><button className="sv-text-action" onClick={()=>switchPage("products")}>Manage →</button></div><div className="sv-catalogue-facts"><div><span>Active</span><strong>{metrics.active}</strong></div><div><span>Inactive</span><strong>{metrics.products-metrics.active}</strong></div><div><span>Featured</span><strong>{metrics.featured}</strong></div></div><div className="sv-quick-links"><button onClick={openAdd}>＋ Add new fragrance</button><button onClick={()=>switchPage("products")}>◇ Manage catalogue</button><button onClick={()=>switchPage("enquiries")}>✉ Review enquiries</button></div></div></div>
+     </>}
+     {page==="products"&&<>
+      <div className="sv-page-title"><div><small>CATALOGUE MANAGEMENT</small><h1>Products</h1><p>Manage fragrance details, visibility and imagery in one place.</p></div><button className="sv-primary" type="button" onClick={openAdd}>+ Add product</button></div>
+      {editing&&<div className="sv-panel sv-editor"><div className="sv-panel-heading"><div><small>{editId?"UPDATE PRODUCT":"NEW FRAGRANCE"}</small><h2>{editId?"Edit fragrance":"Add a fragrance"}</h2></div><button className="sv-icon-button" onClick={()=>setEditing(false)} aria-label="Close product editor">×</button></div><form onSubmit={save}><div className="sv-form-grid"><label>Product name<input required maxLength={100} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Product code<input required maxLength={40} value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Category<select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Image URL (HTTPS)<input type="url" value={draft.imageUrl} onChange={e=>setDraft({...draft,imageUrl:e.target.value})} placeholder="https://…"/></label></div><label>Fragrance description<textarea value={draft.description} maxLength={1000} onChange={e=>setDraft({...draft,description:e.target.value})}/></label><div className="sv-photo-upload"><div><strong>Product photograph</strong><small>Use an HTTPS image URL or upload via configured Cloudinary.</small><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||uploading} onChange={uploadImage}/></div>{draft.imageUrl&&<img className="sv-admin-image-preview" src={draft.imageUrl} alt="Product preview"/>}</div><div className="sv-option-row">{sizes.map(sz=><label key={sz}><input type="checkbox" checked={draft.sizes.includes(sz)} onChange={e=>setDraft(d=>({...d,sizes:e.target.checked?[...d.sizes,sz]:d.sizes.filter(x=>x!==sz)}))}/>{sz}</label>)}<label><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/>Active</label><label><input type="checkbox" checked={draft.featured} onChange={e=>setDraft({...draft,featured:e.target.checked})}/>Featured</label></div><div className="sv-form-actions"><button className="sv-primary" disabled={busy||uploading||!draft.sizes.length}>{busy?"Saving…":editId?"Save changes":"Create product"}</button><button type="button" className="sv-secondary" onClick={()=>setEditing(false)}>Cancel</button></div></form></div>}
+      <div className="sv-panel"><div className="sv-panel-heading"><div><small>ALL FRAGRANCES</small><h2>Product catalogue <span className="sv-heading-count">{products.length}</span></h2></div></div><div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" placeholder="Search by name or code..." aria-label="Search products" value={productQuery} onChange={e=>setProductQuery(e.target.value)}/></label><select aria-label="Filter by category" value={productCategory} onChange={e=>setProductCategory(e.target.value)}>{["All",...categories].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Filter by visibility" value={productState} onChange={e=>setProductState(e.target.value)}>{["All","Active","Inactive"].map(x=><option key={x}>{x}</option>)}</select></div><div className="sv-table-wrap"><table className="sv-product-table"><thead><tr><th>Fragrance</th><th>Code</th><th>Category</th><th>Visibility</th><th>Featured</th><th>Actions</th></tr></thead><tbody>{productRows.map(p=><tr key={p.id}><td><div className="sv-product-identity">{productImage(p)}<strong>{p.name}</strong></div></td><td className="sv-monospace">{p.code}</td><td>{p.category}</td><td><span className={"sv-status "+(p.active?"sv-active":"sv-inactive")}>{p.active?"Active":"Inactive"}</span></td><td>{p.featured?"★ Yes":"—"}</td><td><div className="sv-row-actions"><button disabled={busy} onClick={()=>openEdit(p)}>Edit</button><button className="danger" disabled={busy} onClick={()=>removeProduct(p)}>Delete</button></div></td></tr>)}</tbody></table>{!productRows.length&&<p className="sv-empty">No fragrances match your filters.</p>}</div><p className="sv-results">{productRows.length} of {products.length} products shown</p></div>
+     </>}
+     {page==="enquiries"&&<>
+      <div className="sv-page-title"><div><small>CUSTOMER RELATIONSHIPS</small><h1>Enquiries</h1><p>Review, respond and track customer requests.</p></div><div className="sv-enquiry-total"><strong>{metrics.new}</strong><span>New enquiries</span></div></div>
+      <div className="sv-metric-grid sv-metric-grid-three">{stat("Total enquiries",metrics.enquiries,"Customer requests",true)}{stat("Awaiting reply",metrics.new,"New enquiries")}{stat("In progress",metrics.pending,"Active follow-ups")}</div>
+      <div className="sv-panel"><div className="sv-panel-heading"><div><small>CUSTOMER INBOX</small><h2>All enquiries</h2></div></div><div className="sv-filters"><label className="sv-search"><span>⌕</span><input aria-label="Search enquiries" type="search" placeholder="Search customers or messages..." value={enquiryQuery} onChange={e=>setEnquiryQuery(e.target.value)}/></label><select aria-label="Filter enquiry status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>{["All",...statuses].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Filter enquiry type" value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>{["All","Retail","Wholesale","Gifting"].map(x=><option key={x}>{x}</option>)}</select></div><div className="sv-enquiries-grid">{enquiryRows.map(enquiryCard)}{!enquiryRows.length&&<p className="sv-empty">No enquiries match your filters.</p>}</div><p className="sv-results">{enquiryRows.length} of {enquiries.length} enquiries shown</p></div>
+     </>}
+    </div>
+   </div>
+  </div>
  </section>;
 }
