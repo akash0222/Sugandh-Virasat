@@ -14,7 +14,7 @@ const app=express();
 app.disable("x-powered-by");
 app.set("trust proxy",1);
 app.use(helmet({contentSecurityPolicy:false}));
-app.use(express.json({limit:"20kb"}));
+app.use(express.json({limit:"64kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
