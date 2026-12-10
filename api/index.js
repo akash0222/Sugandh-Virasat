@@ -3,6 +3,7 @@ import helmet from "helmet";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { MongoClient, ObjectId } from "mongodb";
+import { createHash } from "node:crypto";
 
 const app=express();
 app.disable("x-powered-by");
@@ -32,14 +33,15 @@ return {name,code,category,description,imageUrl,sizes:[...new Set(sizes)],active
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
 app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>({...p,id:String(_id)}))})}catch(e){next(e)}});
 app.post("/api/enquiries",async(req,res,next)=>{try{const db=await database();const {name,type,message,items=[],website}=req.body||{};if(website)return res.status(202).json({ok:true});
-const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30);if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
+const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30),phone=clean(req.body?.phone,24).replace(/[\s()-]/g,"");
+if(phone&&!/^\+?[0-9]{10,15}$/.test(phone))return bad(res,"Enter a valid contact number or leave it blank");if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
 const normalized=items.map(i=>({name:clean(i.name,100),size:clean(i.size,20)}));if(normalized.some(i=>!i.name||!allowedSizes.includes(i.size)))return bad(res);
 const key=(req.ip||"anonymous").slice(0,120);const {createHash}=await import("node:crypto");const id=createHash("sha256").update((process.env.SESSION_SECRET||"sv")+key).digest("hex");const now=new Date(),expiration=new Date(Date.now()+60*60*1000);
 const counter=await db.collection("enquiry_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiration}},{upsert:true,returnDocument:"after"});
 const count=counter?.value?.count??counter?.count;
 if(typeof count!=="number"){console.error("Enquiry rate-limit counter did not return a document");return res.status(503).json({error:"Enquiry service temporarily unavailable"})}
 if(count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
-const doc={name:n,type:kind,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
+const doc={name:n,type:kind,phone,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
 const username=clean(req.body?.username,100),password=typeof req.body?.password==="string"?req.body.password:"";
@@ -51,7 +53,15 @@ app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await data
 app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
 app.patch("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();const duplicate=await db.collection("products").findOne({code:doc.code,_id:{$ne:id}});if(duplicate)return res.status(409).json({error:"Product code already exists"});const result=await db.collection("products").updateOne({_id:id},{$set:doc});if(!result.matchedCount)return res.status(404).json({error:"Not found"});res.json({ok:true})}catch(e){next(e)}});
 app.delete("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const db=await database();const r=await db.collection("products").deleteOne({_id:id});res.status(r.deletedCount?200:404).json({ok:!!r.deletedCount})}catch(e){next(e)}});
+app.post("/api/admin/image-upload-signature",auth,(req,res)=>{
+ const cloudName=process.env.CLOUDINARY_CLOUD_NAME,apiKey=process.env.CLOUDINARY_API_KEY,apiSecret=process.env.CLOUDINARY_API_SECRET;
+ if(!cloudName||!apiKey||!apiSecret)return res.status(503).json({error:"Image upload is not configured. Use an HTTPS image URL, or configure Cloudinary."});
+ const params={folder:"sugandh-virasat/products",timestamp:Math.floor(Date.now()/1000)};
+ const signature=createHash("sha1").update(Object.entries(params).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("&")+apiSecret).digest("hex");
+ return res.json({cloudName,apiKey,params,signature});
+});
 app.get("/api/admin/enquiries",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("enquiries").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.patch("/api/admin/enquiries/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const status=clean(req.body?.status,40);if(!statuses.includes(status))return bad(res,"Invalid status");const db=await database();const r=await db.collection("enquiries").updateOne({_id:id},{$set:{status,updatedAt:new Date()}});res.status(r.matchedCount?200:404).json({ok:!!r.matchedCount})}catch(e){next(e)}});
+app.delete("/api/admin/enquiries/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const db=await database();const result=await db.collection("enquiries").deleteOne({_id:id});res.status(result.deletedCount?200:404).json({ok:!!result.deletedCount})}catch(e){next(e)}});
 app.use((err,req,res,next)=>{if(err?.code===11000)return res.status(409).json({error:"Product code already exists"});console.error("API request failed",{route:req.path,method:req.method,type:err?.name||"Error",code:err?.code||null});res.status(err?.status||500).json({error:err?.status===503?"Service is not configured":"Request failed"})});
 export default app;
