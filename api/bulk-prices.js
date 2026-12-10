@@ -2,7 +2,7 @@ export const priceSizes=["3 ml","6 ml","12 ml"];
 const validAmount=raw=>{
  if(typeof raw!=="number"&&typeof raw!=="string")return null;
  const str=String(raw).trim();
- if(!/^[1-9]\d{0,6}(?:\.\d{1,2})?$/.test(str))return null;
+ if(!/^(?:0\.\d{1,2}|[1-9]\d{0,6}(?:\.\d{1,2})?)$/.test(str))return null;
  const value=Number(str);
  return Number.isFinite(value)&&value>0&&value<=9999999?value:null;
 };
