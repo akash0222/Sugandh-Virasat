@@ -58,8 +58,17 @@ export function productBody(x){
  return {name,code,category,description,imageUrl,sizes:uniqueSizes,
   active:x.active!==false,featured:x.featured===true,showPrice,prices,updatedAt:new Date()};
 }
+// Only publish pricing when the administrator explicitly enables it AND every
+// listed size has a complete, valid amount. Hidden prices never leave the API.
+export function publicProduct(product,id){
+ const {prices,sizes,...rest}=product;
+ const valid=product.showPrice===true&&Array.isArray(sizes)&&sizes.length>0&&
+  sizes.every(size=>allowedSizes.includes(size)&&typeof prices?.[size]==="number"&&
+    Number.isFinite(prices[size])&&prices[size]>0&&prices[size]<=9999999);
+ return {...rest,sizes,showPrice:valid,...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
+}
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
-app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1,showPrice:1,prices:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>({...p,showPrice:p.showPrice===true&&p.sizes?.every(size=>typeof p.prices?.[size]==="number"&&p.prices[size]>0),prices:p.showPrice===true?Object.fromEntries((p.sizes||[]).filter(size=>typeof p.prices?.[size]==="number"&&p.prices[size]>0).map(size=>[size,p.prices[size]])):undefined,id:String(_id)}))})}catch(e){next(e)}});
+app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1,showPrice:1,prices:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
 app.post("/api/enquiries",async(req,res,next)=>{try{const db=await database();const {name,type,message,items=[],website}=req.body||{};if(website)return res.status(202).json({ok:true});
 const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30),phone=clean(req.body?.phone,24).replace(/[\s()-]/g,"");
 if(phone&&!/^\+?[0-9]{10,15}$/.test(phone))return bad(res,"Enter a valid contact number or leave it blank");if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);

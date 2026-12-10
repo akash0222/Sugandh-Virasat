@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {productBody} from "../api/index.js";
+import {productBody,publicProduct} from "../api/index.js";
 
 const fixture=()=>({name:"Rose",code:"SV-100",category:"Floral",description:"A rose concept",imageUrl:"",sizes:["3 ml","6 ml","12 ml"],active:true,featured:false});
 test("existing product submissions without prices remain hidden by default",()=>{
@@ -32,4 +32,16 @@ test("price enablement is limited to the selected sizes",()=>{
  assert.ok(product);
  assert.equal(product.prices["6 ml"],499);
  assert.deepEqual(product.sizes,["6 ml"]);
+});
+
+test("public product serialization never exposes hidden prices",()=>{
+ const hidden=publicProduct({...fixture(),showPrice:false,prices:{"3 ml":499,"6 ml":899}},"abc");
+ assert.equal(hidden.showPrice,false);
+ assert.equal(Object.hasOwn(hidden,"prices"),false);
+ const incomplete=publicProduct({...fixture(),showPrice:true,prices:{"3 ml":499}},"abc");
+ assert.equal(incomplete.showPrice,false);
+ assert.equal(Object.hasOwn(incomplete,"prices"),false);
+ const complete=publicProduct({...fixture(),showPrice:true,prices:{"3 ml":499,"6 ml":899,"12 ml":1499}},"abc");
+ assert.equal(complete.showPrice,true);
+ assert.deepEqual(complete.prices,{"3 ml":499,"6 ml":899,"12 ml":1499});
 });
