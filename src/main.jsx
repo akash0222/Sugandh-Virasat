@@ -27,7 +27,7 @@ function ProductVisual({product,photoCodes=[]}){
  const code=String(product.code||"");
  const supported=/^SV-00[1-9]$|^SV-010$/.test(code);
  const hasConcept=photoCodes.includes(code)&&supported;
- const localPhoto=hasConcept&&code==="SV-001"?"/products/SV-001.webp":null;
+ const localPhoto=hasConcept?"/products/"+code+".webp":null;
  const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
  if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated luxury attar concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
