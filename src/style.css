@@ -614,3 +614,21 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-price-fields .sv-price-disabled{opacity:.5}
 .sv-admin .sv-price-help{margin:0;font-size:11px;color:#657d69}
 @media(max-width:570px){.sv-admin .sv-price-fields{grid-template-columns:1fr}}
+
+/* Bulk price management: selection toolbar and responsive edit panel. */
+.sv-admin .sv-bulk-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;border:1px solid #dbe7d8;background:#f5f9f3;border-radius:8px;margin:0 0 16px}
+.sv-admin .sv-bulk-toolbar>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:13px;color:#39533f}
+.sv-admin .sv-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sv-admin .sv-select-all{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:#58705c}
+.sv-admin .sv-select-all input,.sv-admin .sv-product-table input[type=checkbox]{width:16px;height:16px;min-width:16px;cursor:pointer;accent-color:#315b3e}
+.sv-admin .sv-bulk-panel{display:flex;flex-direction:column;gap:18px;background:#fffdf6;border:1px solid #d9e4d4;padding:22px;border-radius:8px;margin-bottom:20px}
+.sv-admin .sv-bulk-panel h3{font-size:23px;color:#2e4d37;margin:0 0 3px}
+.sv-admin .sv-bulk-panel p{color:#68796b;margin:0;font-size:12px}
+.sv-admin .sv-bulk-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sv-admin .sv-bulk-fields label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:650;color:#3a5340}
+.sv-admin .sv-bulk-fields input,.sv-admin .sv-bulk-fields select{width:100%;min-width:0}
+.sv-admin .sv-bulk-panel .sv-bulk-note{color:#667b68}
+.sv-admin .sv-product-table th:first-child,.sv-admin .sv-product-table td:first-child{width:44px;padding-right:4px}
+.sv-admin .sv-product-table td:first-child{vertical-align:middle}
+@media(max-width:1000px){.sv-admin .sv-bulk-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.sv-admin .sv-bulk-fields{grid-template-columns:1fr}.sv-admin .sv-bulk-toolbar{align-items:stretch}.sv-admin .sv-bulk-actions{width:100%}.sv-admin .sv-bulk-actions button{flex:1}.sv-admin .sv-bulk-panel{padding:15px}}

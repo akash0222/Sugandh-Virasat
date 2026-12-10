@@ -10,7 +10,7 @@ test("health returns 503 without database configuration", async()=>{
 });
 test("admin routes reject unauthenticated requests",async()=>{
  const checks=[
- ["get","/api/admin/session"],["get","/api/admin/products"],["post","/api/admin/products"],
+ ["get","/api/admin/session"],["get","/api/admin/products"],["post","/api/admin/products"],["patch","/api/admin/products/bulk-prices"],
  ["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
  ["delete","/api/admin/enquiries/507f1f77bcf86cd799439011"],["post","/api/admin/image-upload-signature"]
  ];
