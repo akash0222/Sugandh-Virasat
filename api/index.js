@@ -21,7 +21,7 @@ const bad=(res,message="Invalid input")=>res.status(400).json({error:message});
 const allowedCategories=["Floral","Earthy","Woody","Musk","Spiced"];
 const allowedSizes=["3 ml","6 ml","12 ml"];
 const statuses=["New","Contacted","In Progress","Resolved","Closed"];
-const siteCheck=(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const origin=req.get("origin");const host=req.get("host");if(origin){try{if(new URL(origin).host!==host)return res.status(403).json({error:"Origin not allowed"})}catch{return res.status(403).json({error:"Invalid origin"})}}}next()};
+const siteCheck=(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const origin=req.get("origin");const host=req.get("host");if(origin){try{if(new URL(origin).host!==host){console.warn("Cross-origin write rejected",{path:req.path});return res.status(403).json({error:"Origin not allowed"})}}catch{console.warn("Invalid Origin header",{path:req.path});return res.status(403).json({error:"Invalid origin"})}}}next()};
 app.use(siteCheck);
 async function auth(req,res,next){try{const raw=req.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("sv_session="))?.slice(11);if(!raw)return res.status(401).json({error:"Sign in required"});await jwtVerify(raw,secret(),{issuer:"sugandh-virasat",audience:"admin"});next()}catch{return res.status(401).json({error:"Session expired"})}}
 function requireId(req,res){if(!ObjectId.isValid(req.params.id)){bad(res,"Invalid record ID");return null}return new ObjectId(req.params.id)}
@@ -35,7 +35,10 @@ app.post("/api/enquiries",async(req,res,next)=>{try{const db=await database();co
 const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30);if(!n||msg.length<5||!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
 const normalized=items.map(i=>({name:clean(i.name,100),size:clean(i.size,20)}));if(normalized.some(i=>!i.name||!allowedSizes.includes(i.size)))return bad(res);
 const key=(req.ip||"anonymous").slice(0,120);const {createHash}=await import("node:crypto");const id=createHash("sha256").update((process.env.SESSION_SECRET||"sv")+key).digest("hex");const now=new Date(),expiration=new Date(Date.now()+60*60*1000);
-const counter=await db.collection("enquiry_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiration}},{upsert:true,returnDocument:"after"});if(!counter||counter.count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
+const counter=await db.collection("enquiry_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiration}},{upsert:true,returnDocument:"after"});
+const count=counter?.value?.count??counter?.count;
+if(typeof count!=="number"){console.error("Enquiry rate-limit counter did not return a document");return res.status(503).json({error:"Enquiry service temporarily unavailable"})}
+if(count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
 const doc={name:n,type:kind,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
@@ -50,5 +53,5 @@ app.patch("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requ
 app.delete("/api/admin/products/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const db=await database();const r=await db.collection("products").deleteOne({_id:id});res.status(r.deletedCount?200:404).json({ok:!!r.deletedCount})}catch(e){next(e)}});
 app.get("/api/admin/enquiries",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("enquiries").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.patch("/api/admin/enquiries/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const status=clean(req.body?.status,40);if(!statuses.includes(status))return bad(res,"Invalid status");const db=await database();const r=await db.collection("enquiries").updateOne({_id:id},{$set:{status,updatedAt:new Date()}});res.status(r.matchedCount?200:404).json({ok:!!r.matchedCount})}catch(e){next(e)}});
-app.use((err,req,res,next)=>{if(err?.code===11000)return res.status(409).json({error:"Product code already exists"});console.error("API request failed",err?.name||"Error");res.status(err?.status||500).json({error:err?.status===503?"Service is not configured":"Request failed"})});
+app.use((err,req,res,next)=>{if(err?.code===11000)return res.status(409).json({error:"Product code already exists"});console.error("API request failed",{route:req.path,method:req.method,type:err?.name||"Error",code:err?.code||null});res.status(err?.status||500).json({error:err?.status===503?"Service is not configured":"Request failed"})});
 export default app;
