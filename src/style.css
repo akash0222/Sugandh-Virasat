@@ -288,3 +288,7 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 }
 @media(max-width:360px){.site .grid{grid-template-columns:1fr}.gallery-card{grid-template-columns:1fr}.family{min-height:155px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.site *{transition:none!important}}
+
+/* Keep existing admin spacing independent from the full-bleed public sections. */
+.site section.admin{max-width:1200px;margin:0 auto;padding:48px 6%;min-height:65vh}
+@media(max-width:650px){.site section.admin{padding:32px 5%}}
