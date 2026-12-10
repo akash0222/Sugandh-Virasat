@@ -597,3 +597,20 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:1150px){.sv-admin .sv-dashboard{grid-template-columns:210px minmax(0,1fr)}.sv-admin .sv-sidebar-brand strong{font-size:15px}.sv-admin .sv-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-admin .sv-dashboard-panels{grid-template-columns:1fr}.sv-admin .sv-enquiries-grid{grid-template-columns:1fr}}
 @media(max-width:800px){.sv-admin .sv-dashboard{display:block}.sv-admin .sv-sidebar{position:absolute;z-index:20;left:-250px;top:0;width:245px;min-height:100%;transition:left .2s;box-shadow:4px 0 25px #122b2040}.sv-admin .sv-sidebar.sv-sidebar-open{left:0}.sv-admin .sv-workspace{min-height:80vh}.sv-admin .sv-mobile-nav{display:inline-flex;align-items:center;justify-content:center;border:1px solid #dbe3da;background:#fff;border-radius:5px;width:40px;height:40px;font-size:21px}.sv-admin .sv-workspace-header{padding:0 18px;height:68px}.sv-admin .sv-workspace-inner{padding:25px 18px}.sv-admin .sv-breadcrumb{margin-right:auto}.sv-admin .sv-header-actions .sv-admin-role{display:none}.sv-admin .sv-page-title{align-items:flex-start}.sv-admin .sv-filters select{flex:1 1 125px}}
 @media(max-width:570px){.sv-admin .sv-page-title{flex-direction:column}.sv-admin .sv-metric-grid,.sv-admin .sv-metric-grid-three{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sv-admin .sv-metric{padding:17px 13px}.sv-admin .sv-metric strong{font-size:29px}.sv-admin .sv-panel{padding:17px}.sv-admin .sv-pipeline{gap:6px}.sv-admin .sv-pipeline>div{padding:11px 8px}.sv-admin .sv-pipeline strong{font-size:23px}.sv-admin .sv-panel-heading h2{font-size:23px}.sv-admin .sv-form-grid{grid-template-columns:1fr}.sv-admin .sv-enquiry-top{flex-wrap:wrap}.sv-admin .sv-enquiry-card .sv-status{margin-left:52px}.sv-admin .sv-auth{padding:34px 20px}.sv-admin .sv-header-actions a{font-size:11px}}
+
+/* Optional INR bottle-size pricing: hidden by default on public pages. */
+.site .product-price{font-size:15px;font-weight:700;color:#31533d;margin:-9px 0 14px;letter-spacing:.01em}
+.site .modal-price{font:700 24px Georgia,serif;color:#2b563d;margin:12px 0 4px}
+.site .modal-price small{font:12px system-ui,sans-serif;letter-spacing:0;color:#788577}
+.sv-admin .sv-pricing-panel{padding:19px;border:1px solid #d6e3d3;border-radius:9px;background:#f6faf4;display:flex;flex-direction:column;gap:17px}
+.sv-admin .sv-pricing-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.sv-admin .sv-pricing-top>div{display:flex;flex-direction:column;gap:5px;max-width:540px}
+.sv-admin .sv-pricing-top strong{font-size:15px;color:#2a4b36}
+.sv-admin .sv-pricing-top small{font-size:11px;color:#6e816e;letter-spacing:0}
+.sv-admin .sv-pricing-switch{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#345640;cursor:pointer}
+.sv-admin .sv-price-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sv-admin .sv-price-fields label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:650;color:#3d5a45}
+.sv-admin .sv-price-fields input{width:100%;min-width:0}
+.sv-admin .sv-price-fields .sv-price-disabled{opacity:.5}
+.sv-admin .sv-price-help{margin:0;font-size:11px;color:#657d69}
+@media(max-width:570px){.sv-admin .sv-price-fields{grid-template-columns:1fr}}
