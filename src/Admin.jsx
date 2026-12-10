@@ -45,7 +45,7 @@ export default function Admin(){
  ),[enquiries,enquiryQuery,statusFilter,typeFilter]);
 
  async function load(){
-  const [p,e,o]=await Promise.all([api("/api/admin/products"),api("/api/admin/enquiries"),api("/api/admin/orders")]);
+  const [p,e,o]=await Promise.all([api("/api/admin/products"),api("/api/admin/enquiries"),api("/api/admin/orders").catch(()=>({items:[]}))]);
   setProducts(Array.isArray(p.items)?p.items:[]);
   setSelectedIds(current=>current.filter(id=>(p.items||[]).some(product=>product.id===id)));
   setEnquiries(Array.isArray(e.items)?e.items:[]);
