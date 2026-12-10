@@ -334,3 +334,58 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .photo:hover .attar-photo-sprite{filter:saturate(1.06)}
 .site .modal .attar-photo-sprite{height:100%;min-height:390px}
 @media(max-width:540px){.site .modal .attar-photo-sprite{min-height:240px}}
+
+/* Public UX refinement: clearer responsive navigation, consistency and feedback */
+.site-header{isolation:isolate}
+.site-header nav a{min-height:36px;display:inline-flex;align-items:center}
+.site-header .brand{min-width:0}
+.site-header .brand>span:last-child{min-width:0;white-space:normal;line-height:1.15}
+.site-header .brand small{line-height:1.4}
+.site .collection-page{padding-top:clamp(65px,7vw,100px)}
+.site .page-heading{padding-top:3px;overflow:visible}
+.site .collection-page .page-heading h1{padding-top:.14em}
+.site .product .photo,.site .family{cursor:pointer}
+.site .product .photo{aspect-ratio:4/4.3}
+.site .product .photo>.photo-frame,.site .product .photo>.scent-concept{height:100%}
+.site .product .photo .photo-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.site .product .photo .photo-frame:has(.attar-photo-sprite){height:100%}
+.site .product .photo .attar-photo-sprite{height:100%;min-height:0}
+.site .product h3{overflow-wrap:anywhere}
+.site .product-bottom>span{letter-spacing:0;line-height:1.5}
+.site .result-count{min-height:22px}
+.site .filter-pills button{min-height:40px}
+.site .filter-pills button:focus-visible{outline-offset:2px}
+.site .search-field{min-height:45px}
+.site .enquiry-confirmation{max-width:720px;margin:0 auto;text-align:center;padding:60px 28px;background:#fffdf7;border:1px solid #e3d7bf;box-shadow:0 16px 45px #26372a13}
+.site .enquiry-confirmation h2{font-size:clamp(32px,4.5vw,54px);line-height:1.14}
+.site .enquiry-confirmation p{max-width:500px;margin:18px auto 26px;color:#607163;line-height:1.85}
+.site .confirm-icon{display:grid;place-items:center;width:54px;height:54px;border:1px solid #a8915d;border-radius:50%;margin:0 auto 20px;color:#3e6548;font-size:26px}
+.site .modal{box-shadow:0 18px 90px #0b1719a8}
+.site .modal .close{min-height:44px;min-width:44px}
+.site .modal .modal-info{min-width:0}
+.site .modal .modal-info select{min-height:45px}
+.site .footer-brand{white-space:normal}
+@media(max-width:800px){
+ .site-header{top:0}
+ .site-header nav.open{max-height:min(70vh,510px);overflow-y:auto}
+ .site-header nav>a{min-height:44px;align-items:center}
+ .site-header .brand{font-size:clamp(14px,2.5vw,19px)}
+ .site .collection-tools{align-items:stretch}
+ .site .search-field{width:100%}
+ .site .filter-pills{width:100%}
+}
+@media(max-width:540px){
+ .site-header{gap:8px}
+ .site-header .brand{font-size:14px;letter-spacing:.02em}
+ .site-header .brand small{font-size:7px;letter-spacing:.12em}
+ .site-header .brand-icon{font-size:25px}
+ .site .page-heading{margin-bottom:28px}
+ .site .collection-tools{gap:12px}
+ .site .filter-pills button{padding:8px 12px;min-width:58px}
+ .site .grid{gap:12px}
+ .site .product-body h3{font-size:clamp(18px,4.5vw,23px);line-height:1.2}
+ .site .product-body p{line-height:1.6}
+ .site .product .photo{aspect-ratio:4/4.3}
+ .site .product .product-featured{top:8px;left:8px;font-size:8px;padding:4px 6px}
+ .site .enquiry-confirmation{padding:40px 18px}
+}
