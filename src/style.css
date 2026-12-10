@@ -402,3 +402,44 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:1100px){.site .gallery-media{min-height:240px}.site .gallery-card .gallery-media .art{min-height:240px}}
 @media(max-width:800px){.site .gallery-media{min-height:260px}.site .gallery-photo{aspect-ratio:4/3}}
 @media(max-width:540px){.site .gallery-media{min-height:220px}.site .gallery-photo{aspect-ratio:3/4}.site .gallery-photo-label{font-size:8px;bottom:8px;left:8px;padding:5px 7px}}
+
+/* Distinct presentation styles for the four illustrative packaging collections. */
+.site .collection-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.site .collection-card{display:flex;flex-direction:column;background:#fffcf5;border:1px solid #e3d8c4;overflow:hidden}
+.site .collection-card>.gallery-media{position:relative;min-height:0;aspect-ratio:1.45/1;background:#e9dfcd;overflow:hidden}
+.site .collection-card>.gallery-media .gallery-photo-label{background:#fbf2e2e8;color:#56412f}
+.site .collection-card>div:last-child{padding:24px 28px 28px;display:block;text-align:center}
+.site .collection-card h2{font-size:clamp(26px,2.65vw,37px);margin:6px 0 7px}
+.site .collection-card p{font-size:14px;margin:4px 0 12px;line-height:1.6}
+.site .collection-card small{font-size:9px;letter-spacing:.16em}
+.site .collection-card a{display:inline-block;margin-top:6px}
+.site .collection-visual{width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate}
+.site .collection-classic{background:radial-gradient(ellipse at 40% 30%,#fff7e6,#dfcfb5 90%)}
+.site .collection-classic:before,.site .collection-heritage:before{content:"";position:absolute;inset:6% 7%;border:1px solid #c6a9798c;border-radius:46% 46% 5px 5px;pointer-events:none}
+.site .classic-vials{position:absolute;inset:12% 11% 12%;display:flex;align-items:flex-end;justify-content:center;gap:2.5%;z-index:1}
+.site .classic-vial{position:relative;display:flex;align-items:center;justify-content:center;height:74%;width:29%;overflow:hidden;background:#f4e6cdbb;border:2px solid #f3d7a3;border-radius:20% 20% 12% 12%;box-shadow:0 12px 18px #503a262e}
+.site .classic-vial-0{height:100%;width:34%}
+.site .classic-vial-1{height:83%}
+.site .classic-vial-2{height:64%;width:25%}
+.site .classic-vial img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.site .collection-watermark{position:absolute;right:7%;top:8%;font:italic 25px Georgia,serif;color:#a081567a;letter-spacing:.04em}
+.site .collection-heritage{display:flex;align-items:center;justify-content:center;gap:4%;padding:8% 10%;background:linear-gradient(120deg,#e8d3ac,#fff3db 55%,#c9a475)}
+.site .wooden-case{height:92%;width:52%;border:5px solid #bd8d50;background:repeating-linear-gradient(95deg,#d7ab70 0px,#d7ab70 6px,#e6c18a 8px,#dfb47b 13px);box-shadow:10px 14px 20px #3f2c1738;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#422d16;text-align:center;border-radius:43% 43% 3% 3%}
+.site .wooden-arch{display:grid;place-items:center;border:3px double #74491f;font:clamp(50px,8vw,95px) Georgia,serif;width:75%;height:43%;border-radius:46% 46% 4px 4px;color:#6f421a}
+.site .wooden-case>span{font:clamp(14px,2vw,24px)/1.15 Georgia,serif;letter-spacing:.06em;margin-top:13px;font-weight:bold}
+.site .heritage-vial{align-self:flex-end;width:36%;height:70%;overflow:hidden;border:3px solid #dcba83;background:#a76c32;box-shadow:5px 11px 18px #4d331e44;border-radius:11% 11% 7% 7%}
+.site .heritage-vial img{width:100%;height:100%;object-fit:cover}
+.site .collection-royal{background:#362118}
+.site .collection-royal>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 52%;filter:saturate(1.1)}
+.site .royal-gilt{position:absolute;right:4%;top:6%;color:#f6deb1;font:italic 19px Georgia,serif;text-shadow:0 2px 8px #210f0c8f}
+.site .collection-gift{padding:5% 9%;background:radial-gradient(circle at center,#e9d2b3,#bb936b)}
+.site .gift-lid{height:45%;background:linear-gradient(125deg,#5b151c,#321016);border:8px solid #9e7138;border-bottom-width:4px;box-shadow:0 9px 14px #2a130d55;text-align:center;color:#efd5a0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.site .gift-lid>span{font:39px Georgia,serif;line-height:1}
+.site .gift-lid strong{font:clamp(15px,2vw,25px) Georgia,serif;letter-spacing:.04em}
+.site .gift-lid small{color:#e4c59d;font-size:8px}
+.site .gift-tray{height:50%;display:flex;gap:2%;justify-content:space-around;align-items:stretch;padding:4% 5%;background:linear-gradient(145deg,#48121d,#781e2c);border:8px solid #9e7138;border-top:0;box-shadow:0 15px 22px #28100e65}
+.site .gift-vial{min-width:0;width:18%;overflow:hidden;border-radius:18% 18% 7% 7%;border:2px solid #e2b66b;box-shadow:0 2px 7px #1c10137e;background:#c99354}
+.site .gift-vial img{height:100%;width:100%;object-fit:cover;object-position:center}
+.site .vial-fallback{display:grid;place-items:center;width:100%;height:100%;font:42px Georgia,serif;color:#d4ac68}
+@media(max-width:800px){.site .collection-gallery{gap:16px}.site .collection-card>.gallery-media{aspect-ratio:1.25/1}.site .collection-card>div:last-child{padding:19px}}
+@media(max-width:600px){.site .collection-gallery{grid-template-columns:1fr}.site .collection-card>.gallery-media{aspect-ratio:1.45/1}.site .collection-card h2{font-size:28px}.site .collection-card>div:last-child{padding:22px}}
