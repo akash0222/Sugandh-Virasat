@@ -49,7 +49,7 @@ export function productBody(x){
   if(raw===undefined||raw===null||raw==="")continue;
   if(typeof raw!=="number"&&typeof raw!=="string")return null;
   const value=typeof raw==="string"?raw.trim():String(raw);
-  if(!/^(?:[1-9]\d{0,6})(?:\.\d{1,2})?$/.test(value))return null;
+  if(!/^(?:0\.\d{1,2}|[1-9]\d{0,6}(?:\.\d{1,2})?)$/.test(value))return null;
   const amount=Number(value);
   if(!Number.isFinite(amount)||amount<=0||amount>9999999)return null;
   prices[size]=amount;
