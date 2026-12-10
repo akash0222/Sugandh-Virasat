@@ -326,3 +326,11 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:540px){.site .modal .scent-concept{min-height:240px;height:240px}}
 /* Prevent the sticky navigation from masking the start of hash-routed pages. */
 .site .page-heading{scroll-margin-top:110px}
+
+/* Published AI-generated fragrance photo sprite: ten 180px concepts in two rows.
+   Product-specific admin images always have priority. */
+.site .attar-photo-sprite{display:block;width:100%;height:100%;min-height:inherit;background-image:url("/products/attar-photo-sprite.webp");background-repeat:no-repeat;background-size:500% 200%;background-color:#e9ddc8}
+.site .photo-frame:has(.attar-photo-sprite){aspect-ratio:4/4.3}
+.site .photo:hover .attar-photo-sprite{filter:saturate(1.06)}
+.site .modal .attar-photo-sprite{height:100%;min-height:390px}
+@media(max-width:540px){.site .modal .attar-photo-sprite{min-height:240px}}
