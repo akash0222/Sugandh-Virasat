@@ -134,9 +134,17 @@ app.post("/api/orders",async(req,res,next)=>{
   if(orderRequest.website)return res.status(202).json({ok:true});
   const db=await database();
   const codes=[...new Set(orderRequest.items.map(item=>typeof item?.code==="string"?item.code.slice(0,40):""))];
-  const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,prices:1,sizes:1,showPrice:1,active:1}}).toArray();
+  const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,prices:1,sizes:1,showPrice:1,active:1,stock:1,trackInventory:1}}).toArray();
   const result=normalizeOrder(orderRequest,catalogue);
   if(result.error)return bad(res,result.error);
+  const settings=await readCommerce(db);
+  const quote=shippingQuote(settings,result.order.pincode,result.order.total);
+  if(!quote.available)return res.status(400).json({error:quote.reason});
+  const shipping=quote.shipping;
+  result.order.subtotal=result.order.total;
+  result.order.shipping=shipping;
+  result.order.total=Math.round((result.order.subtotal+shipping)*100)/100;
+  if(result.order.total>10000000)return bad(res,"Order total exceeds checkout limit");
   // Separate checkout rate limit from the existing enquiry rate limit.
   const id=createHash("sha256").update("orders|"+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
   const expiry=new Date(Date.now()+60*60*1000);
@@ -144,9 +152,30 @@ app.post("/api/orders",async(req,res,next)=>{
   const attempts=hit?.value?.count??hit?.count;
   if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
-  const inserted=await db.collection("orders").insertOne(result.order);
-  res.status(201).json({ok:true,orderId:String(inserted.insertedId),total:result.order.total,status:"New",message:"Order request received. We will confirm availability and delivery details."});
- }catch(e){next(e)}
+  // Check and decrement every size atomically inside a MongoDB transaction.
+  // A failed line aborts all stock changes and the order insert.
+  const session=db.client.startSession();
+  let inserted;
+  try{
+   await session.withTransaction(async()=>{
+    for(const line of result.order.items){
+     const field="stock."+line.size;
+     const stockResult=await db.collection("products").updateOne(
+      {code:line.code,active:true,showPrice:true,trackInventory:true,
+       sizes:line.size,[field]:{$gte:line.quantity},
+       ["prices."+line.size]:line.unitPrice},
+      {$inc:{[field]:-line.quantity},$set:{updatedAt:new Date()}},{session});
+     if(stockResult.modifiedCount!==1)throw Object.assign(new Error("Stock changed for "+line.name+". Please refresh your bag."),{status:409});
+    }
+    result.order.stockReserved=true;
+    inserted=await db.collection("orders").insertOne(result.order,{session});
+   });
+  }finally{await session.endSession()}
+  res.status(201).json({ok:true,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
+ }catch(e){
+  if(e?.status===409)return res.status(409).json({error:e.message});
+  next(e);
+ }
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{
  try{const db=await database();const records=await db.collection("orders").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:records.map(({_id,...r})=>({...r,id:String(_id)}))})}catch(e){next(e)}
@@ -157,8 +186,22 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
   const status=clean(req.body?.status,30);
   if(!orderStates.includes(status))return bad(res,"Invalid order status");
   const db=await database();
-  const result=await db.collection("orders").updateOne({_id:id},{$set:{status,updatedAt:new Date()}});
-  res.status(result.matchedCount?200:404).json({ok:!!result.matchedCount});
+  const session=db.client.startSession();let found=false;
+  try{
+   await session.withTransaction(async()=>{
+    const order=await db.collection("orders").findOne({_id:id},{session});
+    if(!order)return;
+    found=true;
+    if(order.status==="Cancelled"&&status!=="Cancelled")throw Object.assign(new Error("A cancelled order cannot be reopened."),{status:409});
+    if(status==="Cancelled"&&order.status!=="Cancelled"&&order.stockReserved===true){
+     for(const line of order.items){
+      await db.collection("products").updateOne({code:line.code},{$inc:{["stock."+line.size]:line.quantity}},{session});
+     }
+    }
+    await db.collection("orders").updateOne({_id:id},{$set:{status,updatedAt:new Date(),...(status==="Cancelled"?{stockReserved:false}:{})}},{session});
+   });
+  }finally{await session.endSession()}
+  res.status(found?200:404).json({ok:found});
  }catch(e){next(e)}
 });
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
