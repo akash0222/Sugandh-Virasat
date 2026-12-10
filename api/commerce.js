@@ -23,6 +23,7 @@ export function validateCommerce(value){
   if(typeof pol[field]!=="string"||pol[field].length>12000)return {error:"Invalid "+field+" policy"};
   policies[field]=pol[field].trim();
  }
+ if(ship.enabled===true&&Object.values(policies).some(value=>!value))return {error:"Publish shipping, returns and privacy policies before enabling COD checkout"};
  return {settings:{shipping:{enabled:ship.enabled===true,flatRate:flat,freeShippingThreshold:threshold,pincodes},policies}};
 }
 export function shippingQuote(settings,pincode,subtotal){
