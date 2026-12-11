@@ -22,13 +22,25 @@ test("customer account endpoints reject unauthenticated requests",async()=>{
   assert.equal(response.status,401,method+" "+path);
  }
 });
-test("customer OTP cannot issue a session when SMS provider is not configured",async()=>{
+test("unconfigured Google and email login never issue customer sessions",async()=>{
  const config=await request(app).get("/api/customer/config");
  assert.equal(config.status,200);
- assert.equal(config.body.otpEnabled,false);
- for(const path of ["/api/customer/otp/send","/api/customer/otp/check"]){
-  const response=await request(app).post(path).send({phone:"9876543210",code:"123456"});
-  assert.equal(response.status,503);
+ assert.equal(config.body.googleEnabled,false);
+ assert.equal(config.body.emailEnabled,false);
+ for(const [url,body] of [
+  ["/api/customer/google",{credential:"fake"}],
+  ["/api/customer/email/send",{email:"user@example.com"}],
+  ["/api/customer/email/check",{email:"user@example.com",code:"123456"}]
+ ]){
+  const response=await request(app).post(url).send(body);
+  assert.equal(response.status,503,url);
+  assert.equal(response.headers["set-cookie"],undefined);
+ }
+});
+test("legacy SMS OTP routes cannot issue customer sessions",async()=>{
+ for(const url of ["/api/customer/otp/send","/api/customer/otp/check"]){
+  const response=await request(app).post(url).send({phone:"9876543210",code:"123456"});
+  assert.equal(response.status,404);
   assert.equal(response.headers["set-cookie"],undefined);
  }
 });
