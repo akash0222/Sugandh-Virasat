@@ -9,7 +9,7 @@ export function validateCart(value){
   const size=item?.size;
   const quantity=item?.quantity;
   const key=code+"|"+size;
-  if(!/^SV-[A-Z0-9-]{1,30}$/.test(code)||!["3 ml","6 ml","12 ml"].includes(size)||
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(code)||!["3 ml","6 ml","12 ml"].includes(size)||
      !Number.isInteger(quantity)||quantity<1||quantity>10||keys.has(key))return [];
   keys.add(key);
   return [{code,size,quantity}];
