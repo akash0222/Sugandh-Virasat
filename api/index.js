@@ -14,6 +14,7 @@ import {validateDispatch} from "./order-detail.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
 import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googleEnabled,codeDigest,otpMatches,generateEmailCode,sendEmailCode,verifyGoogleIdToken} from "./customer-accounts.js";
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
+import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -33,14 +34,14 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
 const clean=(v,n=160)=>typeof v==="string"?v.trim().slice(0,n):"";
 const bad=(res,message="Invalid input")=>res.status(400).json({error:message});
-const allowedCategories=["Floral","Earthy","Woody","Musk","Spiced"];
-const allowedSizes=["3 ml","6 ml","12 ml"];
+const allowedCategories=CATEGORIES;
+const allowedSizes=ALL_SIZES;
 const statuses=["New","Contacted","In Progress","Resolved","Closed"];
 const siteCheck=(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const origin=req.get("origin");const host=req.get("host");if(origin){try{const parsed=new URL(origin);const trustedOrigin=parsed.protocol==="https:"&&parsed.host==="sugandhvirasat.vercel.app";if(parsed.host!==host&&!trustedOrigin){console.warn("Cross-origin write rejected",{path:req.path});return res.status(403).json({error:"Origin not allowed"})}}catch{console.warn("Invalid Origin header",{path:req.path});return res.status(403).json({error:"Invalid origin"})}}}next()};
 app.use(siteCheck);
@@ -54,12 +55,12 @@ export function productBody(x){
  const name=clean(x.name,100),code=clean(x.code,40),category=clean(x.category,40),
   description=clean(x.description,1000),imageUrl=clean(x.imageUrl,600),sizes=x.sizes;
  if(!name||!code||!allowedCategories.includes(category)||!Array.isArray(sizes)||!sizes.length||
-    sizes.some(s=>!allowedSizes.includes(s)))return null;
+    sizes.some(s=>!validVariant(category,s)))return null;
  if(imageUrl){try{const u=new URL(imageUrl);if(u.protocol!=="https:")return null}catch{return null}}
  const showPrice=x.showPrice===true;
  const incoming=x.prices===undefined?{}:x.prices;
  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)||
-    Object.keys(incoming).some(key=>!allowedSizes.includes(key)))return null;
+    Object.keys(incoming).some(key=>!validVariant(category,key)))return null;
  const prices={};
  for(const size of allowedSizes){
   const raw=incoming[size];
@@ -177,7 +178,7 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   };
   if(await duplicateResponse())return;
   const codes=[...new Set(orderRequest.items.map(item=>typeof item?.code==="string"?item.code.slice(0,40):""))];
-  const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,prices:1,sizes:1,showPrice:1,active:1,stock:1,trackInventory:1}}).toArray();
+  const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,category:1,prices:1,sizes:1,showPrice:1,active:1,stock:1,trackInventory:1}}).toArray();
   const result=normalizeOrder(orderRequest,catalogue);
   if(result.error)return bad(res,result.error);
   const settings=await readCommerce(db);

@@ -1,4 +1,5 @@
-export const SIZES=["3 ml","6 ml","12 ml"];
+import {ALL_SIZES} from "./product-variants.js";
+export const SIZES=ALL_SIZES;
 export const defaultCommerce=()=>({
  shipping:{enabled:false,flatRate:null,freeShippingThreshold:null,pincodes:[]},
  policies:{shipping:"",returns:"",privacy:""}

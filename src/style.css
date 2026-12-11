@@ -990,3 +990,21 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-checkout-fields:disabled,.site .sv-checkout-fields[disabled]{opacity:.55}
 .site .sv-checkout-fields[disabled] input,.site .sv-checkout-fields[disabled] textarea{cursor:not-allowed}
 @media(max-width:540px){.site .sv-checkout-gate{padding:14px;gap:10px}.site .sv-checkout-gate-icon{flex-basis:32px;height:32px;font-size:18px}}
+
+
+/* Expanded aromatic catalogue and checkout quantity controls */
+.site .sv-lifestyle-placeholder{min-height:240px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 52% 28%,#fdf2db 0%,#e6d5b7 65%,#d9c4a4 100%);border:1px solid #dec5a0;color:#594c33;text-align:center;padding:18px}
+.site .sv-lifestyle-placeholder>span{font-size:65px;line-height:1}
+.site .sv-lifestyle-placeholder>strong{font:26px Georgia,serif}
+.site .sv-lifestyle-placeholder>small{font-size:9px;letter-spacing:1.5px}
+.site .sv-quantity-stepper{display:inline-flex;align-items:center;min-height:44px;border:1px solid #d0c2a9;border-radius:4px;background:#fffdf8;overflow:hidden}
+.site .sv-quantity-stepper button{appearance:none;display:grid;place-items:center;min-width:43px;min-height:43px;border:0;background:transparent;color:#2b4736;font-size:22px;cursor:pointer}
+.site .sv-quantity-stepper button:hover:not(:disabled){background:#f0e5d2}
+.site .sv-quantity-stepper button:disabled{opacity:.35;cursor:not-allowed}
+.site .sv-quantity-stepper output{display:grid;place-items:center;min-width:38px;min-height:43px;font-size:16px;font-weight:700;color:#253f31;border-left:1px solid #e5dccf;border-right:1px solid #e5dccf}
+.site .sv-cart-qty .sv-qty-label{font-size:12px;color:#5f6e60}
+.site .sv-cart-qty .sv-line-total{font-size:14px;color:#2b4534}
+.site .sv-cart-quantity-note{font-size:12px;line-height:1.5;color:#627061}
+.site .sv-cart-line .sv-cart-qty{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.site .filter-pills{flex-wrap:wrap}
+@media(max-width:560px){.site .sv-cart-line .sv-cart-qty{justify-content:space-between}.site .sv-lifestyle-placeholder{min-height:200px}.site .sv-lifestyle-placeholder>span{font-size:48px}}
