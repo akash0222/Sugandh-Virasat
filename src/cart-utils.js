@@ -1,3 +1,4 @@
+import {ALL_SIZES} from "../api/product-variants.js";
 // Persist only SKU, size and count; never store buyer data or prices.
 export const MAX_CART_LINES=20;
 export const MAX_CART_UNITS=30;
@@ -9,7 +10,7 @@ export function validateCart(value){
   const size=item?.size;
   const quantity=item?.quantity;
   const key=code+"|"+size;
-  if(!/^[A-Za-z0-9_-]{1,40}$/.test(code)||!["3 ml","6 ml","12 ml"].includes(size)||
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(code)||!ALL_SIZES.includes(size)||
      !Number.isInteger(quantity)||quantity<1||quantity>10||keys.has(key))return [];
   keys.add(key);
   return [{code,size,quantity}];
