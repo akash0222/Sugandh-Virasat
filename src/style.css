@@ -976,3 +976,17 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 }
 @media(max-width:360px){.site nav.sv-mobile-bottom-nav>a{font-size:9px}.site nav.sv-mobile-bottom-nav .sv-tab-icon{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.site nav.sv-mobile-bottom-nav{backdrop-filter:none}}
+
+
+/* Customer sign-in gate for COD checkout */
+.site .sv-checkout-gate{display:flex;align-items:flex-start;gap:14px;margin:14px 0 18px;padding:18px;background:#f4eee0;border:1px solid #dac9aa;border-left:4px solid #8e6b37;border-radius:4px}
+.site .sv-checkout-gate strong{display:block;color:#284437;font-size:16px}
+.site .sv-checkout-gate p{margin:7px 0 14px;font-size:13px;color:#59645b;line-height:1.6}
+.site .sv-checkout-gate .btn{display:inline-block;margin:0;min-height:44px}
+.site .sv-checkout-gate-icon{display:grid;place-items:center;flex:0 0 39px;height:39px;background:#e7dac1;color:#31503b;border-radius:50%;font-size:22px}
+.site .sv-checkout-identity{background:#ebf3ea;border:1px solid #bed2bf;color:#2b5939;font-size:12px;padding:12px;overflow-wrap:anywhere;border-radius:4px}
+.site .sv-checkout-identity a{text-decoration:underline;text-underline-offset:2px}
+.site .sv-checkout-fields{border:0;margin:0;padding:0;min-width:0;display:grid;gap:18px}
+.site .sv-checkout-fields:disabled,.site .sv-checkout-fields[disabled]{opacity:.55}
+.site .sv-checkout-fields[disabled] input,.site .sv-checkout-fields[disabled] textarea{cursor:not-allowed}
+@media(max-width:540px){.site .sv-checkout-gate{padding:14px;gap:10px}.site .sv-checkout-gate-icon{flex-basis:32px;height:32px;font-size:18px}}

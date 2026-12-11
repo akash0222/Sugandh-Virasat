@@ -68,9 +68,15 @@ test("session is not leaked in public routes",async()=>{
  assert.equal(res.headers["set-cookie"],undefined);
 });
 
-test("COD checkout is unavailable without configured database",async()=>{
- const res=await request(app).post("/api/orders").send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
- assert.equal(res.status,503);
+test("COD checkout requires a verified customer before any database or inventory access",async()=>{
+ for(const cookies of [undefined,"sv_session=admin-token","sv_customer=invalid-token"]){
+  const req=request(app).post("/api/orders");
+  if(cookies)req.set("Cookie",cookies);
+  const res=await req.send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
+  assert.equal(res.status,401);
+  assert.match(res.body.error,/sign-in required/i);
+  assert.equal(res.headers["set-cookie"],undefined);
+ }
 });
 test("cross-origin order submission is rejected",async()=>{
  const res=await request(app).post("/api/orders").set("Origin","https://untrusted.example").send({items:[{code:"SV-001",size:"6 ml",quantity:1}]});
@@ -86,18 +92,18 @@ test("cross-site inventory modifications are rejected",async()=>{
  assert.equal(response.status,403);
 });
 
-test("rejects malformed checkout idempotency key before database access",async()=>{
+test("unauthenticated checkout cannot probe request-id validation",async()=>{
  const res=await request(app).post("/api/orders").send({
   requestId:"unsafe-or-repeated-id",
   items:[{code:"SV-001",size:"6 ml",quantity:1}]
  });
- assert.equal(res.status,400);
- assert.match(res.body.error,/checkout request ID/i);
+ assert.equal(res.status,401);
+ assert.match(res.body.error,/sign-in required/i);
 });
-test("well-formed retry identifier passes input gate and reaches database",async()=>{
+test("a well-formed retry identifier also requires customer login",async()=>{
  const res=await request(app).post("/api/orders").send({
   requestId:"f6fb1579-3c38-4f71-9b72-a7c272b6a080",
   items:[{code:"SV-001",size:"6 ml",quantity:1}]
  });
- assert.equal(res.status,503);
+ assert.equal(res.status,401);
 });
