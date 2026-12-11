@@ -126,7 +126,7 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
   // Prevent a stale admin form from silently overwriting stock reserved by a
   // concurrent checkout. Compare the quantities read before updating.
-  const condition={_id:id,trackInventory:product.trackInventory===true};
+  const condition={_id:id,trackInventory:product.trackInventory===true?true:{$ne:true}};
   for(const size of (product.sizes||[])){
    const field="stock."+size;
    condition[field]=product.stock?.[size]===undefined?{$exists:false}:product.stock[size];
