@@ -10,6 +10,7 @@ import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
 import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
+import {validateDispatch} from "./order-detail.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
 
 const app=express();
@@ -199,6 +200,7 @@ app.post("/api/orders",async(req,res,next)=>{
      if(stockResult.modifiedCount!==1)throw Object.assign(new Error("Stock changed for "+line.name+". Please refresh your bag."),{status:409});
     }
     result.order.stockReserved=true;
+    result.order.statusHistory=[{status:"New",at:result.order.createdAt}];
     inserted=await db.collection("orders").insertOne(result.order,{session});
    });
   }catch(e){
@@ -254,11 +256,31 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
       if(restored.matchedCount!==1)throw Object.assign(new Error("Unable to restore stock for "+line.code+". Check inventory."),{status:409});
      }
     }
-    await db.collection("orders").updateOne({_id:id,status:order.status},{$set:{status,updatedAt:new Date(),...(status==="Cancelled"?{stockReserved:false}:{})}},{session});
+    const now=new Date();
+    const update={$set:{status,updatedAt:now,...(status==="Cancelled"?{stockReserved:false}:{})},
+      $push:{statusHistory:{status,at:now}}};
+    const changed=await db.collection("orders").updateOne({_id:id,status:order.status},update,{session});
+    if(changed.matchedCount!==1)throw Object.assign(new Error("Order changed. Refresh and retry."),{status:409});
    });
   }finally{await session.endSession()}
   res.status(found?200:404).json({ok:found});
  }catch(e){if(e?.status===409)return res.status(409).json({error:e.message});next(e)}
+});
+app.patch("/api/admin/orders/:id/dispatch",auth,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const parsed=validateDispatch(req.body);
+  if(parsed.error)return bad(res,parsed.error);
+  const db=await database();
+  const result=await db.collection("orders").updateOne(
+   {_id:id,status:{$in:["Confirmed","Packed","Shipped"]}},
+   {$set:{dispatch:parsed.dispatch,updatedAt:new Date()}});
+  if(result.matchedCount===0){
+   const exists=await db.collection("orders").findOne({_id:id},{projection:{_id:1}});
+   return res.status(exists?409:404).json({error:exists?"Dispatch details can be set only for confirmed, packed or shipped orders":"Order not found"});
+  }
+  res.json({ok:true,dispatch:parsed.dispatch});
+ }catch(e){next(e)}
 });
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
