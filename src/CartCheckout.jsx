@@ -1,7 +1,15 @@
-import React,{useEffect,useMemo,useState} from "react";
+import React,{useEffect,useMemo,useRef,useState} from "react";
 import {cartUnits,MAX_CART_UNITS,MAX_CART_LINES} from "./cart-utils.js";
 const money=value=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(value);
 export default function CartCheckout({cart,products,onChange,onCompleted}){
+ const sending=useRef(false);
+ const [requestId]=useState(()=>{
+  try{
+   const saved=sessionStorage.getItem("sv_checkout_request_id");
+   if(saved&&/^[0-9a-f-]{36}$/i.test(saved))return saved;
+   const value=crypto.randomUUID();sessionStorage.setItem("sv_checkout_request_id",value);return value;
+  }catch{return crypto.randomUUID()}
+ });
  const [form,setForm]=useState({name:"",phone:"",address:"",city:"",state:"",pincode:"",notes:"",website:""});
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState(null),[shipping,setShipping]=useState(null),[checkingPin,setCheckingPin]=useState(false);
  const catalog=useMemo(()=>new Map(products.map(p=>[p.code,p])),[products]);
@@ -13,14 +21,15 @@ export default function CartCheckout({cart,products,onChange,onCompleted}){
  function qty(code,size,value){const others=cart.filter(l=>l.code!==code||l.size!==size);const available=Math.min(10,MAX_CART_UNITS-cartUnits(others));if(value<1||value>available)return;onChange(cart.map(l=>l.code===code&&l.size===size?{...l,quantity:value}:l))}
  function drop(code,size){onChange(cart.filter(l=>l.code!==code||l.size!==size))}
  async function submit(e){
-  e.preventDefault();if(!complete||!shipping?.available)return;
+  e.preventDefault();if(!complete||!shipping?.available||sending.current)return;
+  sending.current=true;
   setBusy(true);setError("");
   try{
-   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,items:cart})});
+   const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,items:cart,requestId})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(result.error||"Order request failed");
-   setReceipt(result);onCompleted();
-  }catch(err){setError(err.message||"Unable to submit order request")}finally{setBusy(false)}
+   setReceipt(result);try{sessionStorage.removeItem("sv_checkout_request_id")}catch{}onCompleted();
+  }catch(err){setError(err.message||"Unable to submit order request")}finally{sending.current=false;setBusy(false)}
  }
  if(receipt)return <section className="sv-cart-page"><div className="sv-cart-success" role="status"><span>✓</span><h1>Order request received</h1><p>Thank you. Your cash-on-delivery request is awaiting confirmation. No online payment was taken.</p><p><strong>Reference:</strong> {receipt.orderId}</p><p><strong>Order total:</strong> {money(receipt.total)}</p><p>We will contact you to confirm availability, shipping and final delivery arrangements.</p><a className="btn" href="#track-order">Track order status ↗</a><a className="outline" href="#shop">Continue shopping ↗</a></div></section>;
  return <section className="sv-cart-page"><div className="page-heading"><p className="eyebrow">YOUR SHOPPING BAG</p><h1>Review your <em>cart.</em></h1><p>Cash on delivery requests only. Delivery coverage and shipping fees are checked before requesting COD.</p></div>

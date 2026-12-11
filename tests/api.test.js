@@ -57,3 +57,19 @@ test("cross-site inventory modifications are rejected",async()=>{
  const response=await request(app).patch("/api/admin/products/507f1f77bcf86cd799439011/stock").set("Origin","https://attacker.example").send({trackInventory:true,stock:{"3 ml":999}});
  assert.equal(response.status,403);
 });
+
+test("rejects malformed checkout idempotency key before database access",async()=>{
+ const res=await request(app).post("/api/orders").send({
+  requestId:"unsafe-or-repeated-id",
+  items:[{code:"SV-001",size:"6 ml",quantity:1}]
+ });
+ assert.equal(res.status,400);
+ assert.match(res.body.error,/checkout request ID/i);
+});
+test("well-formed retry identifier passes input gate and reaches database",async()=>{
+ const res=await request(app).post("/api/orders").send({
+  requestId:"f6fb1579-3c38-4f71-9b72-a7c272b6a080",
+  items:[{code:"SV-001",size:"6 ml",quantity:1}]
+ });
+ assert.equal(res.status,503);
+});

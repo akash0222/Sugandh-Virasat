@@ -20,7 +20,7 @@ app.use(express.json({limit:"64kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -141,7 +141,28 @@ app.post("/api/orders",async(req,res,next)=>{
   const orderRequest=req.body;
   if(!Array.isArray(orderRequest?.items)||!orderRequest.items.length||orderRequest.items.length>20)return bad(res,"Select 1 to 20 cart items");
   if(orderRequest.website)return res.status(202).json({ok:true});
+  const requestId=typeof orderRequest.requestId==="string"?orderRequest.requestId.trim():"";
+  if(requestId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return bad(res,"Invalid checkout request ID");
+  // Fingerprint prevents reuse of an existing request ID for a different order.
+  const signature=requestId?createHash("sha256").update(JSON.stringify({
+   name:orderRequest.name,phone:orderRequest.phone,address:orderRequest.address,
+   city:orderRequest.city,state:orderRequest.state,pincode:orderRequest.pincode,
+   notes:orderRequest.notes||"",items:orderRequest.items
+  })).digest("hex"):null;
   const db=await database();
+  const receipt=order=>({ok:true,orderId:String(order._id),subtotal:order.subtotal,
+    shipping:order.shipping,total:order.total,status:order.status,
+    message:"COD order request received. We will confirm fulfilment."});
+  const duplicateResponse=async()=>{
+   if(!requestId)return false;
+   const prior=await db.collection("orders").findOne({checkoutRequestId:requestId});
+   if(!prior)return false;
+   if(prior.checkoutSignature!==signature){
+    res.status(409).json({error:"This checkout request was already used for different details. Check order tracking or contact us."});
+   }else{res.status(200).json(receipt(prior))}
+   return true;
+  };
+  if(await duplicateResponse())return;
   const codes=[...new Set(orderRequest.items.map(item=>typeof item?.code==="string"?item.code.slice(0,40):""))];
   const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,prices:1,sizes:1,showPrice:1,active:1,stock:1,trackInventory:1}}).toArray();
   const result=normalizeOrder(orderRequest,catalogue);
@@ -161,6 +182,7 @@ app.post("/api/orders",async(req,res,next)=>{
   const attempts=hit?.value?.count??hit?.count;
   if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
+  if(requestId){result.order.checkoutRequestId=requestId;result.order.checkoutSignature=signature;}
   // Check and decrement every size atomically inside a MongoDB transaction.
   // A failed line aborts all stock changes and the order insert.
   const session=db.client.startSession();
@@ -179,6 +201,9 @@ app.post("/api/orders",async(req,res,next)=>{
     result.order.stockReserved=true;
     inserted=await db.collection("orders").insertOne(result.order,{session});
    });
+  }catch(e){
+   if(e?.code===11000&&await duplicateResponse())return;
+   throw e;
   }finally{await session.endSession()}
   res.status(201).json({ok:true,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
  }catch(e){
