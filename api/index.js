@@ -20,6 +20,16 @@ app.disable("x-powered-by");
 app.set("trust proxy",1);
 app.use(helmet({contentSecurityPolicy:false}));
 app.use(express.json({limit:"64kb"}));
+// Never let browsers, proxies, or CDNs cache private sessions, order details,
+// admin responses, or write receipts. This applies to success and error paths.
+app.use((req,res,next)=>{
+ if(/^\/api\/(?:admin|customer|orders)(?:\/|$)/.test(req.path)){
+  res.set("Cache-Control","private, no-store, max-age=0");
+  res.set("Pragma","no-cache");
+  res.set("X-Robots-Tag","noindex, nofollow");
+ }
+ next();
+});
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
