@@ -12,6 +12,7 @@ import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
 import {validateDispatch} from "./order-detail.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
+import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -230,6 +231,20 @@ app.post("/api/orders/track",async(req,res,next)=>{
   if(!result)return res.status(404).json({error:"No matching order found. Check the reference and phone number."});
   res.set("Cache-Control","no-store");
   res.json({order:result});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/sales-insights",auth,async(req,res,next)=>{
+ try{
+  const window=String(req.query.window||"30");
+  const match=salesWindow(window);
+  if(match===null)return bad(res,"Choose a valid reporting period");
+  const db=await database();
+  const [facets,stockProducts]=await Promise.all([
+   db.collection("orders").aggregate(orderSalesPipeline(match)).toArray(),
+   db.collection("products").find({active:true,trackInventory:true},{projection:{_id:0,code:1,name:1,sizes:1,stock:1,active:1,trackInventory:1}}).toArray()
+  ]);
+  res.set("Cache-Control","no-store");
+  res.json({window,report:summarizeSales(facets[0],lowStockProducts(stockProducts))});
  }catch(e){next(e)}
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{
