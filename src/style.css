@@ -819,3 +819,22 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-my-orders-note{font-size:13px;line-height:1.7;color:#62675e;margin-top:24px}
 .site .sv-my-orders-verify p{font-size:13px}
 @media(max-width:650px){.site .sv-my-orders-add,.site .sv-my-orders-verify{padding:16px}.site .sv-my-orders-add label,.site .sv-my-orders-add button,.site .sv-my-orders-card,.site .sv-my-orders-actions{width:100%}.site .sv-my-orders-actions button{flex:1}}
+
+
+/* Verified customer accounts */
+.site .sv-customer-account{max-width:1160px;margin-inline:auto}
+.site .sv-account-content{display:grid;gap:20px}
+.site .sv-account-panel{padding:24px;margin:20px 0;border:1px solid #e3d6c7;background:#fffdfa}
+.site .sv-account-panel h2{margin:0 0 12px}
+.site .sv-account-panel form{display:grid;gap:16px;max-width:480px}
+.site .sv-account-panel label{display:grid;gap:8px;font-size:13px}
+.site .sv-account-panel input{border:1px solid #d6cbbb;padding:12px;min-height:44px;width:100%;box-sizing:border-box}
+.site .sv-account-heading,.site .sv-account-order{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.site .sv-account-orders{display:grid;gap:12px;margin:14px 0}
+.site .sv-account-order{border-bottom:1px solid #e5ddcf;padding:12px 0}
+.site .sv-account-order small{display:block;margin:5px 0;color:#677165}
+.site .sv-account-order p{margin:5px 0;font-size:13px}
+.site .sv-account-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.site .sv-account-actions button{min-height:44px}
+.site .sv-account-footnote{font-size:13px;color:#667066;margin:24px 0}
+@media(max-width:640px){.site .sv-account-panel{padding:16px}.site .sv-account-actions button{width:100%}}
