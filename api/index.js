@@ -139,7 +139,7 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   res.json({ok:true});
  }catch(e){next(e)}
 });
-app.post("/api/orders",async(req,res,next)=>{
+app.post("/api/orders",customerAuth,async(req,res,next)=>{
  try{
   const orderRequest=req.body;
   if(!Array.isArray(orderRequest?.items)||!orderRequest.items.length||orderRequest.items.length>20)return bad(res,"Select 1 to 20 cart items");
@@ -148,7 +148,7 @@ app.post("/api/orders",async(req,res,next)=>{
   if(requestId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return bad(res,"Invalid checkout request ID");
   // Fingerprint prevents reuse of an existing request ID for a different order.
   const signature=requestId?createHash("sha256").update(JSON.stringify({
-   name:orderRequest.name,phone:orderRequest.phone,address:orderRequest.address,
+   customerEmail:req.customerEmail,name:orderRequest.name,phone:orderRequest.phone,address:orderRequest.address,
    city:orderRequest.city,state:orderRequest.state,pincode:orderRequest.pincode,
    notes:orderRequest.notes||"",items:orderRequest.items
   })).digest("hex"):null;
@@ -158,7 +158,7 @@ app.post("/api/orders",async(req,res,next)=>{
     message:"COD order request received. We will confirm fulfilment."});
   const duplicateResponse=async()=>{
    if(!requestId)return false;
-   const prior=await db.collection("orders").findOne({checkoutRequestId:requestId});
+   const prior=await db.collection("orders").findOne({checkoutRequestId:requestId,customerEmail:req.customerEmail});
    if(!prior)return false;
    if(prior.checkoutSignature!==signature){
     res.status(409).json({error:"This checkout request was already used for different details. Check order tracking or contact us."});
@@ -187,8 +187,7 @@ app.post("/api/orders",async(req,res,next)=>{
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
   if(requestId){result.order.checkoutRequestId=requestId;result.order.checkoutSignature=signature;}
   // Associate NEW COD orders only with a previously verified customer session.
-  const verifiedEmail=await getCustomerEmail(req);
-  if(verifiedEmail)result.order.customerEmail=verifiedEmail;
+  result.order.customerEmail=req.customerEmail;
   // Check and decrement every size atomically inside a MongoDB transaction.
   // A failed line aborts all stock changes and the order insert.
   const session=db.client.startSession();
