@@ -908,3 +908,51 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:600px){.site .sv-account-welcome{flex-wrap:wrap;padding:16px}.site .sv-account-signout{margin-left:auto}.site .sv-account-overview{grid-template-columns:1fr}.site .sv-account-side{grid-template-columns:1fr}.site .sv-account-stat{padding:14px 18px}.site .sv-account-dashboard .sv-account-panel{padding:16px}.site .sv-account-panel-header{flex-wrap:wrap}}
 
 .site button.sv-account-stat{appearance:none;display:grid;width:100%;font:inherit;text-align:left;cursor:pointer;border-radius:0;color:inherit}
+
+
+/* UI enhancement: refined storefront/header and responsive customer workspace */
+.site{--sv-ui-ink:#20382d;--sv-ui-gold:#a17e4b;--sv-ui-border:#e4d9c9}
+.site .site-header{position:sticky;top:0;z-index:40;isolation:isolate;box-shadow:0 7px 24px rgba(33,39,29,.06);padding-block:12px;min-height:76px;background:#fcf9f2}
+.site .site-header>.brand{min-width:0;flex-shrink:1}
+.site .site-header>.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.site .site-header nav{align-items:center}
+.site .site-header nav>a:not(.nav-enquiry){transition:color .18s ease}
+.site .site-header nav>a:not(.nav-enquiry):hover{color:#8e632b}
+.site .site-header .sv-customer-nav>summary{border-radius:3px;transition:background-color .18s ease,border-color .18s ease}
+.site .site-header .sv-customer-nav>summary:hover{background:#f0e6d6;border-color:#ad8852}
+.site .site-header .sv-customer-menu{border-radius:4px;box-shadow:0 14px 45px rgba(32,40,31,.18)}
+.site .site-header .sv-customer-menu a{border-radius:3px;min-height:43px}
+.site .site-header nav .nav-enquiry{border-radius:3px}
+.site :is(a,button,summary,input,textarea,select):focus-visible{outline:2px solid #806033;outline-offset:3px}
+.site :is(.btn,.outline){transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}
+.site :is(.btn,.outline):hover{transform:translateY(-1px)}
+.site .sv-customer-account{padding-top:24px;padding-bottom:50px}
+.site .sv-customer-account .page-heading{max-width:920px}
+.site .sv-customer-account .page-heading>p:last-child{max-width:730px;font-size:14px;color:#606f63}
+.site .sv-account-welcome{border-radius:6px;box-shadow:0 7px 24px rgba(31,47,32,.045)}
+.site .sv-account-avatar{box-shadow:0 0 0 4px rgba(255,255,255,.64)}
+.site .sv-account-overview .sv-account-stat{border-radius:5px;transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease}
+.site .sv-account-overview .sv-account-stat:hover{box-shadow:0 9px 25px rgba(35,45,34,.08);transform:translateY(-2px)}
+.site .sv-account-dashboard .sv-account-panel{border-radius:6px;box-shadow:0 4px 18px rgba(31,47,32,.035)}
+.site .sv-account-refresh,.site .sv-account-show-more{appearance:none;border:1px solid var(--sv-ui-border);border-radius:3px;background:#fffaf3;color:#6b4f31;font-size:12px;font-weight:600;min-height:38px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.site .sv-account-refresh:hover,.site .sv-account-show-more:hover{background:#f4eadb;border-color:#b89b73}
+.site .sv-account-refresh:disabled{opacity:.55;cursor:wait}
+.site .sv-account-show-more{margin-top:14px}
+.site .sv-account-loading{font-size:13px;color:#647064}
+.site .sv-account-orders{gap:0}
+.site .sv-account-order{gap:20px;padding-block:16px}
+.site .sv-account-order>div{min-width:0;flex:1}
+.site .sv-account-order strong{font-size:14px}
+.site .sv-account-order p{line-height:1.6;overflow-wrap:anywhere}
+.site .sv-account-order-status{font-size:11px;letter-spacing:0;border-radius:99px;padding:3px 7px;background:#f0ece3;color:#5e5b51;font-weight:600}
+.site .sv-account-order-status-delivered{background:#e5f1e6;color:#28623e}
+.site .sv-account-order-status-cancelled{background:#f9e9e6;color:#a04439}
+.site .sv-account-order-status-confirmed,.site .sv-account-order-status-packed,.site .sv-account-order-status-shipped{background:#e6eff8;color:#295477}
+.site .sv-account-order-status-new{background:#fff3db;color:#805b15}
+.site .sv-account-side .sv-account-panel .sv-account-actions{gap:8px}
+.site .sv-account-side .sv-account-panel .sv-account-actions button{flex:1 1 140px}
+.site .sv-account-side .sv-account-panel small{letter-spacing:.02em;line-height:1.55}
+@media(max-width:1050px){.site .site-header{flex-wrap:wrap}.site .site-header>.brand{flex:1 1 100%}.site .site-header nav{width:100%;justify-content:flex-end;gap:clamp(12px,2vw,24px)}}
+@media(max-width:800px){.site .site-header{min-height:67px;flex-wrap:wrap}.site .site-header>.brand{flex:1 1 auto}.site .site-header nav{width:100%;justify-content:stretch;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}.site .site-header nav.open{padding-bottom:14px}.site .site-header nav>a{min-height:44px;display:flex;align-items:center}.site .site-header .sv-customer-nav>summary{min-height:48px}.site .site-header .sv-customer-menu{border-radius:0;box-shadow:none}.site .sv-account-dashboard-grid{gap:12px}}
+@media(max-width:600px){.site .sv-customer-account{padding-top:18px}.site .sv-account-welcome{gap:12px}.site .sv-account-welcome-copy{flex-basis:calc(100% - 70px)}.site .sv-account-signout{width:100%}.site .sv-account-orders-panel{min-height:0}.site .sv-account-panel-header{align-items:center}.site .sv-account-overview .sv-account-stat{padding:13px 16px}.site .sv-account-side .sv-account-panel .sv-account-actions button{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.site .site-header *,.site .sv-account-dashboard *{transition:none!important;scroll-behavior:auto!important;transform:none!important}}
