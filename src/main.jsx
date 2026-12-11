@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from "react";
 import{createRoot}from"react-dom/client";
 import Admin from "./Admin.jsx";
 import CartCheckout from "./CartCheckout.jsx";
+import {validateCart,addCartLine,MAX_CART_UNITS,cartUnits} from "./cart-utils.js";
 import OrderTracking from "./OrderTracking.jsx";
 import "./style.css";
 
@@ -67,7 +68,8 @@ const modalCloseRef=useRef(null);
 const [photoCodes,setPhotoCodes]=useState([]);
 const [enquirySent,setEnquirySent]=useState(false);
 const [storeConfig,setStoreConfig]=useState(null);
-const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[page,setPage]=useState(["home","shop","gallery","about","contact","enquiry","cart","admin","shipping-policy","return-policy","privacy-policy","track-order"].includes(location.hash.slice(1))?location.hash.slice(1):"home"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[selected,setSelected]=useState(null),[size,setSize]=useState("6 ml"),[bag,setBag]=useState([]),[cart,setCart]=useState([]),[menu,setMenu]=useState(false);
+const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[page,setPage]=useState(["home","shop","gallery","about","contact","enquiry","cart","admin","shipping-policy","return-policy","privacy-policy","track-order"].includes(location.hash.slice(1))?location.hash.slice(1):"home"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[selected,setSelected]=useState(null),[size,setSize]=useState("6 ml"),[bag,setBag]=useState([]),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
+useEffect(()=>{try{sessionStorage.setItem("sv_cart",JSON.stringify(validateCart(cart)))}catch{}},[cart]);
 useEffect(()=>{const fn=()=>{const next=location.hash.slice(1)||"home";setPage(["home","shop","gallery","about","contact","enquiry","cart","admin","shipping-policy","return-policy","privacy-policy","track-order"].includes(next)?next:"home");setMenu(false);window.scrollTo({top:0,behavior:"auto"})};window.addEventListener("hashchange",fn);return()=>window.removeEventListener("hashchange",fn)},[]);
 useEffect(()=>{if(!selected)return;
  const previous=document.activeElement;
@@ -96,13 +98,8 @@ function choose(p){setSelected(p);setSize(p.sizes?.[0]||"6 ml")}
 function addSelection(){if(!selected)return;setEnquirySent(false);if(bag.length>=20){setSelected(null);location.hash="enquiry";return}setBag(current=>[...current,{name:selected.name,size}]);setSelected(null);location.hash="enquiry"}
 function addToCart(){
  if(!selected||publicPrice(selected,size)===null||selected.trackInventory!==true||selected.availability?.[size]!==true)return;
- const code=selected.code;
- setCart(items=>{
-  const existing=items.find(item=>item.code===code&&item.size===size);
-  if(existing)return items.map(item=>item.code===code&&item.size===size?{...item,quantity:Math.min(10,item.quantity+1)}:item);
-  if(items.length>=20)return items;
-  return [...items,{code,size,quantity:1}];
- });
+ if(cartUnits(cart)>=MAX_CART_UNITS){setSelected(null);location.hash="cart";return}
+ setCart(items=>addCartLine(items,selected.code,size));
  setSelected(null);
  location.hash="cart";
 }
