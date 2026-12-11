@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from "react";
 import CommerceAdmin from "./CommerceAdmin.jsx";
 import AdminOrders from "./AdminOrders.jsx";
+import SalesInsights from "./SalesInsights.jsx";
 import {statusTransitions} from "../api/order-workflow.js";
 
 const categories=["Floral","Earthy","Woody","Musk","Spiced"];
@@ -16,7 +17,7 @@ async function api(url,opts={}){
  return data;
 }
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
-const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["commerce","▣","Inventory & Delivery"]];
+const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"]];
 
 export default function Admin(){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
@@ -130,7 +131,7 @@ export default function Admin(){
     <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy}>⇥ Sign out</button><small>Protected administration</small></div>
    </aside>
    <div className="sv-workspace">
-    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>☰</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
     <div className="sv-workspace-inner">
      {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
      {message&&<div className="sv-alert success" role="status">{message}<button type="button" onClick={()=>setMessage("")} aria-label="Dismiss notification">×</button></div>}
@@ -149,6 +150,7 @@ export default function Admin(){
      </>}
      {page==="commerce"&&<CommerceAdmin products={products} onRefresh={load}/>}
      {page==="orders"&&<AdminOrders orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch}/>}
+     {page==="sales"&&<SalesInsights/>}
      {page==="enquiries"&&<>
       <div className="sv-page-title"><div><small>CUSTOMER RELATIONSHIPS</small><h1>Enquiries</h1><p>Review, respond and track customer requests.</p></div><div className="sv-enquiry-total"><strong>{metrics.new}</strong><span>New enquiries</span></div></div>
       <div className="sv-metric-grid sv-metric-grid-three">{stat("Total enquiries",metrics.enquiries,"Customer requests",true)}{stat("Awaiting reply",metrics.new,"New enquiries")}{stat("In progress",metrics.pending,"Active follow-ups")}</div>
