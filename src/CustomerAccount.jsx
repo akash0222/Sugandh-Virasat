@@ -12,6 +12,7 @@ export default function CustomerAccount(){
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
  const [orders,setOrders]=useState([]),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(false);
  useEffect(()=>{let alive=true;Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
   if(!alive)return;
   if(results[0].status==="fulfilled")setConfig(results[0].value);
@@ -35,10 +36,10 @@ export default function CustomerAccount(){
   script.addEventListener("load",setup);setup();
   return()=>{active=false;script.removeEventListener("load",setup)};
  },[config.googleClientId,config.googleEnabled,verified,checking]);
- useEffect(()=>{if(!verified)return;let active=true;
-  Promise.all([call("/api/customer/orders"),call("/api/customer/wishlist")]).then(([o,w])=>{if(active){setOrders(o.items||[]);setCodes(w.codes||[])}}).catch(e=>{if(active)setError(e.message)});
+ useEffect(()=>{if(!verified)return;let active=true;setOrdersLoading(true);
+  Promise.all([call("/api/customer/orders"),call("/api/customer/wishlist")]).then(([o,w])=>{if(active){setOrders(o.items||[]);setCodes(w.codes||[])}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setOrdersLoading(false)});
   return()=>{active=false};
- },[verified]);
+ },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
  function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email)})}
@@ -56,13 +57,13 @@ export default function CustomerAccount(){
     <a href="#my-orders" className="sv-account-stat"><span aria-hidden="true">⌕</span><strong>Track</strong><small>Guest purchases</small><span className="sv-account-stat-link">Find an order ↗</span></a>
    </div>
    <div className="sv-account-dashboard-grid">
-    <section id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><a className="sv-account-inline-link" href="#my-orders">Guest orders ↗</a></div>
-     {orders.length?<div className="sv-account-orders">{orders.slice(0,5).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className="sv-account-order-status">{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p></div><strong>{money(o.total)}</strong></article>)}</div>:<div className="sv-account-empty"><div aria-hidden="true" className="sv-account-empty-icon">▤</div><h3>No account orders yet</h3><p>Orders placed while signed in will appear here. Previous guest orders can still be tracked with their reference and checkout phone.</p><div className="sv-account-actions"><a className="btn" href="#shop">Explore fragrances ↗</a><a className="outline" href="#my-orders">Find guest order</a></div></div>}
-     {orders.length>5&&<p className="sv-account-muted">Showing your five most recent orders of {orders.length}.</p>}
+    <section id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
+     {ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p></div><strong>{money(o.total)}</strong></article>)}</div>:<div className="sv-account-empty"><div aria-hidden="true" className="sv-account-empty-icon">▤</div><h3>No account orders yet</h3><p>Orders placed while signed in will appear here. Previous guest orders can still be tracked with their reference and checkout phone.</p><div className="sv-account-actions"><a className="btn" href="#shop">Explore fragrances ↗</a><a className="outline" href="#my-orders">Find guest order</a></div></div>}
+     {orders.length>5&&<button type="button" className="sv-account-show-more" onClick={()=>setShowAllOrders(v=>!v)}>{showAllOrders?"Show recent five":"View all "+orders.length+" orders"} ↗</button>}
     </section>
     <aside className="sv-account-side">
      <section id="account-wishlist" className="sv-panel sv-account-panel" aria-labelledby="account-wishlist-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">SAVED FRAGRANCES</span><h2 id="account-wishlist-heading">My wishlist</h2></div><a className="sv-account-inline-link" href="#wishlist">Browse saved ↗</a></div><p>{codes.length?codes.length+" fragrances saved in your account.":"Your account wishlist is empty. Save favourites while browsing our collection."}</p><div className="sv-account-actions"><button type="button" className="outline" disabled={busy} onClick={uploadWishlist}>Save device wishlist</button><button type="button" className="outline" disabled={busy} onClick={useCloudWishlist}>Load account wishlist</button></div><small>Sync is optional; device favourites are not overwritten automatically.</small></section>
-     <section className="sv-panel sv-account-panel sv-account-help"><span className="eyebrow">NEED ASSISTANCE?</span><h2>We're here to help.</h2><p>Check an order's delivery status or contact us about a fragrance.</p><div className="sv-account-quick-links"><a href="#track-order">Track an order ↗</a><a href="#contact">Contact us ↗</a></div></section>
+     <section className="sv-panel sv-account-panel sv-account-help"><span className="eyebrow">NEED ASSISTANCE?</span><h2>We're here to help.</h2><p>Check an order's delivery status or contact us about a fragrance.</p><div className="sv-account-quick-links"><a href="#track-order">Track an order ↗</a><a href="#my-orders">Guest order history ↗</a><a href="#contact">Contact us ↗</a></div></section>
     </aside>
    </div>
    <p className="sv-account-privacy-note">Only COD orders placed while signed in to this account appear here. Older guest orders are not automatically linked by email.</p>
