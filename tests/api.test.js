@@ -11,7 +11,7 @@ test("health returns 503 without database configuration", async()=>{
 test("admin routes reject unauthenticated requests",async()=>{
  const checks=[
  ["get","/api/admin/session"],["get","/api/admin/products"],["post","/api/admin/products"],["patch","/api/admin/products/bulk-prices"],
- ["get","/api/admin/orders"],["patch","/api/admin/orders/507f1f77bcf86cd799439011"],["get","/api/admin/store-settings"],["put","/api/admin/store-settings"],["patch","/api/admin/products/507f1f77bcf86cd799439011/stock"],["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
+ ["get","/api/admin/orders"],["patch","/api/admin/orders/507f1f77bcf86cd799439011"],["patch","/api/admin/orders/507f1f77bcf86cd799439011/dispatch"],["get","/api/admin/store-settings"],["put","/api/admin/store-settings"],["patch","/api/admin/products/507f1f77bcf86cd799439011/stock"],["get","/api/admin/enquiries"],["patch","/api/admin/enquiries/507f1f77bcf86cd799439011"],
  ["delete","/api/admin/enquiries/507f1f77bcf86cd799439011"],["post","/api/admin/image-upload-signature"]
  ];
  for(const [method,url] of checks){const res=await request(app)[method](url);assert.equal(res.status,401,method+" "+url)}
