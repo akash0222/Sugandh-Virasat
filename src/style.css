@@ -847,3 +847,62 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-email-login{margin-top:22px}
 .site .sv-email-login .sv-muted{font-size:13px;margin-bottom:14px}
 @media(max-width:650px){.site .sv-google-login{max-width:100%;overflow:hidden}}
+
+
+/* Compact customer dashboard and unified customer navigation */
+.site-header{position:relative}
+.site-header nav{gap:clamp(10px,1.45vw,22px);min-width:0}
+.site-header nav>a,.site-header nav>details>summary{white-space:nowrap}
+.site-header .sv-customer-nav{position:relative;flex:0 0 auto;min-width:0;font-size:13px}
+.site-header .sv-customer-nav>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid #d7c8ae;background:#fbf6eb;color:#324637;min-height:44px;padding:8px 12px;font-weight:600}
+.site-header .sv-customer-nav>summary::-webkit-details-marker{display:none}
+.site-header .sv-customer-nav>summary:focus-visible{outline:2px solid #a27b3d;outline-offset:3px}
+.site-header .sv-customer-nav-current>summary{border-color:#b18a51;background:#f4e9d3}
+.site-header .sv-customer-chevron{font-size:16px;transition:transform .2s}
+.site-header .sv-customer-nav[open] .sv-customer-chevron{transform:rotate(180deg)}
+.site-header .sv-customer-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;display:grid;width:225px;padding:8px;background:#fffdf8;border:1px solid #ddd0b9;box-shadow:0 16px 35px #2f281b26}
+.site-header .sv-customer-menu a{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;color:#304238;border:0;font-size:13px}
+.site-header .sv-customer-menu a:hover,.site-header .sv-customer-menu a:focus-visible{background:#f4ead8;outline:none}
+.site-header .sv-customer-menu a.active{background:#f1e6d2;color:#7d552c;font-weight:700}
+.site-header .sv-customer-menu a span{font-size:12px;color:#7b623e}
+.site .sv-customer-account{padding-top:30px}
+.site .sv-customer-account>.page-heading{margin-bottom:18px}
+.site .sv-customer-account>.page-heading h1{font-size:clamp(2rem,3vw,3rem);margin:6px 0 8px}
+.site .sv-customer-account>.page-heading p{margin-top:8px}
+.site .sv-account-dashboard{gap:16px}
+.site .sv-account-welcome{display:flex;align-items:center;gap:16px;padding:20px 24px;background:linear-gradient(110deg,#eae3d3,#f8f3e8);border:1px solid #e1d5c0}
+.site .sv-account-avatar{flex:0 0 52px;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#345142;color:#fffaf1;font:28px Georgia,serif}
+.site .sv-account-welcome-copy{flex:1;min-width:0}
+.site .sv-account-welcome-copy .eyebrow{font-size:10px;letter-spacing:1.5px;color:#8b713e}
+.site .sv-account-welcome h2{font-size:clamp(22px,2.4vw,30px);margin:4px 0}
+.site .sv-account-welcome p{margin:0;font-size:13px;overflow-wrap:anywhere;color:#5f685f}
+.site .sv-account-signout{min-height:42px;white-space:nowrap}
+.site .sv-account-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.site .sv-account-stat{display:grid;grid-template-columns:1fr auto;align-items:start;gap:3px;padding:18px 20px;background:#fffdf9;border:1px solid #e1d5c1}
+.site .sv-account-stat>span:first-child{grid-column:2;grid-row:1/3;font-size:25px;color:#947141}
+.site .sv-account-stat strong{grid-column:1;grid-row:1;font:32px Georgia,serif;color:#244032}
+.site .sv-account-stat small{grid-column:1;grid-row:2;font-size:11px;letter-spacing:0;color:#617064}
+.site .sv-account-stat-link{grid-column:1/3;margin-top:7px;font-size:12px;color:#845f38}
+.site .sv-account-stat:hover,.site .sv-account-stat:focus-visible{border-color:#ab895b;outline-offset:2px}
+.site .sv-account-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;align-items:start}
+.site .sv-account-side{display:grid;gap:16px}
+.site .sv-account-dashboard .sv-account-panel{margin:0;padding:22px}
+.site .sv-account-panel-header{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.site .sv-account-panel-header .eyebrow,.site .sv-account-help .eyebrow{font-size:10px;color:#a18152}
+.site .sv-account-panel-header h2,.site .sv-account-help h2{font-size:clamp(21px,2vw,28px);margin:4px 0}
+.site .sv-account-inline-link{white-space:nowrap;font-size:12px;color:#86633d;text-decoration:underline;text-underline-offset:3px}
+.site .sv-account-empty{text-align:center;padding:26px 10px 18px}
+.site .sv-account-empty-icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#f1e9db;color:#345342;margin:auto;font-size:24px}
+.site .sv-account-empty h3{font-size:22px;margin:12px 0 8px}
+.site .sv-account-empty p{font-size:13px;color:#667065;max-width:430px;margin:0 auto 15px}
+.site .sv-account-empty .sv-account-actions{justify-content:center}
+.site .sv-account-quick-links{display:grid;gap:8px;margin-top:14px}
+.site .sv-account-quick-links a{font-size:13px;color:#765632;padding:9px 0;border-bottom:1px solid #e8ddcd}
+.site .sv-account-side .sv-account-actions button{font-size:12px;padding:9px 11px}
+.site .sv-account-side .sv-account-panel p,.site .sv-account-privacy-note{font-size:13px;line-height:1.65;color:#626f64}
+.site .sv-account-privacy-note{margin:0}
+.site .sv-account-orders-panel{min-height:270px}
+@media(max-width:1150px){.site-header nav{gap:10px}.site-header .brand{font-size:19px}.site-header nav>a{font-size:12px}.site-header .sv-customer-nav>summary{padding:8px 10px}}
+@media(max-width:960px){.site .sv-account-dashboard-grid{grid-template-columns:1fr}.site .sv-account-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.site-header nav .sv-customer-nav{width:100%}.site-header nav .sv-customer-nav>summary{width:100%;justify-content:space-between;padding:12px}.site-header .sv-customer-menu{position:static;width:100%;box-shadow:none;border:0;border-bottom:1px solid #e4d7c4;padding:0 0 5px 12px}.site-header nav .sv-nav-enquiry-link{display:block}.site .sv-account-overview{gap:10px}}
+@media(max-width:600px){.site .sv-account-welcome{flex-wrap:wrap;padding:16px}.site .sv-account-signout{margin-left:auto}.site .sv-account-overview{grid-template-columns:1fr}.site .sv-account-side{grid-template-columns:1fr}.site .sv-account-stat{padding:14px 18px}.site .sv-account-dashboard .sv-account-panel{padding:16px}.site .sv-account-panel-header{flex-wrap:wrap}}
