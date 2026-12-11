@@ -21,7 +21,7 @@ export function addCartLine(cart,code,size){
  const cleaned=validateCart(cart);
  if(cartUnits(cleaned)>=MAX_CART_UNITS)return cleaned;
  const matching=cleaned.find(item=>item.code===code&&item.size===size);
- if(matching)return cleaned.map(item=>item!==matching?item:{...item,quantity:Math.min(10,item.quantity+1)});
+ if(matching)return cleaned.map(item=>item!==matching?item:{...item,quantity:Math.min(10,item.quantity+1,MAX_CART_UNITS-cartUnits(cleaned)+item.quantity)});
  if(cleaned.length>=MAX_CART_LINES)return cleaned;
  return [...cleaned,...validateCart([{code,size,quantity:1}])];
 }
