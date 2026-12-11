@@ -778,3 +778,13 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .catalogue-cod-filter input{width:17px;height:17px;accent-color:var(--sv-green);cursor:pointer}
 .site .catalogue-sort select:focus-visible,.site .catalogue-cod-filter input:focus-visible{outline:2px solid var(--sv-green);outline-offset:3px}
 @media(max-width:650px){.site .catalogue-sort{width:100%;justify-content:space-between}.site .catalogue-sort select{flex:1;min-width:0}.site .catalogue-cod-filter{width:100%}}
+
+
+/* Saved fragrance and local browsing history */
+.site .sv-save-fragrance{display:inline-flex;align-items:center;justify-content:center;gap:5px;align-self:flex-start;margin-bottom:11px;padding:7px 12px;border:1px solid #d4c6b4;background:#fffaf3;color:#4d5b4c;font:inherit;font-size:12px;cursor:pointer;min-height:36px}
+.site .sv-save-fragrance.is-saved{border-color:#ad7a76;background:#fff1ee;color:#8d3e47}
+.site .sv-save-fragrance:hover{border-color:var(--sv-green)}
+.site .sv-save-fragrance:focus-visible,.site .sv-recent-section button:focus-visible{outline:2px solid var(--sv-green);outline-offset:3px}
+.site .sv-recent-section{padding-top:20px}
+.site .sv-recent-note{font-size:13px;color:#667064;margin:-5px 0 20px}
+@media(max-width:650px){.site .sv-recent-section .section-intro{align-items:flex-start;gap:12px}.site .sv-save-fragrance{min-height:44px}}
