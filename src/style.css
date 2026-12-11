@@ -769,3 +769,12 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-tracking-dispatch small{display:block;font-size:11px;color:#7a8779}
 @media(max-width:700px){.sv-admin .sv-orders-fixed-heading{position:static}.sv-admin .sv-order-summary-grid{grid-template-columns:1fr 1fr}.sv-admin .sv-dispatch-form{grid-template-columns:1fr}.sv-admin .sv-order-controls>a,.sv-admin .sv-order-controls>button{flex:1 1 150px}}
 @media(max-width:440px){.sv-admin .sv-order-card{padding:14px}.sv-admin .sv-order-summary-grid{grid-template-columns:1fr}.sv-admin .sv-admin-history li,.site .sv-tracking-history li{flex-direction:column;gap:2px}.site .sv-tracking-event-time{font-size:8px}}
+
+
+/* Catalogue discovery controls */
+.site .catalogue-sort{display:flex;align-items:center;gap:9px;font-size:12px;color:#4b594d;white-space:nowrap}
+.site .catalogue-sort select{min-height:45px;max-width:100%;border:1px solid #d7ccba;border-radius:0;background:#fff;color:#28382d;padding:0 12px;font:inherit;cursor:pointer}
+.site .catalogue-cod-filter{display:inline-flex;align-items:center;gap:9px;min-height:45px;font-size:12px;color:#344638;cursor:pointer}
+.site .catalogue-cod-filter input{width:17px;height:17px;accent-color:var(--sv-green);cursor:pointer}
+.site .catalogue-sort select:focus-visible,.site .catalogue-cod-filter input:focus-visible{outline:2px solid var(--sv-green);outline-offset:3px}
+@media(max-width:650px){.site .catalogue-sort{width:100%;justify-content:space-between}.site .catalogue-sort select{flex:1;min-width:0}.site .catalogue-cod-filter{width:100%}}
