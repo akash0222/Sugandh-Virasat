@@ -838,3 +838,12 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-account-actions button{min-height:44px}
 .site .sv-account-footnote{font-size:13px;color:#667066;margin:24px 0}
 @media(max-width:640px){.site .sv-account-panel{padding:16px}.site .sv-account-actions button{width:100%}}
+
+
+/* Google and email-based customer login */
+.site .sv-google-login{display:grid;gap:10px;margin:22px 0}
+.site .sv-google-login h3,.site .sv-email-login h3{font-size:18px;margin:0}
+.site .sv-google-login small{color:#657067;font-size:12px}
+.site .sv-email-login{margin-top:22px}
+.site .sv-email-login .sv-muted{font-size:13px;margin-bottom:14px}
+@media(max-width:650px){.site .sv-google-login{max-width:100%;overflow:hidden}}
