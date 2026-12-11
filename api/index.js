@@ -9,6 +9,7 @@ import { seedExpandedCatalogue } from "./expanded-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
 import {trackingInput,trackingResponse} from "./order-tracking.js";
+import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
 
 const app=express();
@@ -123,7 +124,15 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   if(!product)return res.status(404).json({error:"Product not found"});
   const stock=stockInput(req.body,product.sizes||[]);
   if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
-  await db.collection("products").updateOne({_id:id},{$set:{...stock,updatedAt:new Date()}});
+  // Prevent a stale admin form from silently overwriting stock reserved by a
+  // concurrent checkout. Compare the quantities read before updating.
+  const condition={_id:id,trackInventory:product.trackInventory===true?true:{$ne:true}};
+  for(const size of (product.sizes||[])){
+   const field="stock."+size;
+   condition[field]=product.stock?.[size]===undefined?{$exists:false}:product.stock[size];
+  }
+  const updated=await db.collection("products").updateOne(condition,{$set:{...stock,updatedAt:new Date()}});
+  if(updated.matchedCount!==1)return res.status(409).json({error:"Inventory changed during editing. Reload the product and retry."});
   res.json({ok:true});
  }catch(e){next(e)}
 });
@@ -211,17 +220,20 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
     const order=await db.collection("orders").findOne({_id:id},{session});
     if(!order)return;
     found=true;
-    if(order.status==="Cancelled"&&status!=="Cancelled")throw Object.assign(new Error("A cancelled order cannot be reopened."),{status:409});
-    if(status==="Cancelled"&&order.status!=="Cancelled"&&order.stockReserved===true){
+    if(!canTransition(order.status,status))throw Object.assign(new Error("Invalid order transition from "+order.status+" to "+status),{status:409});
+    if(status===order.status)return;
+    if(status==="Cancelled"&&canRestockOnCancellation(order.status,order)){
      for(const line of order.items){
-      await db.collection("products").updateOne({code:line.code},{$inc:{["stock."+line.size]:line.quantity}},{session});
+      const restored=await db.collection("products").updateOne(
+       {code:line.code,trackInventory:true},{$inc:{["stock."+line.size]:line.quantity}},{session});
+      if(restored.matchedCount!==1)throw Object.assign(new Error("Unable to restore stock for "+line.code+". Check inventory."),{status:409});
      }
     }
-    await db.collection("orders").updateOne({_id:id},{$set:{status,updatedAt:new Date(),...(status==="Cancelled"?{stockReserved:false}:{})}},{session});
+    await db.collection("orders").updateOne({_id:id,status:order.status},{$set:{status,updatedAt:new Date(),...(status==="Cancelled"?{stockReserved:false}:{})}},{session});
    });
   }finally{await session.endSession()}
   res.status(found?200:404).json({ok:found});
- }catch(e){next(e)}
+ }catch(e){if(e?.status===409)return res.status(409).json({error:e.message});next(e)}
 });
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
