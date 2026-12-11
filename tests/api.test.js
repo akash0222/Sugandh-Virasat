@@ -16,6 +16,22 @@ test("admin routes reject unauthenticated requests",async()=>{
  ];
  for(const [method,url] of checks){const res=await request(app)[method](url);assert.equal(res.status,401,method+" "+url)}
 });
+test("customer account endpoints reject unauthenticated requests",async()=>{
+ for(const [method,path] of [["get","/api/customer/session"],["get","/api/customer/orders"],["get","/api/customer/wishlist"],["put","/api/customer/wishlist"]]){
+  const response=await request(app)[method](path);
+  assert.equal(response.status,401,method+" "+path);
+ }
+});
+test("customer OTP cannot issue a session when SMS provider is not configured",async()=>{
+ const config=await request(app).get("/api/customer/config");
+ assert.equal(config.status,200);
+ assert.equal(config.body.otpEnabled,false);
+ for(const path of ["/api/customer/otp/send","/api/customer/otp/check"]){
+  const response=await request(app).post(path).send({phone:"9876543210",code:"123456"});
+  assert.equal(response.status,503);
+  assert.equal(response.headers["set-cookie"],undefined);
+ }
+});
 test("unconfigured login does not accept arbitrary credentials",async()=>{
  const res=await request(app).post("/api/admin/login").send({username:"admin",password:"password"});
  assert.equal(res.status,503);
