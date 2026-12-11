@@ -51,8 +51,8 @@ export default function CustomerAccount(){
   {checking?<p role="status">Checking customer sign-in…</p>:verified?<div className="sv-account-content sv-account-dashboard">
    <div className="sv-account-welcome"><div className="sv-account-avatar" aria-hidden="true">{verified[0]?.toUpperCase()}</div><div className="sv-account-welcome-copy"><span className="eyebrow">YOUR PRIVATE SPACE</span><h2>Welcome back.</h2><p>Signed in as <strong>{verified}</strong></p></div><button type="button" className="outline sv-account-signout" onClick={signOut} disabled={busy}>Sign out</button></div>
    <div className="sv-account-overview" aria-label="Account overview">
-    <a href="#account-orders" className="sv-account-stat"><span aria-hidden="true">▤</span><strong>{orders.length}</strong><small>Account orders</small><span className="sv-account-stat-link">View history ↗</span></a>
-    <a href="#account-wishlist" className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{codes.length}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></a>
+    <button type="button" onClick={()=>document.getElementById("account-orders")?.scrollIntoView({behavior:"smooth",block:"start"})} className="sv-account-stat"><span aria-hidden="true">▤</span><strong>{orders.length}</strong><small>Account orders</small><span className="sv-account-stat-link">View history ↗</span></button>
+    <button type="button" onClick={()=>document.getElementById("account-wishlist")?.scrollIntoView({behavior:"smooth",block:"start"})} className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{codes.length}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></button>
     <a href="#my-orders" className="sv-account-stat"><span aria-hidden="true">⌕</span><strong>Track</strong><small>Guest purchases</small><span className="sv-account-stat-link">Find an order ↗</span></a>
    </div>
    <div className="sv-account-dashboard-grid">
