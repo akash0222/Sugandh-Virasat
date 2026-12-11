@@ -60,7 +60,7 @@ export function productBody(x){
  const showPrice=x.showPrice===true;
  const incoming=x.prices===undefined?{}:x.prices;
  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)||
-    Object.keys(incoming).some(key=>!allowedSizes.includes(key)))return null;
+    Object.keys(incoming).some(key=>!validVariant(category,key)))return null;
  const prices={};
  for(const size of allowedSizes){
   const raw=incoming[size];
