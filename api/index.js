@@ -12,7 +12,7 @@ import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
 import {validateDispatch} from "./order-detail.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
-import {customerPhone,phoneVariants,customerWishlist,customerOrderSummary,otpConfigured,twilioVerify} from "./customer-accounts.js";
+import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googleEnabled,codeDigest,otpMatches,generateEmailCode,sendEmailCode,verifyGoogleIdToken} from "./customer-accounts.js";
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 
 const app=express();
@@ -23,7 +23,7 @@ app.use(express.json({limit:"64kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -186,6 +186,9 @@ app.post("/api/orders",async(req,res,next)=>{
   if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
   if(requestId){result.order.checkoutRequestId=requestId;result.order.checkoutSignature=signature;}
+  // Associate NEW COD orders only with a previously verified customer session.
+  const verifiedEmail=await getCustomerEmail(req);
+  if(verifiedEmail)result.order.customerEmail=verifiedEmail;
   // Check and decrement every size atomically inside a MongoDB transaction.
   // A failed line aborts all stock changes and the order insert.
   const session=db.client.startSession();
@@ -234,63 +237,94 @@ app.post("/api/orders/track",async(req,res,next)=>{
   res.json({order:result});
  }catch(e){next(e)}
 });
-// Independent customer session: admin credentials and cookies are never reused.
-async function customerAuth(req,res,next){
+// Separate HttpOnly customer session; never reused as an admin session.
+async function getCustomerEmail(req){
  try{
   const raw=req.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("sv_customer="))?.slice(12);
-  if(!raw)return res.status(401).json({error:"Customer sign-in required"});
+  if(!raw)return null;
   const {payload}=await jwtVerify(raw,secret(),{issuer:"sugandh-virasat",audience:"customer"});
-  if(payload.role!=="customer"||!customerPhone(payload.phone)||payload.phone!==customerPhone(payload.phone))return res.status(401).json({error:"Invalid customer session"});
-  req.customerPhone=payload.phone;next();
- }catch{return res.status(401).json({error:"Customer session expired"})}
+  return payload.role==="customer"&&payload.email===normalizedEmail(payload.email)?payload.email:null;
+ }catch{return null}
 }
-const customerCookie=(value,maxAge)=>`sv_customer=${value}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${maxAge}`;
-async function otpLimit(db,phone,ip,action){
- // Count across BOTH caller IP and phone to prevent distributed brute force.
- const keys=[ip,phone].map((value,i)=>createHash("sha256").update("customer-otp|"+action+"|"+i+"|"+secret().toString()+"|"+value).digest("hex"));
- const allowed=action==="send"?5:10;
+async function customerAuth(req,res,next){
+ const email=await getCustomerEmail(req);
+ if(!email)return res.status(401).json({error:"Customer sign-in required"});
+ req.customerEmail=email;next();
+}
+const customerCookie=(value,maxAge)=>"sv_customer="+value+"; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age="+maxAge;
+async function makeCustomerSession(res,email){
+ const token=await new SignJWT({role:"customer",email}).setProtectedHeader({alg:"HS256"})
+  .setIssuer("sugandh-virasat").setAudience("customer").setIssuedAt().setExpirationTime("7d").sign(secret());
+ res.set("Set-Cookie",customerCookie(token,604800));res.set("Cache-Control","no-store");
+ res.json({ok:true,email});
+}
+async function emailRateLimit(db,email,ip,action){
+ // Protect each email and IP independently; no 6-digit code is accepted without the delivery provider.
+ const keys=[email,ip].map((value,i)=>createHash("sha256").update("customer-email|"+action+"|"+i+"|"+secret().toString()+"|"+value).digest("hex"));
  for(const key of keys){
-  const hit=await db.collection("customer_otp_limits").findOneAndUpdate(
-   {_id:key},{$inc:{count:1},$setOnInsert:{expiresAt:new Date(Date.now()+3600000)}},
+  const hit=await db.collection("customer_otp_limits").findOneAndUpdate({_id:key},
+   {$inc:{count:1},$setOnInsert:{expiresAt:new Date(Date.now()+3600000)}},
    {upsert:true,returnDocument:"after"});
   const count=hit?.value?.count??hit?.count;
   if(typeof count!=="number")throw Object.assign(new Error("Verification temporarily unavailable"),{status:503});
-  if(count>allowed)return false;
+  if(count>(action==="send"?5:10))return false;
  }
  return true;
 }
-app.get("/api/customer/config",(req,res)=>{res.set("Cache-Control","no-store");res.json({otpEnabled:otpConfigured()})});
-app.post("/api/customer/otp/send",async(req,res,next)=>{
+app.get("/api/customer/config",(req,res)=>{
+ res.set("Cache-Control","no-store");
+ res.json({googleEnabled:googleEnabled(),emailEnabled:emailEnabled(),googleClientId:googleEnabled()?process.env.GOOGLE_CLIENT_ID:null});
+});
+app.post("/api/customer/google",async(req,res,next)=>{
  try{
-  if(!otpConfigured())return res.status(503).json({error:"Customer SMS login is not yet available"});
-  const phone=customerPhone(req.body?.phone);
-  if(!phone)return bad(res,"Enter a valid Indian mobile number");
-  const db=await database();
-  if(!await otpLimit(db,phone,req.ip||"unknown","send"))return res.status(429).json({error:"Too many verification requests. Try later"});
-  const ok=await twilioVerify("send",phone);
-  if(!ok)return res.status(503).json({error:"SMS could not be sent"});
-  res.set("Cache-Control","no-store");res.json({ok:true,message:"Verification code sent"});
+  if(!googleEnabled())return res.status(503).json({error:"Google Sign-In is not configured"});
+  let email;
+  try{email=await verifyGoogleIdToken(req.body?.credential)}
+  catch(e){if(e?.status===503)throw e;return res.status(401).json({error:"Google authentication failed"})}
+  await makeCustomerSession(res,email);
  }catch(e){next(e)}
 });
-app.post("/api/customer/otp/check",async(req,res,next)=>{
+app.post("/api/customer/email/send",async(req,res,next)=>{
  try{
-  if(!otpConfigured())return res.status(503).json({error:"Customer SMS login is not yet available"});
-  const phone=customerPhone(req.body?.phone),code=req.body?.code;
-  if(!phone||typeof code!=="string"||!/^[0-9]{4,10}$/.test(code))return bad(res,"Enter a valid mobile number and verification code");
+  if(!emailEnabled())return res.status(503).json({error:"Email verification is not configured"});
+  const email=normalizedEmail(req.body?.email);
+  if(!email)return bad(res,"Enter a valid email address");
   const db=await database();
-  if(!await otpLimit(db,phone,req.ip||"unknown","check"))return res.status(429).json({error:"Too many verification attempts. Try later"});
-  if(!await twilioVerify("check",phone,code))return res.status(401).json({error:"Incorrect or expired verification code"});
-  const token=await new SignJWT({role:"customer",phone}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("customer").setIssuedAt().setExpirationTime("7d").sign(secret());
-  res.set("Set-Cookie",customerCookie(token,604800));res.set("Cache-Control","no-store");res.json({ok:true,phone});
+  if(!await emailRateLimit(db,email,req.ip||"unknown","send"))return res.status(429).json({error:"Too many code requests. Try later"});
+  const code=generateEmailCode(),hash=codeDigest(email,code,process.env.SESSION_SECRET);
+  const id=createHash("sha256").update("email-code|"+secret().toString()+"|"+email).digest("hex");
+  await db.collection("customer_email_codes").updateOne({_id:id},
+   {$set:{hash,expiresAt:new Date(Date.now()+600000)}},{upsert:true});
+  try{await sendEmailCode(email,code)}
+  catch(e){await db.collection("customer_email_codes").deleteOne({_id:id,hash});throw e}
+  res.set("Cache-Control","no-store");res.json({ok:true,message:"If delivery succeeds, a code will arrive by email"});
  }catch(e){next(e)}
 });
-app.get("/api/customer/session",customerAuth,(req,res)=>{res.set("Cache-Control","no-store");res.json({phone:req.customerPhone})});
-app.post("/api/customer/logout",(req,res)=>{res.set("Set-Cookie",customerCookie("",0));res.json({ok:true})});
+app.post("/api/customer/email/check",async(req,res,next)=>{
+ try{
+  if(!emailEnabled())return res.status(503).json({error:"Email verification is not configured"});
+  const email=normalizedEmail(req.body?.email),code=req.body?.code;
+  if(!email||typeof code!=="string"||!/^[0-9]{6}$/.test(code))return bad(res,"Enter a valid email and six-digit code");
+  const db=await database();
+  if(!await emailRateLimit(db,email,req.ip||"unknown","check"))return res.status(429).json({error:"Too many verification attempts. Try later"});
+  const id=createHash("sha256").update("email-code|"+secret().toString()+"|"+email).digest("hex");
+  const hash=codeDigest(email,code,process.env.SESSION_SECRET);
+  const matched=await db.collection("customer_email_codes").findOneAndDelete({_id:id,hash,expiresAt:{$gt:new Date()}});
+  if(!matched)return res.status(401).json({error:"Incorrect or expired code"});
+  await makeCustomerSession(res,email);
+ }catch(e){next(e)}
+});
+app.get("/api/customer/session",customerAuth,(req,res)=>{
+ res.set("Cache-Control","no-store");res.json({email:req.customerEmail});
+});
+app.post("/api/customer/logout",(req,res)=>{
+ res.set("Set-Cookie",customerCookie("",0));res.set("Cache-Control","no-store");res.json({ok:true});
+});
 app.get("/api/customer/orders",customerAuth,async(req,res,next)=>{
  try{
   const db=await database();
-  // No phone-only public lookup. Only an OTP-verified customer session can list orders.
-  const orders=await db.collection("orders").find({phone:{$in:phoneVariants(req.customerPhone)}},
+  // Never infer ownership of a historical guest order from its email or phone.
+  const orders=await db.collection("orders").find({customerEmail:req.customerEmail},
    {projection:{_id:1,status:1,createdAt:1,total:1,items:1}})
    .sort({createdAt:-1}).limit(100).toArray();
   res.set("Cache-Control","no-store");res.json({items:orders.map(customerOrderSummary)});
@@ -298,7 +332,7 @@ app.get("/api/customer/orders",customerAuth,async(req,res,next)=>{
 });
 app.get("/api/customer/wishlist",customerAuth,async(req,res,next)=>{
  try{
-  const db=await database(),entry=await db.collection("customer_wishlists").findOne({_id:req.customerPhone});
+  const db=await database(),entry=await db.collection("customer_wishlists").findOne({_id:req.customerEmail});
   res.set("Cache-Control","no-store");res.json({codes:entry?.codes||[]});
  }catch(e){next(e)}
 });
@@ -306,7 +340,7 @@ app.put("/api/customer/wishlist",customerAuth,async(req,res,next)=>{
  try{
   const codes=customerWishlist(req.body?.codes);if(!codes)return bad(res,"Enter up to 40 unique product codes");
   const db=await database();
-  await db.collection("customer_wishlists").updateOne({_id:req.customerPhone},{$set:{codes,updatedAt:new Date()}},{upsert:true});
+  await db.collection("customer_wishlists").updateOne({_id:req.customerEmail},{$set:{codes,updatedAt:new Date()}},{upsert:true});
   res.set("Cache-Control","no-store");res.json({codes});
  }catch(e){next(e)}
 });
