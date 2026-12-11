@@ -107,3 +107,12 @@ test("a well-formed retry identifier also requires customer login",async()=>{
  });
  assert.equal(res.status,401);
 });
+
+test("private customer and order routes send no-store headers even when access is denied",async()=>{
+ for(const [method,path] of [["get","/api/customer/session"],["get","/api/customer/orders"],["get","/api/admin/orders"],["post","/api/orders"],["post","/api/orders/track"]]){
+  const response=await request(app)[method](path).send(method==="post"?{}:undefined);
+  assert.match(response.headers["cache-control"]||"",/no-store/,method+" "+path);
+  assert.equal(response.headers["x-robots-tag"],"noindex, nofollow");
+  assert.equal(response.headers["pragma"],"no-cache");
+ }
+});
