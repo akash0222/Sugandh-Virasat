@@ -696,3 +696,31 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-public-policy>a{display:table;margin:0 auto}
 .site .sv-cart-caveat a{text-decoration:underline;color:#2e5941}
 @media(max-width:580px){.sv-admin .sv-commerce-grid{grid-template-columns:1fr}.sv-admin .sv-commerce-grid .wide,.sv-admin .sv-commerce-grid .sv-commerce-toggle{grid-column:auto}.site .sv-public-policy article{padding:20px}}
+
+/* Customer COD order status tracking: independent of courier tracking. */
+.site .sv-tracking-page{padding:65px 6%;max-width:1070px;margin:auto;min-height:60vh}
+.site .sv-tracking-panel{max-width:820px;margin:30px auto 0;background:#fffdf7;padding:32px;border:1px solid #e5ddcd;box-shadow:0 12px 35px #263d2d0b}
+.site .sv-tracking-panel>form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:13px}
+.site .sv-tracking-panel label{font-size:12px;font-weight:650;color:#536551}
+.site .sv-tracking-panel label input{width:100%;min-height:46px}
+.site .sv-tracking-panel form button{min-height:46px;white-space:nowrap}
+.site .sv-tracking-result{margin-top:27px;padding-top:24px;border-top:1px solid #e8decf}
+.site .sv-tracking-summary{display:flex;justify-content:space-between;align-items:start;gap:15px}
+.site .sv-tracking-summary small{font-size:10px;letter-spacing:.12em}
+.site .sv-tracking-summary h2{font-size:25px;margin:6px 0}
+.site .sv-tracking-summary p{font-size:12px;color:#7d877c}
+.site .sv-tracking-status{background:#e9f2e8;color:#30583c;border-radius:18px;font-size:12px;font-weight:700;padding:8px 13px}
+.site .sv-tracking-steps{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:28px 0;padding:0;gap:6px}
+.site .sv-tracking-steps li{display:flex;align-items:center;flex-direction:column;gap:8px;color:#8c9989;font-size:11px;text-align:center}
+.site .sv-tracking-steps li span{display:grid;place-items:center;border:2px solid #d3ddce;width:33px;height:33px;border-radius:50%;font-weight:700}
+.site .sv-tracking-steps li.complete{color:#315f40}
+.site .sv-tracking-steps li.complete span{background:#315f40;color:white;border-color:#315f40}
+.site .sv-tracking-items{border-top:1px solid #ece5da;padding:12px 0}
+.site .sv-tracking-items>div{padding:8px 0;font-size:13px}
+.site .sv-tracking-totals{border-top:1px solid #ece5da;padding:10px 0}
+.site .sv-tracking-totals p{display:flex;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px}
+.site .sv-tracking-totals p:last-child{font-weight:700;font-size:16px;color:#294e33}
+.site .sv-tracking-note,.site .sv-tracking-cancel{color:#6e786b;font-size:12px}
+.site .sv-tracking-help{text-align:center;font-size:13px;margin:25px auto}
+.site .sv-tracking-help a{text-decoration:underline;color:#396349}
+@media(max-width:700px){.site .sv-tracking-panel>form{grid-template-columns:1fr}.site .sv-tracking-panel{padding:20px}.site .sv-tracking-steps{gap:2px}.site .sv-tracking-steps li{font-size:9px}.site .sv-tracking-steps li span{width:28px;height:28px}}
