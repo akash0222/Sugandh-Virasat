@@ -1,30 +1,52 @@
 # Sugandh Virasat
 
-A React + Vite heritage attar catalogue website with ten sample fragrances, search and category filters, bottle sizes (3 ml, 6 ml, 12 ml), and WhatsApp enquiries.
+Sugandh Virasat is a React + Vite fragrance storefront with an Express API and MongoDB-backed administration, including a cash-on-delivery (COD) ordering workflow.
 
-## Local development
+## Features
+
+- Public fragrance catalogue with product photos, sizes, search and browsing.
+- Admin authentication, product management, inventory and delivery configuration.
+- COD checkout with stock reservation, retry/idempotency safeguards and cart persistence.
+- Customer order tracking using validated order lookup, with status history and merchant-provided dispatch details.
+- Admin order management, status transitions, fulfilment details and WhatsApp follow-up.
+- Shipping/delivery configuration and policy content management.
+
+**Important:** Feature code being present does not mean the shop is operational for every destination. Administrators must configure real stock quantities, serviceable PIN codes, shipping rates, pricing and approved policy text before accepting customer orders. Confirm the live production settings and test an order end to end before launch. Do not turn on online payments; this project is configured for COD only.
+
+## Project setup
+
+Requirements: Node.js and npm, and the applicable server environment configuration.
 
 ```bash
 npm install
 npm run dev
-```
-
-## Production build
-
-```bash
 npm run build
-npm run preview
+npm test
 ```
 
-For Vercel, use Vite framework, `npm run build` and `dist` output directory.
+The project uses these npm scripts:
+- `npm run dev`: Vite development server
+- `npm run build`: Vite production build
+- `npm run preview`: preview Vite build
+- `npm start`: Express server
+- `npm test`: Node test runner (`tests/*.test.js`)
 
-## Important notes
+Vercel uses the Vite framework with `npm run build` and `dist` as the output directory, and an `/api/:path*` rewrite to `/api/index`.
 
-- Product and packaging illustrations are mockups, not actual products.
-- No retail or wholesale prices are displayed.
-- Enquiries open WhatsApp at +91 9956191939, with no server-side storage.
-- The **admin panel, database, authentication, image uploads, and enquiry backend are planned**, not implemented in this branch.
-- Do not commit secrets or passwords. Store production credentials in hosting environment variables when backend functionality is added.
-- The local build could not be verified in the development environment because dependency installation did not complete.
+## Operational checks before COD launch
 
-Business contact: abhsingh76@gmail.com.
+1. Review product images/descriptions, active variants, displayed prices and actual inventory for each size.
+2. Set valid delivery PIN codes, shipping charges and service availability. Confirm unsupported PIN codes cannot order.
+3. Publish approved shipping, returns/refunds, privacy and terms content.
+4. Test COD checkout, checkout retries, stock decrement, cancellation/restoration and customer order tracking.
+5. Test admin workflows (product edits, inventory, order statuses and dispatch details), mobile navigation and accessibility.
+6. Verify deployments and backend/database connectivity separately; a successful frontend build alone does not verify operations.
+
+## Security and content
+
+- Never commit credentials, API keys or database connection strings.
+- Configure production secrets via the hosting environment and rotate any credentials previously shared in chat or elsewhere.
+- Product imagery and business details must be validated against actual offerings before publication.
+- Business contact details should be maintained and verified in the live admin configuration.
+
+Project: https://sugandhvirasat.vercel.app/
