@@ -8,6 +8,7 @@ import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
+import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
 
 const app=express();
@@ -18,7 +19,7 @@ app.use(express.json({limit:"64kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -175,6 +176,25 @@ app.post("/api/orders",async(req,res,next)=>{
   if(e?.status===409)return res.status(409).json({error:e.message});
   next(e);
  }
+});
+app.post("/api/orders/track",async(req,res,next)=>{
+ try{
+  const validated=trackingInput(req.body);
+  if(!validated)return bad(res,"Enter a valid order reference and contact number");
+  const db=await database();
+  const key=createHash("sha256").update("tracking|"+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
+  const hit=await db.collection("tracking_limits").findOneAndUpdate(
+   {_id:key},{$inc:{count:1},$setOnInsert:{expiresAt:new Date(Date.now()+60*60*1000)}},
+   {upsert:true,returnDocument:"after"});
+  const count=hit?.value?.count??hit?.count;
+  if(typeof count!=="number")return res.status(503).json({error:"Order tracking temporarily unavailable"});
+  if(count>10)return res.status(429).json({error:"Too many tracking attempts. Please try later"});
+  const order=await db.collection("orders").findOne({_id:new ObjectId(validated.orderId)});
+  const result=trackingResponse(order,validated.phone);
+  if(!result)return res.status(404).json({error:"No matching order found. Check the reference and phone number."});
+  res.set("Cache-Control","no-store");
+  res.json({order:result});
+ }catch(e){next(e)}
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{
  try{const db=await database();const records=await db.collection("orders").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:records.map(({_id,...r})=>({...r,id:String(_id)}))})}catch(e){next(e)}
