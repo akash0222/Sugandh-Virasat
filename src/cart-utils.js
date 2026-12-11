@@ -4,15 +4,15 @@ export const MAX_CART_LINES=20;
 export const MAX_CART_UNITS=30;
 export function validateCart(value){
  if(!Array.isArray(value))return [];
- const keys=new Set();
+ const keys=new Set();let acceptedUnits=0;
  return value.slice(0,MAX_CART_LINES).flatMap(item=>{
   const code=typeof item?.code==="string"?item.code:"";
   const size=item?.size;
   const quantity=item?.quantity;
   const key=code+"|"+size;
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(code)||!ALL_SIZES.includes(size)||
-     !Number.isInteger(quantity)||quantity<1||quantity>10||keys.has(key))return [];
-  keys.add(key);
+     !Number.isInteger(quantity)||quantity<1||quantity>10||keys.has(key)||acceptedUnits+quantity>MAX_CART_UNITS)return [];
+  keys.add(key);acceptedUnits+=quantity;
   return [{code,size,quantity}];
  });
 }
