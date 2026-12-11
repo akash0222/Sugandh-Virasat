@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {normalizeOrder} from "../api/orders.js";
 import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "../api/commerce.js";
 
-const product=()=>({code:"SV-001",name:"Gulab-e-Shahi",active:true,showPrice:true,sizes:["3 ml","6 ml"],trackInventory:true,stock:{"3 ml":8,"6 ml":5},prices:{"3 ml":199.50,"6 ml":349}});
+const product=()=>({code:"SV-001",category:"Floral",name:"Gulab-e-Shahi",active:true,showPrice:true,sizes:["3 ml","6 ml"],trackInventory:true,stock:{"3 ml":8,"6 ml":5},prices:{"3 ml":199.50,"6 ml":349}});
 const details=()=>({name:"Sample Customer",phone:"9876543210",address:"22 Sample Road, Delhi",city:"Delhi",state:"Delhi",pincode:"110001",items:[{code:"SV-001",size:"6 ml",quantity:2}]});
 const settings=()=>({shipping:{enabled:true,flatRate:49,freeShippingThreshold:500,pincodes:["110001"]},policies:{shipping:"Shipping policy details",returns:"Returns policy details",privacy:"Privacy policy details"}});
 
