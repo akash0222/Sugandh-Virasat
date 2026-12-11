@@ -906,3 +906,5 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:960px){.site .sv-account-dashboard-grid{grid-template-columns:1fr}.site .sv-account-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.site-header nav .sv-customer-nav{width:100%}.site-header nav .sv-customer-nav>summary{width:100%;justify-content:space-between;padding:12px}.site-header .sv-customer-menu{position:static;width:100%;box-shadow:none;border:0;border-bottom:1px solid #e4d7c4;padding:0 0 5px 12px}.site-header nav .sv-nav-enquiry-link{display:block}.site .sv-account-overview{gap:10px}}
 @media(max-width:600px){.site .sv-account-welcome{flex-wrap:wrap;padding:16px}.site .sv-account-signout{margin-left:auto}.site .sv-account-overview{grid-template-columns:1fr}.site .sv-account-side{grid-template-columns:1fr}.site .sv-account-stat{padding:14px 18px}.site .sv-account-dashboard .sv-account-panel{padding:16px}.site .sv-account-panel-header{flex-wrap:wrap}}
+
+.site button.sv-account-stat{appearance:none;display:grid;width:100%;font:inherit;text-align:left;cursor:pointer;border-radius:0;color:inherit}
