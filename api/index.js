@@ -185,9 +185,15 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   if(!product)return res.status(404).json({error:"Product not found"});
   const stock=stockInput(req.body,product.sizes||[]);
   if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
+  // Reject forms opened before another admin or checkout changed this product.
+  const revision=req.body?.expectedUpdatedAt;
+  if(!(revision===null||(typeof revision==="string"&&!Number.isNaN(Date.parse(revision))&&new Date(revision).toISOString()===revision)))return bad(res,"Refresh stock before saving");
+  const productRevision=product.updatedAt instanceof Date?product.updatedAt.toISOString():(product.updatedAt??null);
+  if(revision!==productRevision)return res.status(409).json({error:"This product changed since you opened the editor. Refresh inventory; nothing was saved."});
+
   // Prevent a stale admin form from silently overwriting stock reserved by a
   // concurrent checkout. Compare the quantities read before updating.
-  const condition={_id:id,trackInventory:product.trackInventory===true?true:{$ne:true}};
+  const condition={_id:id,updatedAt:revision===null?{$exists:false}:new Date(revision),trackInventory:product.trackInventory===true?true:{$ne:true}};
   for(const size of (product.sizes||[])){
    const field="stock."+size;
    condition[field]=product.stock?.[size]===undefined?{$exists:false}:product.stock[size];
