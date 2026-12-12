@@ -1332,3 +1332,10 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-settings-recovery h2{font:24px Georgia,serif;color:#65452c}
 .sv-admin .sv-settings-recovery p{font-size:13px;line-height:1.7;color:#725943}
 .sv-admin .sv-settings-recovery button{margin-top:10px}
+
+
+.sv-admin .sv-admin-nav-group{display:flex;flex-direction:column;gap:3px;margin:0 0 22px}
+.sv-admin .sv-admin-nav-heading{display:block;padding:6px 12px 8px;font-size:10px;letter-spacing:.13em;font-weight:750;color:#c5b596}
+.sv-admin .sv-sidebar nav .sv-admin-nav-group button{width:100%}
+.sv-admin .sv-admin-image-wrap{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px}
+@media(min-width:801px){.sv-admin .sv-dashboard-collapsed .sv-admin-nav-heading{display:none}.sv-admin .sv-dashboard-collapsed .sv-admin-nav-group{margin-bottom:14px}}
