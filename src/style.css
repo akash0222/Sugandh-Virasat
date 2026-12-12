@@ -1056,3 +1056,16 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
  .site .product-body h3{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){.site .product,.site .product .photo img,.site .filter-pills button{transition:none}}
+
+
+/* Inventory editor appears next to the selected product, not below the full list. */
+.sv-admin .sv-inventory-active-row{background:#f5f8f1}
+.sv-admin .sv-inventory-editor-row>td{padding:0 10px 16px!important;background:#f9fbf8;border-bottom:2px solid #c9dcc5}
+.sv-admin .sv-inventory-editor-row .sv-inventory-editor{display:flex;flex-direction:column;gap:16px;margin:0;padding:20px;background:#f6faf5;border:1px solid #cbdcc6}
+.sv-admin .sv-inventory-editor-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 15px}
+.sv-admin .sv-inventory-editor-heading h3{margin:0;color:#264c33}
+.sv-admin .sv-inventory-editor-heading small{color:#59705f;font-size:12px}
+.sv-admin .sv-inventory-editor-row .sv-bulk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.sv-admin .sv-inventory-editor-row .sv-form-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sv-admin .sv-inventory-editor-row .sv-form-actions button{min-height:42px}
+@media(max-width:600px){.sv-admin .sv-inventory-editor-row>td{padding:0 5px 12px!important}.sv-admin .sv-inventory-editor-row .sv-inventory-editor{padding:14px}.sv-admin .sv-inventory-editor-row .sv-bulk-fields{grid-template-columns:1fr}}
