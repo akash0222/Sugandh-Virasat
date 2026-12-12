@@ -124,7 +124,7 @@ export default function Admin(){
  }
  function productImage(p){
   const src=productPicture(p);
-  return src?<img className="sv-admin-thumb" src={src} alt={p.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none"}}/>:<span className="sv-admin-placeholder" aria-hidden="true">❦</span>;
+  return src?<span className="sv-admin-image-wrap"><img className="sv-admin-thumb" src={src} alt={p.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextElementSibling.style.display="inline-flex"}}/><span className="sv-admin-placeholder" style={{display:"none"}} role="img" aria-label={"Image unavailable for "+p.name}>❦</span></span>:<span className="sv-admin-placeholder" role="img" aria-label={"No image for "+p.name}>❦</span>;
  }
  const enquiryCard=e=><article className="sv-enquiry-card" key={e.id}>
   <div className="sv-enquiry-top"><div className="sv-enquiry-avatar">{(e.name||"?").slice(0,1).toUpperCase()}</div><div className="sv-enquiry-customer"><strong>{e.name}</strong><span>{e.type} · {dateTime(e.createdAt)}</span></div><span className={"sv-status sv-status-"+String(e.status||"New").toLowerCase().replace(/\s+/g,"-")}>{e.status||"New"}</span></div>
