@@ -22,6 +22,7 @@ import {inventoryCsv} from "./inventory-export.js";
 import {orderCsv} from "./order-export.js";
 import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
+import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -128,6 +129,28 @@ async function readCommerce(db){
  const doc=await db.collection("store_settings").findOne({_id:"commerce"});
  return doc?{shipping:doc.shipping,policies:doc.policies}:defaultCommerce();
 }
+app.get("/api/storefront/content",async(req,res,next)=>{
+ try{
+  const db=await database();const content=await db.collection("store_settings").findOne({_id:"storefront_content"});
+  res.set("Cache-Control","public, max-age=60");
+  res.json(content?{announcement:content.announcement,banners:content.banners||[]}:defaultStorefrontContent());
+ }catch(e){next(e)}
+});
+app.get("/api/admin/storefront/content",auth,async(req,res,next)=>{
+ try{
+  const db=await database();const content=await db.collection("store_settings").findOne({_id:"storefront_content"});
+  res.json(content?{announcement:content.announcement,banners:content.banners||[]}:defaultStorefrontContent());
+ }catch(e){next(e)}
+});
+app.put("/api/admin/storefront/content",auth,async(req,res,next)=>{
+ try{
+  const parsed=validateStorefrontContent(req.body);
+  if(parsed.error)return bad(res,parsed.error);
+  const db=await database();
+  await db.collection("store_settings").updateOne({_id:"storefront_content"},{$set:{...parsed.content,updatedAt:new Date()}},{upsert:true});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
 app.get("/api/storefront-config",async(req,res,next)=>{
  try{
   const db=await database();const settings=await readCommerce(db);
