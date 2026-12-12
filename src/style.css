@@ -1455,3 +1455,18 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-business-profile-fields label:has(textarea),.sv-admin .sv-business-profile-fields>p{grid-column:1/-1}
 .sv-admin .sv-business-save{border-top:1px solid #dce6d8;padding-top:14px}
 @media(max-width:700px){.sv-admin .sv-business-category-item{grid-template-columns:1fr}.sv-admin .sv-business-profile-fields{grid-template-columns:1fr}}
+
+
+/* Owner-only staff management and responsive permissions table. */
+.sv-admin .sv-staff-table{overflow-x:auto;border:1px solid #dbe6d8}
+.sv-admin .sv-staff-table table{min-width:690px;width:100%;border-collapse:collapse}
+.sv-admin .sv-staff-table th{padding:12px;background:#edf3eb;color:#36533d;font-size:12px;text-align:left}
+.sv-admin .sv-staff-table td{padding:12px;border-top:1px solid #e3eae0;font-size:12px;color:#4b6050;vertical-align:middle}
+.sv-admin .sv-staff-actions{display:flex;flex-wrap:wrap;gap:6px}
+.sv-admin .sv-staff-actions button{font-size:11px;padding:7px;min-height:36px}
+.sv-admin .sv-staff-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:15px}
+.sv-admin .sv-staff-create .sv-panel-heading,.sv-admin .sv-staff-create>p{grid-column:1/-1}
+.sv-admin .sv-staff-create label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:650;color:#3e5746}
+.sv-admin .sv-staff-create input,.sv-admin .sv-staff-create select{min-height:43px;border:1px solid #cbd8c8;background:#fff;padding:9px;border-radius:3px}
+.sv-admin .sv-staff-create>button{justify-self:start}
+@media(max-width:650px){.sv-admin .sv-staff-create{grid-template-columns:1fr}}

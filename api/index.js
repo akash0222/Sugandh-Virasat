@@ -24,6 +24,7 @@ import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
 import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
 import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
+import {STAFF_ROLES,roleSections,staffAllowed,validStaffUsername,validStaffPassword} from "./staff-access.js";
 import {defaultBusinessSettings,validateBusinessSettings} from "./business-settings.js";
 
 const app=express();
@@ -44,7 +45,7 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -55,7 +56,23 @@ const allowedSizes=ALL_SIZES;
 const statuses=["New","Contacted","In Progress","Resolved","Closed"];
 const siteCheck=(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const origin=req.get("origin");const host=req.get("host");if(origin){try{const parsed=new URL(origin);const trustedOrigin=parsed.protocol==="https:"&&parsed.host==="sugandhvirasat.vercel.app";if(parsed.host!==host&&!trustedOrigin){console.warn("Cross-origin write rejected",{path:req.path});return res.status(403).json({error:"Origin not allowed"})}}catch{console.warn("Invalid Origin header",{path:req.path});return res.status(403).json({error:"Invalid origin"})}}}next()};
 app.use(siteCheck);
-async function auth(req,res,next){try{const raw=req.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("sv_session="))?.slice(11);if(!raw)return res.status(401).json({error:"Sign in required"});await jwtVerify(raw,secret(),{issuer:"sugandh-virasat",audience:"admin"});next()}catch{return res.status(401).json({error:"Session expired"})}}
+async function auth(req,res,next){
+ try{
+  const raw=req.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("sv_session="))?.slice(11);
+  if(!raw)return res.status(401).json({error:"Sign in required"});
+  const {payload}=await jwtVerify(raw,secret(),{issuer:"sugandh-virasat",audience:"admin"});
+  if(payload.role==="admin"||payload.role==="owner"){req.adminRole="owner";req.adminName="Owner";}
+  else if(payload.role==="staff"&&typeof payload.uid==="string"&&ObjectId.isValid(payload.uid)){
+   const db=await database();
+   const staff=await db.collection("staff_accounts").findOne({_id:new ObjectId(payload.uid),active:true});
+   if(!staff||staff.tokenVersion!==payload.tokenVersion||!STAFF_ROLES.includes(staff.role))return res.status(401).json({error:"Staff session revoked. Sign in again."});
+   req.adminRole=staff.role;req.adminName=staff.username;req.staffId=staff._id;
+  }else return res.status(401).json({error:"Invalid administrator session"});
+  if(!staffAllowed(req.adminRole,req.method,req.path))return res.status(403).json({error:"You do not have permission for this action"});
+  next();
+ }catch{return res.status(401).json({error:"Session expired"})}
+}
+function ownerOnly(req,res,next){if(req.adminRole!=="owner")return res.status(403).json({error:"Owner access required"});next()}
 function requireId(req,res){if(!ObjectId.isValid(req.params.id)){bad(res,"Invalid record ID");return null}return new ObjectId(req.params.id)}
 // All prices are INR amounts per bottle size. They are optional when hidden.
 // Accept only finite positive amounts with up to two decimal places; reject
@@ -608,10 +625,50 @@ app.patch("/api/admin/orders/:id/dispatch",auth,async(req,res,next)=>{
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
 const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
 const username=clean(req.body?.username,100),password=typeof req.body?.password==="string"?req.body.password:"";
-const match=await bcrypt.compare(password,hash);if(username!==user||!match){await db.collection("login_attempts").updateOne({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:new Date(Date.now()+15*60*1000)}},{upsert:true});return res.status(401).json({error:"Invalid username or password"})}
-await db.collection("login_attempts").deleteOne({_id:id});const token=await new SignJWT({role:"admin"}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("admin").setIssuedAt().setExpirationTime("8h").sign(secret());res.set("Set-Cookie",`sv_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=28800`);res.json({ok:true})}catch(e){next(e)}});
+const ownerMatch=username===user&&await bcrypt.compare(password,hash);
+const staff=ownerMatch?null:await db.collection("staff_accounts").findOne({username,active:true});
+const staffMatch=staff&&await bcrypt.compare(password,staff.passwordHash);
+if(!ownerMatch&&!staffMatch){await db.collection("login_attempts").updateOne({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:new Date(Date.now()+15*60*1000)}},{upsert:true});return res.status(401).json({error:"Invalid username or password"})}
+await db.collection("login_attempts").deleteOne({_id:id});const token=await new SignJWT(ownerMatch?{role:"owner"}:{role:"staff",uid:String(staff._id),tokenVersion:staff.tokenVersion}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("admin").setIssuedAt().setExpirationTime("8h").sign(secret());res.set("Set-Cookie",`sv_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=28800`);res.json({ok:true,role:ownerMatch?"owner":staff.role,sections:roleSections[ownerMatch?"owner":staff.role]})}catch(e){next(e)}});
 app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0");res.json({ok:true})});
-app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true}));
+app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true,role:req.adminRole,username:req.adminName,sections:roleSections[req.adminRole]}));
+// Owner-managed staff accounts. Password hashes and token secrets are never returned.
+app.get("/api/admin/staff",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const db=await database(),items=await db.collection("staff_accounts").find({},{
+   projection:{username:1,role:1,active:1,createdAt:1,updatedAt:1}
+  }).sort({username:1}).limit(100).toArray();
+  res.set("Cache-Control","no-store");
+  res.json({items:items.map(({_id,...rest})=>({...rest,id:String(_id)})),roles:STAFF_ROLES});
+ }catch(e){next(e)}
+});
+app.post("/api/admin/staff",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const username=String(req.body?.username||"").trim().toLowerCase(),role=req.body?.role,password=req.body?.password;
+  if(!validStaffUsername(username)||!STAFF_ROLES.includes(role)||!validStaffPassword(password))
+   return bad(res,"Use a valid username, role and strong password (12+ characters with upper, lower, number and symbol)");
+  if(username===String(process.env.ADMIN_USERNAME||"").toLowerCase())return res.status(409).json({error:"Username is reserved"});
+  const db=await database();
+  const count=await db.collection("staff_accounts").countDocuments({});
+  if(count>=50)return res.status(409).json({error:"Maximum 50 staff accounts"});
+  const now=new Date();
+  const r=await db.collection("staff_accounts").insertOne({username,role,active:true,passwordHash:await bcrypt.hash(password,12),tokenVersion:1,createdAt:now,updatedAt:now});
+  res.status(201).json({ok:true,id:String(r.insertedId)});
+ }catch(e){if(e?.code===11000)return res.status(409).json({error:"Username already exists"});next(e)}
+});
+app.patch("/api/admin/staff/:id",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const role=req.body?.role,active=req.body?.active,password=req.body?.password;
+  if(!STAFF_ROLES.includes(role)||typeof active!=="boolean"||(password!==undefined&&!validStaffPassword(password)))return bad(res,"Invalid role, active status or password");
+  const db=await database(),changes={role,active,updatedAt:new Date()};
+  if(password!==undefined)changes.passwordHash=await bcrypt.hash(password,12);
+  // Every role, status or password update immediately invalidates existing sessions.
+  const result=await db.collection("staff_accounts").updateOne({_id:id},{$set:changes,$inc:{tokenVersion:1}});
+  if(!result.matchedCount)return res.status(404).json({error:"Staff account not found"});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
 app.get("/api/admin/activity",auth,async(req,res,next)=>{
  try{
   const db=await database();
