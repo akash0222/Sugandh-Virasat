@@ -30,7 +30,7 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
   <div className="sv-order-summary-grid">
    <div><small>CUSTOMER</small><strong>{order.name}</strong><span>{order.phone}</span></div>
    <div><small>ORDER AMOUNT</small><strong>{money(order.total)}</strong><span>Cash on delivery · {order.paymentStatus||"Unpaid"}</span></div>
-   <div><small>ITEMS</small><strong>{(order.items||[]).reduce((n,i)=>n+i.quantity,0)} bottles</strong><span>{(order.items||[]).length} selections</span></div>
+   <div><small>ITEMS</small><strong>{(order.items||[]).reduce((n,i)=>n+i.quantity,0)} units</strong><span>{(order.items||[]).length} selections</span></div>
   </div>
   <div className="sv-order-controls">
    <label>Update order status
@@ -74,7 +74,7 @@ export default function AdminOrders({orders,busy,onStatus,onDispatch}){
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("All");
  const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter)&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
  return <section className="sv-admin-orders">
-  <div className="sv-page-title sv-orders-fixed-heading"><div><small>COMMERCE OPERATIONS</small><h1>COD order management</h1><p>Review requests, dispatch details and recorded status changes.</p></div></div>
+  <div className="sv-page-title sv-orders-fixed-heading"><div><small>COMMERCE OPERATIONS</small><h1>COD order management</h1><p>Review requests, dispatch details and recorded status changes.</p></div><a className="sv-secondary" href="/api/admin/orders/export" download="sugandh-virasat-orders.csv">↓ Export order history (CSV)</a></div>
   <div className="sv-metric-grid sv-metric-grid-three">
    <div className="sv-metric sv-metric-accent"><span>Total order requests</span><strong>{orders.length}</strong><small>Latest 200</small></div>
    <div className="sv-metric"><span>Awaiting confirmation</span><strong>{orders.filter(o=>o.status==="New").length}</strong><small>New requests</small></div>
