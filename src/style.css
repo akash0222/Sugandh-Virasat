@@ -1104,3 +1104,16 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-bulk-inventory-review ul{max-height:250px;overflow:auto;padding-left:22px}
 .sv-admin .sv-bulk-inventory-review .sv-form-actions{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:600px){.sv-admin .sv-bulk-inventory-toolbar{flex-wrap:wrap;padding:13px}.sv-admin .sv-bulk-inventory-toolbar button{width:100%}.sv-admin .sv-bulk-inventory-panel{padding:11px}.sv-admin .sv-bulk-inventory-tools>button{flex:1 1 auto}.sv-admin .sv-bulk-inventory-table{max-height:400px}}
+
+
+/* Product detail: quantity choice before adding to bag */
+.site .modal-info .sv-product-quantity{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:8px 0 11px}
+.site .modal-info .sv-product-quantity>span{font-size:13px;color:#5c665a;font-weight:650}
+.site .modal-info .sv-quantity-stepper{display:inline-flex;align-items:center;border:1px solid #cbbd9e;border-radius:3px;background:#fffdf8;min-height:45px}
+.site .modal-info .sv-quantity-stepper button{width:44px;height:43px;border:0;background:transparent;font-size:21px;cursor:pointer;color:#2f4b38}
+.site .modal-info .sv-quantity-stepper button:hover:not(:disabled){background:#efe6d4}
+.site .modal-info .sv-quantity-stepper button:disabled{cursor:not-allowed;opacity:.35}
+.site .modal-info .sv-quantity-stepper output{font-size:16px;font-weight:700;min-width:39px;text-align:center;border-inline:1px solid #e6dccc;padding:9px 2px}
+.site .modal-info .sv-product-total{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px;font-size:13px;color:#647063}
+.site .modal-info .sv-product-total strong{font:600 22px Georgia,serif;color:#264833}
+@media(max-width:600px){.site .modal-info .sv-product-quantity{margin-top:12px}}
