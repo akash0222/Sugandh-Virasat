@@ -18,7 +18,7 @@ export function returnActionInput(status,body,record){
   const amount=Number(body?.refundAmount);
   const reference=typeof body?.refundReference==="string"?body.refundReference.trim():"";
   const method=body?.refundMethod;
-  if(!["UPI","Bank transfer","Cash"].includes(method)||reference.length<4||reference.length>100||!Number.isFinite(amount)||amount<=0||amount>record.orderTotal||Math.round(amount*100)!==Math.round(amount*10000)/100)return {error:"Provide the verified manual refund amount, method and reference"};
+  if(!["UPI","Bank transfer","Cash"].includes(method)||reference.length<4||reference.length>100||!Number.isFinite(amount)||amount<=0||amount>record.orderTotal||Math.abs(amount*100-Math.round(amount*100))>0.0001)return {error:"Provide the verified manual refund amount, method and reference"};
   return {status,refundAmount:amount,refundMethod:method,refundReference:reference};
  }
  return {status};
