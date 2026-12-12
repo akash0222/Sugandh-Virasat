@@ -1215,3 +1215,60 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 /* Make Quick Add feedback persistent and accurate without a stale "Added" button. */
 .site .grid .product .sv-card-in-bag{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:30px;padding:5px 7px;background:#eaf2e7;color:#2c5b3c;border:1px solid #d2e3ce;border-radius:2px;font-size:10px;font-weight:700;text-align:center;text-decoration:none;line-height:1.4}
 .site .grid .product .sv-card-in-bag:hover,.site .grid .product .sv-card-in-bag:focus-visible{background:#dcebd6;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Retail discovery update — reduced hero, usable search and catalogue controls. */
+.site .sv-visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.site .sv-retail-hero{min-height:unset;align-items:center}
+.site .sv-retail-hero .hero-copy{padding-top:clamp(25px,3.6vw,52px);padding-bottom:clamp(25px,3.6vw,52px)}
+.site .sv-retail-hero .hero-copy h1{font-size:clamp(39px,4.7vw,68px)}
+.site .sv-retail-hero .hero-visual{min-height:0}
+.site .sv-global-search{flex:1 1 240px;min-width:170px;max-width:390px;display:flex;align-items:center;gap:7px;background:#fffdf7;border:1px solid #d7c9b4;border-radius:3px;padding:4px 5px 4px 10px}
+.site .sv-global-search>span{font-size:22px;color:#816c49}
+.site .sv-global-search input{flex:1;min-width:0;width:100%;border:0;outline:0;background:transparent;font-size:12px;color:#304839}
+.site .sv-global-search button{border:0;border-radius:2px;min-height:34px;padding:5px 10px;background:#2e4b39;color:white;cursor:pointer;font-size:11px;font-weight:700}
+.site .sv-global-search:focus-within{border-color:#977b50;box-shadow:0 0 0 2px #c8b38a55}
+.site .sv-header-shortcuts{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.site .sv-header-shortcuts a{min-width:44px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid #ddcfba;color:#324937;background:#fffaf2;text-decoration:none;font-size:20px}
+.site .sv-header-shortcuts a span{font:700 11px Arial,sans-serif}
+.site .sv-header-shortcuts a:hover{background:#efe7d7}
+.site .sv-hero-live-product{display:grid;grid-template-columns:minmax(0,1fr);max-width:480px;margin:auto;background:#faf5e8;border:1px solid #d6c19f;padding:14px;gap:10px;box-shadow:0 12px 35px #2c37251c}
+.site .sv-hero-live-photo{height:clamp(210px,23vw,310px);overflow:hidden;background:#e7d6b9}
+.site .sv-hero-live-photo .photo-frame,.site .sv-hero-live-photo .product-image,.site .sv-hero-live-photo .art,.site .sv-hero-live-photo .sv-lifestyle-placeholder{width:100%;height:100%;min-height:0}
+.site .sv-hero-live-photo img{object-fit:contain}
+.site .sv-hero-live-details{display:flex;align-items:start;flex-wrap:wrap;gap:4px 10px}
+.site .sv-hero-live-details .eyebrow{flex:1 1 100%;font-size:10px}
+.site .sv-hero-live-details h2{font:clamp(20px,2.5vw,28px) Georgia,serif;color:#304b39;margin:2px 0}
+.site .sv-hero-live-details p{margin:6px 0;color:#58715e;font-size:15px;font-weight:700}
+.site .sv-hero-live-details .btn{margin-left:auto;min-height:40px;padding:10px 14px;font-size:12px}
+.site .sv-price-range{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.site .sv-price-range label{display:flex;gap:6px;align-items:center;font-size:12px;color:#526552;font-weight:600}
+.site .sv-price-range input{width:92px;min-height:39px;border:1px solid #d1c4af;padding:7px 8px;border-radius:2px;background:#fffdf9;color:#354a37}
+.site .sv-skeleton-grid{min-height:300px}
+.site .sv-product-skeleton{display:flex;flex-direction:column;gap:10px;background:#fffdf7;border:1px solid #e3d7c6;padding:12px;animation:sv-skeleton-pulse 1.6s ease-in-out infinite}
+.site .sv-product-skeleton>div{aspect-ratio:1;background:#eae5da}
+.site .sv-product-skeleton>span{height:11px;background:#eae5da;border-radius:2px}
+.site .sv-product-skeleton>span:nth-child(3){width:72%}
+.site .sv-product-skeleton>span:nth-child(4){width:42%}
+@keyframes sv-skeleton-pulse{50%{opacity:.58}}
+.site .sv-verified-bestsellers .section-intro p:not(.eyebrow){font-size:13px;color:#667568;line-height:1.5;margin-top:8px}
+.site .modal-info .sv-pack-picker{border:0;padding:0;margin:14px 0;display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.site .modal-info .sv-pack-picker legend{font-size:12px;color:#526352;font-weight:650;margin-bottom:9px}
+.site .modal-info .sv-pack-picker button{border:1px solid #c9b99d;background:#fffaf3;color:#395343;min-width:64px;min-height:43px;padding:9px 12px;font-size:12px;cursor:pointer}
+.site .modal-info .sv-pack-picker button.is-active{border-color:#284a35;background:#304c39;color:#fff}
+.site .modal-info .sv-product-delivery{padding:14px 0;border-top:1px solid #e1d6c4;margin-top:16px}
+.site .modal-info .sv-product-delivery label{display:block;font-size:12px;font-weight:700;color:#3b513e;margin-bottom:8px}
+.site .modal-info .sv-product-delivery>div{display:flex;gap:8px}
+.site .modal-info .sv-product-delivery input{min-width:0;flex:1;border:1px solid #d5c7ad;padding:8px 11px;min-height:42px}
+.site .modal-info .sv-product-delivery button{min-width:80px;min-height:42px}
+.site .modal-info .sv-product-delivery p{margin:9px 0 0;font-size:12px;line-height:1.6}
+.site .sv-delivery-success{color:#2a6c44}
+.site .sv-delivery-unavailable{color:#9b4d31}
+.site .modal-info .sv-product-share{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 0 15px}
+.site .modal-info .sv-product-share label{grid-column:1/-1;font-size:12px;font-weight:650;color:#3d503f}
+.site .modal-info .sv-product-share input{width:100%;min-width:0;border:1px solid #d7c9b3;padding:8px;color:#596858;font-size:11px}
+.site .modal-info .sv-product-share button{min-height:40px;font-size:11px;padding:6px 10px}
+@media(min-width:801px){.site .site-header{flex-wrap:wrap;gap:9px 18px}.site .site-header .brand{flex:1 0 250px}.site .site-header .sv-global-search{order:2;flex:1 1 220px;max-width:none}.site .site-header .sv-header-shortcuts{order:3}.site .site-header nav{order:4;width:100%;justify-content:center}}
+@media(max-width:800px){.site .sv-global-search{order:4;flex:1 0 100%;max-width:none}.site .sv-header-shortcuts{margin-left:auto}.site .sv-hero-live-photo{height:240px}}
+@media(max-width:420px){.site .sv-global-search input{font-size:11px}.site .sv-header-shortcuts a{min-width:38px}.site .sv-hero-live-details .btn{flex:1 1 100%;text-align:center}.site .sv-price-range input{width:85px}}
+@media(prefers-reduced-motion:reduce){.site .sv-product-skeleton{animation:none}}

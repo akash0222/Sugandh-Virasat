@@ -29,3 +29,11 @@ test("filter, search and COD-only selection combine correctly",()=>{
  assert.deepEqual(discoverProducts(items,{sort:"featured"}).map(p=>p.code),["a","b","c"]);
  assert.deepEqual(discoverProducts(items).map(p=>p.code),["a","b","c"]);
 });
+
+test("price range searches use only published product prices",()=>{
+ const products=[product("low",{prices:{"3 ml":100,"6 ml":150}}),product("mid",{prices:{"3 ml":300,"6 ml":450}}),product("high",{prices:{"3 ml":900,"6 ml":1200}}),product("hidden",{showPrice:false})];
+ assert.deepEqual(discoverProducts(products,{minPrice:"200",maxPrice:"600"}).map(p=>p.code),["mid"]);
+ assert.deepEqual(discoverProducts(products,{maxPrice:"150"}).map(p=>p.code),["low"]);
+ assert.deepEqual(discoverProducts(products,{minPrice:"900"}).map(p=>p.code),["high"]);
+ assert.deepEqual(discoverProducts(products).map(p=>p.code),["low","mid","high","hidden"]);
+});
