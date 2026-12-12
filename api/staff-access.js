@@ -15,7 +15,7 @@ export function staffAllowed(role,method,path){
  if(path==="/api/admin/products"&&method==="GET")return role==="catalog";
  if(path==="/api/admin/inventory/export"&&method==="GET")return role==="catalog";
  if(path==="/api/admin/products"&&method==="POST")return role==="catalog";
- if(/^\/api\/admin\/products\/[a-f0-9]{24}$/i.test(path))return role==="catalog"&&["PATCH","DELETE"].includes(method);
+ if(/^\/api\/admin\/products\/[a-f0-9]{24}$/i.test(path))return role==="catalog"&&method==="PATCH";
  if(path==="/api/admin/products/bulk-prices"&&method==="PATCH")return role==="catalog";
  if(path==="/api/admin/products/bulk-stock"&&method==="PATCH")return role==="catalog";
  if(/^\/api\/admin\/products\/[a-f0-9]{24}\/stock$/i.test(path))return role==="catalog"&&method==="PATCH";
