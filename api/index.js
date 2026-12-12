@@ -16,6 +16,7 @@ import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./comme
 import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googleEnabled,codeDigest,otpMatches,generateEmailCode,sendEmailCode,verifyGoogleIdToken} from "./customer-accounts.js";
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
+import {bulkInventoryInput} from "./bulk-inventory.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -131,6 +132,33 @@ app.put("/api/admin/store-settings",auth,async(req,res,next)=>{
   await db.collection("store_settings").updateOne({_id:"commerce"},{$set:{...parsed.settings,updatedAt:new Date()}},{upsert:true});
   res.json({ok:true});
  }catch(e){next(e)}
+});
+// All selected products save or fail together; checkout can never be partly overwritten.
+app.patch("/api/admin/products/bulk-stock",auth,async(req,res,next)=>{
+ const parsed=bulkInventoryInput(req.body);
+ if(parsed.error)return bad(res,parsed.error);
+ let session;
+ try{
+  const db=await database();
+  session=db.client.startSession();
+  await session.withTransaction(async()=>{
+   for(const row of parsed.items){
+    const id=new ObjectId(row.id);
+    const product=await db.collection("products").findOne({_id:id},{session});
+    if(!product)throw Object.assign(new Error("A product no longer exists. Refresh and retry."),{status:409});
+    const stock=stockInput(row,product.sizes||[]);
+    if(!stock)throw Object.assign(new Error("Invalid stock for "+product.name+". Enter a whole number from 0 to 1,000,000 for each pack."),{status:400});
+    if(Object.keys(row.stock).some(k=>!(product.sizes||[]).includes(k)))throw Object.assign(new Error("Invalid pack size for "+product.name),{status:400});
+    const condition={_id:id,updatedAt:row.expectedUpdatedAt===null?{$exists:false}:new Date(row.expectedUpdatedAt)};
+    const updated=await db.collection("products").updateOne(condition,{$set:{...stock,updatedAt:new Date()}},{session});
+    if(updated.matchedCount!==1)throw Object.assign(new Error("Stock changed for "+product.name+". Refresh inventory and retry. No changes were saved."),{status:409});
+   }
+  });
+  res.json({ok:true,updated:parsed.items.length});
+ }catch(e){
+  if(e?.status===409||e?.status===400)return res.status(e.status).json({error:e.message});
+  next(e);
+ }finally{if(session)await session.endSession()}
 });
 app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
  try{
