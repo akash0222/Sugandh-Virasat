@@ -19,6 +19,7 @@ import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
 import {bulkInventoryInput} from "./bulk-inventory.js";
 import {matchesStockRevision} from "./stock-revision.js";
 import {inventoryCsv} from "./inventory-export.js";
+import {orderCsv} from "./order-export.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -419,6 +420,18 @@ app.get("/api/admin/sales-insights",auth,async(req,res,next)=>{
   ]);
   res.set("Cache-Control","no-store");
   res.json({window,report:summarizeSales(facets[0],lowStockProducts(stockProducts))});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/orders/export",auth,async(req,res,next)=>{
+ try{
+  const db=await database();
+  const records=await db.collection("orders").find({}).sort({createdAt:-1}).limit(10001).toArray();
+  if(records.length>10000)return res.status(413).json({error:"Order report exceeds 10,000 records. Export a filtered report instead."});
+  res.set("Content-Type","text/csv; charset=utf-8");
+  res.set("Content-Disposition",'attachment; filename="sugandh-virasat-orders.csv"');
+  res.set("Cache-Control","private, no-store");
+  res.set("X-Robots-Tag","noindex");
+  res.send(orderCsv(records));
  }catch(e){next(e)}
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{

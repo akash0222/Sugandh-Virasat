@@ -1,5 +1,5 @@
 // Spreadsheet-safe CSV rendering for stock exports. No spreadsheet formula execution.
-const safeCell=value=>{
+export const safeCell=value=>{
  const raw=String(value??"");
  const neutral=/^[\s\x00-\x1f]*[=+@\-\t\r]/.test(raw)?"'"+raw:raw;
  return '"'+neutral.replace(/"/g,'""')+'"';
