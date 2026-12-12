@@ -1,3 +1,4 @@
+import {isPlaceholder} from "./policy-text.js";
 import {ALL_SIZES} from "./product-variants.js";
 export const SIZES=ALL_SIZES;
 export const defaultCommerce=()=>({
@@ -22,6 +23,7 @@ export function validateCommerce(value){
  const policies={};
  for(const field of ["shipping","returns","privacy"]){
   if(typeof pol[field]!=="string"||pol[field].length>12000)return {error:"Invalid "+field+" policy"};
+  if(isPlaceholder(pol[field]))return {error:"Replace the draft "+field+" policy with approved text before saving."};
   policies[field]=pol[field].trim();
  }
  if(ship.enabled===true&&Object.values(policies).some(value=>!value))return {error:"Publish shipping, returns and privacy policies before enabling COD checkout"};
