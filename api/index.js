@@ -20,6 +20,7 @@ import {bulkInventoryInput} from "./bulk-inventory.js";
 import {matchesStockRevision} from "./stock-revision.js";
 import {inventoryCsv} from "./inventory-export.js";
 import {orderCsv} from "./order-export.js";
+import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -173,6 +174,7 @@ app.patch("/api/admin/products/bulk-stock",auth,async(req,res,next)=>{
     const condition={_id:id,updatedAt:row.expectedUpdatedAt===null?{$exists:false}:new Date(row.expectedUpdatedAt)};
     const updated=await db.collection("products").updateOne(condition,{$set:{...stock,updatedAt:new Date()}},{session});
     if(updated.matchedCount!==1)throw Object.assign(new Error("Stock changed for "+product.name+". Refresh inventory and retry. No changes were saved."),{status:409});
+    await db.collection("admin_activity").insertOne(inventoryAudit(product,stock),{session});
    }
   });
   res.json({ok:true,updated:parsed.items.length});
@@ -199,10 +201,16 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
    const field="stock."+size;
    condition[field]=product.stock?.[size]===undefined?{$exists:false}:product.stock[size];
   }
-  const updated=await db.collection("products").updateOne(condition,{$set:{...stock,updatedAt:new Date()}});
-  if(updated.matchedCount!==1)return res.status(409).json({error:"Inventory changed during editing. Reload the product and retry."});
+  const session=db.client.startSession();
+  try{
+   await session.withTransaction(async()=>{
+    const updated=await db.collection("products").updateOne(condition,{$set:{...stock,updatedAt:new Date()}},{session});
+    if(updated.matchedCount!==1)throw Object.assign(new Error("Inventory changed during editing. Reload the product and retry."),{status:409});
+    await db.collection("admin_activity").insertOne(inventoryAudit(product,stock),{session});
+   });
+  }finally{await session.endSession()}
   res.json({ok:true});
- }catch(e){next(e)}
+ }catch(e){if(e?.status===409)return res.status(409).json({error:e.message});next(e)}
 });
 app.post("/api/orders",customerAuth,async(req,res,next)=>{
  try{
@@ -463,6 +471,7 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
       $push:{statusHistory:{status,at:now}}};
     const changed=await db.collection("orders").updateOne({_id:id,status:order.status},update,{session});
     if(changed.matchedCount!==1)throw Object.assign(new Error("Order changed. Refresh and retry."),{status:409});
+    await db.collection("admin_activity").insertOne(orderStatusAudit(order,status,now),{session});
    });
   }finally{await session.endSession()}
   res.status(found?200:404).json({ok:found});
@@ -491,6 +500,15 @@ const match=await bcrypt.compare(password,hash);if(username!==user||!match){awai
 await db.collection("login_attempts").deleteOne({_id:id});const token=await new SignJWT({role:"admin"}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("admin").setIssuedAt().setExpirationTime("8h").sign(secret());res.set("Set-Cookie",`sv_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=28800`);res.json({ok:true})}catch(e){next(e)}});
 app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0");res.json({ok:true})});
 app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true}));
+app.get("/api/admin/activity",auth,async(req,res,next)=>{
+ try{
+  const db=await database();
+  const events=await db.collection("admin_activity").find({},{
+   projection:{type:1,actor:1,reference:1,label:1,before:1,after:1,createdAt:1}
+  }).sort({createdAt:-1,_id:-1}).limit(100).toArray();
+  res.json({items:events.map(({_id,...entry})=>({...entry,id:String(_id)}))});
+ }catch(e){next(e)}
+});
 app.get("/api/admin/inventory/export",auth,async(req,res,next)=>{
  try{
   const db=await database();
