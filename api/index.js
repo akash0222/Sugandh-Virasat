@@ -86,7 +86,7 @@ export function publicProduct(product,id){
  const valid=product.showPrice===true&&Array.isArray(sizes)&&sizes.length>0&&
   sizes.every(size=>allowedSizes.includes(size)&&typeof prices?.[size]==="number"&&
     Number.isFinite(prices[size])&&prices[size]>0&&prices[size]<=9999999);
- return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
+ return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},maxOrderQuantity:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])?Math.min(10,Math.max(0,stock[size])):0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
 }
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
 app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,sizes:1,featured:1,showPrice:1,prices:1,trackInventory:1,stock:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
