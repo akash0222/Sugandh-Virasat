@@ -1339,3 +1339,10 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-sidebar nav .sv-admin-nav-group button{width:100%}
 .sv-admin .sv-admin-image-wrap{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px}
 @media(min-width:801px){.sv-admin .sv-dashboard-collapsed .sv-admin-nav-heading{display:none}.sv-admin .sv-dashboard-collapsed .sv-admin-nav-group{margin-bottom:14px}}
+
+/* Admin change history — compact, scrollable and safe for mobile. */
+.sv-admin .sv-admin-activity-table{overflow-x:auto;border:1px solid #e2e8df;max-height:620px;overflow-y:auto}
+.sv-admin .sv-admin-activity-table table{width:100%;min-width:650px;border-collapse:collapse}
+.sv-admin .sv-admin-activity-table th{background:#edf3eb;color:#365342;position:sticky;top:0;text-align:left;font-size:12px;padding:13px}
+.sv-admin .sv-admin-activity-table td{font-size:12px;line-height:1.65;color:#45594b;padding:13px;border-top:1px solid #e5ebe3;vertical-align:top}
+.sv-admin .sv-admin-activity-table td strong{color:#2e513a}
