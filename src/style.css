@@ -1439,3 +1439,19 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-category-skeleton span:last-child{margin-top:auto;width:48%}
 @media(max-width:700px){.site .sv-category-skeleton{min-height:145px;padding:13px}}
 @media(prefers-reduced-motion:reduce){.site .sv-category-skeleton{animation:none}}
+
+
+/* Admin category presentation and business identity settings. */
+.sv-admin .sv-business-settings{display:flex;flex-direction:column;gap:20px}
+.sv-admin .sv-business-category-list{display:grid;gap:12px}
+.sv-admin .sv-business-category-item{display:grid;grid-template-columns:minmax(130px,.65fr) minmax(200px,1.35fr);gap:16px;align-items:center;background:#f8faf6;border:1px solid #dbe4d5;border-radius:5px;padding:16px}
+.sv-admin .sv-business-category-item>div{display:flex;flex-direction:column;gap:9px}
+.sv-admin .sv-business-category-item strong{font-size:15px;color:#34533b}
+.sv-admin .sv-business-category-item label,.sv-admin .sv-business-profile-fields label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:650;color:#425945}
+.sv-admin .sv-business-category-item>div label{flex-direction:row;align-items:center}
+.sv-admin .sv-business-category-item input[type=checkbox]{width:18px;height:18px}
+.sv-admin .sv-business-category-item input[type=url],.sv-admin .sv-business-profile-fields :is(input,textarea){width:100%;border:1px solid #c8d6c7;padding:10px;background:#fff;min-height:42px;border-radius:3px}
+.sv-admin .sv-business-profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.sv-admin .sv-business-profile-fields label:has(textarea),.sv-admin .sv-business-profile-fields>p{grid-column:1/-1}
+.sv-admin .sv-business-save{border-top:1px solid #dce6d8;padding-top:14px}
+@media(max-width:700px){.sv-admin .sv-business-category-item{grid-template-columns:1fr}.sv-admin .sv-business-profile-fields{grid-template-columns:1fr}}

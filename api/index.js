@@ -24,6 +24,7 @@ import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
 import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
 import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
+import {defaultBusinessSettings,validateBusinessSettings} from "./business-settings.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -130,6 +131,29 @@ async function readCommerce(db){
  const doc=await db.collection("store_settings").findOne({_id:"commerce"});
  return doc?{shipping:doc.shipping,policies:doc.policies}:defaultCommerce();
 }
+app.get("/api/storefront/business",async(req,res,next)=>{
+ try{
+  const db=await database();const saved=await db.collection("store_settings").findOne({_id:"business_profile"});
+  const settings=saved?{categories:saved.categories,profile:saved.profile}:defaultBusinessSettings();
+  res.set("Cache-Control","public, max-age=60");
+  res.json({categories:settings.categories,profile:{displayName:settings.profile.displayName,supportEmail:settings.profile.supportEmail,supportPhone:settings.profile.supportPhone}});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/business-settings",auth,async(req,res,next)=>{
+ try{
+  const db=await database(),saved=await db.collection("store_settings").findOne({_id:"business_profile"});
+  const values=saved?{categories:saved.categories,profile:saved.profile}:defaultBusinessSettings();
+  res.set("Cache-Control","private, no-store");res.json(values);
+ }catch(e){next(e)}
+});
+app.put("/api/admin/business-settings",auth,async(req,res,next)=>{
+ try{
+  const parsed=validateBusinessSettings(req.body);if(parsed.error)return bad(res,parsed.error);
+  const db=await database();
+  await db.collection("store_settings").updateOne({_id:"business_profile"},{$set:{...parsed.settings,updatedAt:new Date()}},{upsert:true});
+  res.set("Cache-Control","no-store");res.json({ok:true});
+ }catch(e){next(e)}
+});
 app.get("/api/storefront/content",async(req,res,next)=>{
  try{
   const db=await database();const content=await db.collection("store_settings").findOne({_id:"storefront_content"});

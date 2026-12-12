@@ -1,0 +1,29 @@
+import React,{useEffect,useState} from "react";
+
+export default function AdminBusinessSettings({section="categories"}){
+ const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState(""),[version,setVersion]=useState(0);
+ useEffect(()=>{let live=true;setData(null);setError("");
+  fetch("/api/admin/business-settings",{credentials:"same-origin",cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Unable to load settings");return d}).then(d=>{if(live){if(!Array.isArray(d.categories)||!d.profile)throw Error("Invalid configuration response");setData(d)}}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}
+ },[version]);
+ const updateCategory=(name,patch)=>setData(d=>({...d,categories:d.categories.map(cat=>cat.name===name?{...cat,...patch}:cat)}));
+ const updateProfile=(name,value)=>setData(d=>({...d,profile:{...d.profile,[name]:value}}));
+ async function save(e){
+  e.preventDefault();if(!data||busy)return;
+  setBusy(true);setError("");setSuccess("");
+  try{
+   const r=await fetch("/api/admin/business-settings",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Unable to save");
+   setSuccess("Settings saved. Public changes may take up to a minute to refresh.");
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ const categories=section==="categories";
+ return <section className="sv-admin-business">
+  <div className="sv-page-title"><div><small>{categories?"CATALOGUE PRESENTATION":"BUSINESS INFORMATION"}</small><h1>{categories?"Category Management":"Business Profile & Invoice Settings"}</h1><p>{categories?"Manage how existing product categories appear on the homepage. Product classification and checkout pack types stay unchanged.":"Maintain verified business information. Invoice numbering and tax invoice creation are not yet active."}</p></div></div>
+  {error&&<div className="sv-alert error" role="alert">{error}</div>}{success&&<div className="sv-alert success" role="status">{success}</div>}
+  {!data?<div className="sv-panel"><p>Current settings must load before edits can be saved.</p><button className="sv-secondary" type="button" onClick={()=>setVersion(n=>n+1)}>Retry loading</button></div>:
+  <form className="sv-panel sv-business-settings" onSubmit={save}>
+   {categories?<div className="sv-business-category-list">{data.categories.map(cat=><div className="sv-business-category-item" key={cat.name}><div><strong>{cat.name}</strong><label><input type="checkbox" checked={cat.enabled} onChange={e=>updateCategory(cat.name,{enabled:e.target.checked})}/> Show on homepage</label></div><label>Category photograph URL (HTTPS)<input type="url" value={cat.imageUrl} placeholder="https://..." onChange={e=>updateCategory(cat.name,{imageUrl:e.target.value})}/></label></div>)}</div>:<div className="sv-business-profile-fields">{[["displayName","Business / trading name"],["supportEmail","Customer support email"],["supportPhone","Customer support phone"],["businessAddress","Business address"],["gstin","GSTIN (only if registered)"],["invoicePrefix","Planned invoice prefix"]].map(([field,label])=><label key={field}>{label}{field==="businessAddress"?<textarea rows={3} value={data.profile[field]||""} onChange={e=>updateProfile(field,e.target.value)}/>:<input type="text" value={data.profile[field]||""} onChange={e=>updateProfile(field,e.target.value)} />}</label>)}<p className="sv-muted">Saving GSTIN or invoice prefix does not generate tax invoices. Invoice numbering, applicable taxes, and legally compliant PDF documents require a separate implementation.</p></div>}
+   <div className="sv-business-save"><button type="submit" className="sv-primary" disabled={busy}>{busy?"Saving…":"Save settings"}</button></div>
+  </form>}
+ </section>;
+}
