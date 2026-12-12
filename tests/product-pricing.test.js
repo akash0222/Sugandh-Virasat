@@ -45,3 +45,18 @@ test("public product serialization never exposes hidden prices",()=>{
  assert.equal(complete.showPrice,true);
  assert.deepEqual(complete.prices,{"3 ml":499,"6 ml":899,"12 ml":1499});
 });
+
+test("public product exposes only a capped per-pack purchase limit, not raw stock",()=>{
+ const product={...fixture(),showPrice:true,prices:{"3 ml":199,"6 ml":349,"12 ml":599},trackInventory:true,
+  stock:{"3 ml":2,"6 ml":1000,"12 ml":0}};
+ const result=publicProduct(product,"stock-id");
+ assert.deepEqual(result.maxOrderQuantity,{"3 ml":2,"6 ml":10,"12 ml":0});
+ assert.equal(result.availability["3 ml"],true);
+ assert.equal(result.availability["12 ml"],false);
+ assert.equal(Object.hasOwn(result,"stock"),false);
+});
+test("untracked products cannot advertise available checkout quantity",()=>{
+ const product={...fixture(),showPrice:false,trackInventory:false,stock:{"3 ml":1000}};
+ const result=publicProduct(product,"draft-id");
+ assert.deepEqual(result.maxOrderQuantity,{});
+});
