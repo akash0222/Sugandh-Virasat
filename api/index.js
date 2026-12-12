@@ -17,6 +17,7 @@ import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googl
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
 import {bulkInventoryInput} from "./bulk-inventory.js";
+import {matchesStockRevision} from "./stock-revision.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -187,9 +188,7 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
   // Reject forms opened before another admin or checkout changed this product.
   const revision=req.body?.expectedUpdatedAt;
-  if(!(revision===null||(typeof revision==="string"&&!Number.isNaN(Date.parse(revision))&&new Date(revision).toISOString()===revision)))return bad(res,"Refresh stock before saving");
-  const productRevision=product.updatedAt instanceof Date?product.updatedAt.toISOString():(product.updatedAt??null);
-  if(revision!==productRevision)return res.status(409).json({error:"This product changed since you opened the editor. Refresh inventory; nothing was saved."});
+  if(!matchesStockRevision(product,revision))return res.status(409).json({error:"This product changed since you opened the editor. Refresh inventory; nothing was saved."});
 
   // Prevent a stale admin form from silently overwriting stock reserved by a
   // concurrent checkout. Compare the quantities read before updating.
