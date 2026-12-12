@@ -6,6 +6,7 @@ import { MongoClient, ObjectId } from "mongodb";
 import { createHash } from "node:crypto";
 import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
+import { seedLifestyleCatalogue } from "./lifestyle-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
 import {trackingInput,trackingResponse} from "./order-tracking.js";
