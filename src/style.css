@@ -1272,3 +1272,23 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:800px){.site .sv-global-search{order:4;flex:1 0 100%;max-width:none}.site .sv-header-shortcuts{margin-left:auto}.site .sv-hero-live-photo{height:240px}}
 @media(max-width:420px){.site .sv-global-search input{font-size:11px}.site .sv-header-shortcuts a{min-width:38px}.site .sv-hero-live-details .btn{flex:1 1 100%;text-align:center}.site .sv-price-range input{width:85px}}
 @media(prefers-reduced-motion:reduce){.site .sv-product-skeleton{animation:none}}
+
+
+/* Product purchase actions and genuinely related catalogue recommendations. */
+.site .modal-info .sv-product-purchase-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px}
+.site .modal-info .sv-product-purchase-actions button{min-height:45px;width:100%;font-size:12px;line-height:1.4}
+.site .modal-info .sv-product-bag-notice{font-size:12px;color:#315c3e;background:#edf4eb;padding:9px 11px;margin:8px 0}
+.site .modal-info .sv-product-bag-notice a{text-decoration:underline;text-underline-offset:3px}
+.site .modal-info .sv-related-products{border-top:1px solid #e1d8c8;padding-top:14px;margin-top:9px}
+.site .modal-info .sv-related-products h3{font:19px Georgia,serif;color:#36503b;margin:0 0 9px}
+.site .modal-info .sv-related-products>div{display:grid;gap:7px}
+.site .modal-info .sv-related-products button{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fbf7ef;border:1px solid #dfd0b8;padding:10px;cursor:pointer;text-align:left;color:#3a4f3d}
+.site .modal-info .sv-related-products button:hover{background:#eee4d3}
+.site .modal-info .sv-related-products button strong{font-size:12px;font-weight:700}
+.site .modal-info .sv-related-products button small{font-size:10px;white-space:nowrap;color:#756246}
+.site .sv-checkout-progress{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 24px;padding:0}
+.site .sv-checkout-progress li{display:flex;gap:8px;align-items:center;color:#6f776d;font-size:12px;font-weight:600;border-bottom:2px solid #dcd7cd;padding:10px 4px}
+.site .sv-checkout-progress li span{width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;border:1px solid #bdc6b7;border-radius:50%;font-size:11px}
+.site .sv-checkout-progress li.is-current{border-color:#3c6547;color:#294d35}
+.site .sv-checkout-progress li.is-current span{background:#31543a;color:white;border-color:#31543a}
+@media(max-width:550px){.site .modal-info .sv-product-purchase-actions{grid-template-columns:1fr}.site .sv-checkout-progress{gap:5px}.site .sv-checkout-progress li{font-size:10px;gap:5px}.site .sv-checkout-progress li span{width:22px;height:22px;flex-basis:22px}}
