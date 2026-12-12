@@ -18,6 +18,7 @@ import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./
 import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
 import {bulkInventoryInput} from "./bulk-inventory.js";
 import {matchesStockRevision} from "./stock-revision.js";
+import {inventoryCsv} from "./inventory-export.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -477,6 +478,17 @@ const match=await bcrypt.compare(password,hash);if(username!==user||!match){awai
 await db.collection("login_attempts").deleteOne({_id:id});const token=await new SignJWT({role:"admin"}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("admin").setIssuedAt().setExpirationTime("8h").sign(secret());res.set("Set-Cookie",`sv_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=28800`);res.json({ok:true})}catch(e){next(e)}});
 app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0");res.json({ok:true})});
 app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true}));
+app.get("/api/admin/inventory/export",auth,async(req,res,next)=>{
+ try{
+  const db=await database();
+  const items=await db.collection("products").find({}).sort({code:1}).limit(10001).toArray();
+  if(items.length>10000)return res.status(413).json({error:"Export exceeds 10,000 products. Contact support to export the full inventory."});
+  res.set("Content-Type","text/csv; charset=utf-8");
+  res.set("Content-Disposition",'attachment; filename="sugandh-virasat-inventory.csv"');
+  res.set("Cache-Control","private, no-store");
+  res.send(inventoryCsv(items));
+ }catch(e){next(e)}
+});
 app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({}).sort({code:1}).limit(300).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,trackInventory:false,stock:{},createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
 app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
