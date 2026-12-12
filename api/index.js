@@ -17,6 +17,7 @@ import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googl
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
 import {bulkInventoryInput} from "./bulk-inventory.js";
+import {matchesStockRevision} from "./stock-revision.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -185,9 +186,13 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   if(!product)return res.status(404).json({error:"Product not found"});
   const stock=stockInput(req.body,product.sizes||[]);
   if(!stock)return bad(res,"Provide whole-number stock quantities for all available bottle sizes");
+  // Reject forms opened before another admin or checkout changed this product.
+  const revision=req.body?.expectedUpdatedAt;
+  if(!matchesStockRevision(product,revision))return res.status(409).json({error:"This product changed since you opened the editor. Refresh inventory; nothing was saved."});
+
   // Prevent a stale admin form from silently overwriting stock reserved by a
   // concurrent checkout. Compare the quantities read before updating.
-  const condition={_id:id,trackInventory:product.trackInventory===true?true:{$ne:true}};
+  const condition={_id:id,updatedAt:revision===null?{$exists:false}:new Date(revision),trackInventory:product.trackInventory===true?true:{$ne:true}};
   for(const size of (product.sizes||[])){
    const field="stock."+size;
    condition[field]=product.stock?.[size]===undefined?{$exists:false}:product.stock[size];
