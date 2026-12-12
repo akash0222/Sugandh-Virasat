@@ -11,7 +11,7 @@ export default function CustomerAccount(){
  const googleButton=useRef(null);
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
- const [orders,setOrders]=useState([]),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [orders,setOrders]=useState([]),[returns,setReturns]=useState([]),[returnReasons,setReturnReasons]=useState({}),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(false);
  useEffect(()=>{let alive=true;Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
   if(!alive)return;
@@ -37,13 +37,23 @@ export default function CustomerAccount(){
   return()=>{active=false;script.removeEventListener("load",setup)};
  },[config.googleClientId,config.googleEnabled,verified,checking]);
  useEffect(()=>{if(!verified)return;let active=true;setOrdersLoading(true);
-  Promise.all([call("/api/customer/orders"),call("/api/customer/wishlist")]).then(([o,w])=>{if(active){setOrders(o.items||[]);setCodes(w.codes||[])}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setOrdersLoading(false)});
+  Promise.all([call("/api/customer/orders"),call("/api/customer/wishlist"),call("/api/customer/returns")]).then(([o,w,r])=>{if(active){setOrders(o.items||[]);setCodes(w.codes||[]);setReturns(r.items||[])}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setOrdersLoading(false)});
   return()=>{active=false};
  },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
  function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email)})}
- function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});setVerified(null);setOrders([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
+ function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});setVerified(null);setOrders([]);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
+ function requestReturn(e,orderId){
+  e.preventDefault();
+  const reason=(returnReasons[orderId]||"").trim();
+  run(async()=>{
+   const result=await call("/api/customer/returns",{method:"POST",body:JSON.stringify({orderId,reason})});
+   setNotice(result.message||"Return request submitted for review.");
+   setReturnReasons(values=>({...values,[orderId]:""}));
+   setRefreshCount(i=>i+1);
+  });
+ }
  function uploadWishlist(){run(async()=>{let local=[];try{local=sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]"))}catch{}const merged=sanitizeCodes([...codes,...local]);const result=await call("/api/customer/wishlist",{method:"PUT",body:JSON.stringify({codes:merged})});setCodes(result.codes);setNotice("Wishlist saved to your account.")})}
  function useCloudWishlist(){run(async()=>{localStorage.setItem("sv_wishlist",JSON.stringify(codes));window.dispatchEvent(new Event("sv-wishlist-sync"));setNotice("Account wishlist loaded on this device.")})}
  return <section className="section-block sv-customer-account">
@@ -58,7 +68,9 @@ export default function CustomerAccount(){
    </div>
    <div className="sv-account-dashboard-grid">
     <section id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
-     {ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p></div><strong>{money(o.total)}</strong></article>)}</div>:<div className="sv-account-empty"><div aria-hidden="true" className="sv-account-empty-icon">▤</div><h3>No account orders yet</h3><p>Orders placed while signed in will appear here. Previous guest orders can still be tracked with their reference and checkout phone.</p><div className="sv-account-actions"><a className="btn" href="#shop">Explore fragrances ↗</a><a className="outline" href="#my-orders">Find guest order</a></div></div>}
+     {ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>
+     {returns.find(r=>r.orderId===o.id)?<p className="sv-account-return-status" role="status">Return: <strong>{returns.find(r=>r.orderId===o.id)?.status}</strong></p>:o.status==="Delivered"&&<form className="sv-account-return-form" onSubmit={e=>requestReturn(e,o.id)}><label>Request return (merchant approval required)<textarea required rows={2} minLength={15} maxLength={800} placeholder="Describe the reason for returning this delivered order" value={returnReasons[o.id]||""} onChange={e=>setReturnReasons(v=>({...v,[o.id]:e.target.value}))}/></label><button className="outline" type="submit" disabled={busy||(returnReasons[o.id]||"").trim().length<15}>Submit return request</button><small>Subject to the published <a href="#return-policy">return policy</a>; submission is not an approval or refund.</small></form>}
+    </div><strong>{money(o.total)}</strong></article>)}</div>:<div className="sv-account-empty"><div aria-hidden="true" className="sv-account-empty-icon">▤</div><h3>No account orders yet</h3><p>Orders placed while signed in will appear here. Previous guest orders can still be tracked with their reference and checkout phone.</p><div className="sv-account-actions"><a className="btn" href="#shop">Explore fragrances ↗</a><a className="outline" href="#my-orders">Find guest order</a></div></div>}
      {orders.length>5&&<button type="button" className="sv-account-show-more" onClick={()=>setShowAllOrders(v=>!v)}>{showAllOrders?"Show recent five":"View all "+orders.length+" orders"} ↗</button>}
     </section>
     <aside className="sv-account-side">

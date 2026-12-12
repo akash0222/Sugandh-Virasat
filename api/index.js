@@ -26,6 +26,7 @@ import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-c
 import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
 import {STAFF_ROLES,roleSections,staffAllowed,validStaffUsername,validStaffPassword} from "./staff-access.js";
 import {couponCode,validateCoupon,couponDiscount} from "./coupons.js";
+import {returnRequestInput,returnActionInput,publicReturn} from "./returns.js";
 import {defaultBusinessSettings,validateBusinessSettings} from "./business-settings.js";
 
 const app=express();
@@ -46,7 +47,7 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("coupon_redemptions").createIndex({code:1,customerEmail:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("coupon_redemptions").createIndex({code:1,customerEmail:1},{unique:true});await db.collection("return_requests").createIndex({orderId:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -511,6 +512,25 @@ app.get("/api/customer/session",customerAuth,(req,res)=>{
 app.post("/api/customer/logout",(req,res)=>{
  res.set("Set-Cookie",customerCookie("",0));res.set("Cache-Control","no-store");res.json({ok:true});
 });
+app.get("/api/customer/returns",customerAuth,async(req,res,next)=>{
+ try{
+  const db=await database(),records=await db.collection("return_requests").find({customerEmail:req.customerEmail}).sort({createdAt:-1}).limit(100).toArray();
+  res.set("Cache-Control","private, no-store");res.json({items:records.map(publicReturn)});
+ }catch(e){next(e)}
+});
+app.post("/api/customer/returns",customerAuth,async(req,res,next)=>{
+ try{
+  const orderId=String(req.body?.orderId||"");
+  if(!ObjectId.isValid(orderId))return bad(res,"Invalid order reference");
+  const parsed=returnRequestInput(req.body);if(parsed.error)return bad(res,parsed.error);
+  const db=await database();
+  const order=await db.collection("orders").findOne({_id:new ObjectId(orderId),customerEmail:req.customerEmail,status:"Delivered"},{projection:{_id:1,status:1,total:1,items:1}});
+  if(!order)return res.status(403).json({error:"Only delivered orders from your verified account are eligible to request a return"});
+  const now=new Date();
+  await db.collection("return_requests").insertOne({orderId:order._id,customerEmail:req.customerEmail,reason:parsed.reason,status:"Requested",orderTotal:order.total,createdAt:now,updatedAt:now,restocked:false});
+  res.status(201).json({ok:true,message:"Return request submitted for merchant review. Approval depends on the published return policy."});
+ }catch(e){if(e?.code===11000)return res.status(409).json({error:"A return request already exists for this order"});next(e)}
+});
 app.get("/api/customer/orders",customerAuth,async(req,res,next)=>{
  try{
   const db=await database();
@@ -623,6 +643,47 @@ app.get("/api/admin/orders/export",auth,async(req,res,next)=>{
   res.set("X-Robots-Tag","noindex");
   res.send(orderCsv(records));
  }catch(e){next(e)}
+});
+// Owner reviews and records manual COD refunds; no bank or payment API is called.
+app.get("/api/admin/returns",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const db=await database(),records=await db.collection("return_requests").find({}).sort({createdAt:-1}).limit(200).toArray();
+  res.set("Cache-Control","private, no-store");
+  res.json({items:records.map(record=>({...publicReturn(record),orderTotal:record.orderTotal,restocked:record.restocked===true,refundMethod:record.refundMethod||null,refundReference:record.refundReference||null}))});
+ }catch(e){next(e)}
+});
+app.patch("/api/admin/returns/:id",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const status=String(req.body?.status||"");
+  const db=await database(),session=db.client.startSession();let outcome;
+  try{
+   await session.withTransaction(async()=>{
+    const record=await db.collection("return_requests").findOne({_id:id},{session});
+    if(!record)throw Object.assign(new Error("Return request not found"),{status:404});
+    const action=returnActionInput(status,req.body,record);
+    if(action.error)throw Object.assign(new Error(action.error),{status:409});
+    const now=new Date();
+    if(status==="Received"&&action.restock){
+     const order=await db.collection("orders").findOne({_id:record.orderId,status:"Delivered"},{session});
+     if(!order)throw Object.assign(new Error("Order is no longer eligible for inspected return restocking"),{status:409});
+     for(const line of order.items){
+      const update=await db.collection("products").updateOne({code:line.code,trackInventory:true,sizes:line.size},
+       {$inc:{["stock."+line.size]:line.quantity},$set:{updatedAt:now}},{session});
+      if(update.matchedCount!==1)throw Object.assign(new Error("Unable to restock "+line.code+"; inspect product inventory before proceeding"),{status:409});
+     }
+    }
+    const changes={status,updatedAt:now};
+    if(status==="Received")changes.restocked=action.restock;
+    if(status==="Refunded")Object.assign(changes,{refundAmount:action.refundAmount,refundMethod:action.refundMethod,refundReference:action.refundReference,refundedAt:now});
+    const changed=await db.collection("return_requests").updateOne({_id:id,status:record.status},{$set:changes},{session});
+    if(changed.matchedCount!==1)throw Object.assign(new Error("Return was updated by another administrator; refresh and retry"),{status:409});
+    await db.collection("admin_activity").insertOne({type:"return.status",actor:"owner",reference:String(record.orderId),label:"Return "+String(id).slice(-8),before:{status:record.status},after:{status,...(status==="Received"?{restocked:action.restock}:{}),...(status==="Refunded"?{refundAmount:action.refundAmount}: {})},createdAt:now},{session});
+    outcome={ok:true,status};
+   });
+  }finally{await session.endSession()}
+  res.set("Cache-Control","private, no-store");res.json(outcome);
+ }catch(e){if(e?.status)return res.status(e.status).json({error:e.message});next(e)}
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{
  try{const db=await database();const records=await db.collection("orders").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:records.map(({_id,...r})=>({...r,id:String(_id)}))})}catch(e){next(e)}

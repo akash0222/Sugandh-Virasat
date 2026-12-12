@@ -1492,3 +1492,28 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-coupon-box .sv-coupon-valid{font-size:12px;color:#2f683a;line-height:1.6;margin:10px 0 0}
 .site .sv-coupon-box .sv-coupon-valid button{border:0;min-height:25px;color:#6b4b22;text-decoration:underline;background:none;cursor:pointer}
 @media(max-width:640px){.sv-admin .sv-coupon-create{grid-template-columns:1fr}}
+
+
+/* Customer COD after-sales requests and owner-only returns management. */
+.site .sv-account-return-form{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border:1px solid #ded7c9;background:#fbf7ed;max-width:550px}
+.site .sv-account-return-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#38523b}
+.site .sv-account-return-form textarea{width:100%;min-height:70px;border:1px solid #cdbf9f;padding:9px;background:#fff;font-size:12px}
+.site .sv-account-return-form button{align-self:flex-start;font-size:11px;min-height:36px}
+.site .sv-account-return-form small{font-size:10px;color:#646f62;line-height:1.5}
+.site .sv-account-return-status{margin:9px 0 0;font-size:12px;color:#2f653e}
+.sv-admin .sv-returns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sv-admin .sv-return-card{min-width:0;padding:20px}
+.sv-admin .sv-return-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e9df;padding-bottom:13px}
+.sv-admin .sv-return-heading h2{font:24px Georgia,serif;color:#31503b;margin:5px 0}
+.sv-admin .sv-return-heading small{color:#746748;font-weight:700;letter-spacing:.07em}
+.sv-admin .sv-return-heading>strong{font-size:12px;border-radius:3px;background:#eaf0e5;color:#355840;padding:7px 10px}
+.sv-admin .sv-return-card>p{font-size:13px;line-height:1.75;color:#445746}
+.sv-admin .sv-return-actions{display:flex;flex-wrap:wrap;gap:9px}
+.sv-admin .sv-return-form{display:flex;flex-direction:column;gap:11px;margin-top:10px;padding:12px;background:#f6f8f4;border:1px solid #e0e8dc}
+.sv-admin .sv-return-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#36523e;font-weight:650}
+.sv-admin .sv-return-form label:has(input[type=checkbox]){flex-direction:row;align-items:center}
+.sv-admin .sv-return-form input[type=checkbox]{width:18px;height:18px}
+.sv-admin .sv-return-form input:not([type=checkbox]),.sv-admin .sv-return-form select{min-height:40px;padding:9px;border:1px solid #ced9c9;background:#fff}
+.sv-admin .sv-return-form button{align-self:flex-start}
+.sv-admin .sv-return-done{background:#edf6e9;padding:10px;border:1px solid #d3e8ce}
+@media(max-width:1000px){.sv-admin .sv-returns-grid{grid-template-columns:1fr}}

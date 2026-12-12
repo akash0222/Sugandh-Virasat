@@ -1,7 +1,7 @@
 // All permissions are enforced server-side, with an explicit deny by default.
 export const STAFF_ROLES=["catalog","fulfillment","support","analyst"];
 export const roleSections={
- owner:["overview","products","categories","commerce","orders","customers","enquiries","reviews","sales","activity","storefront","business","staff","coupons"],
+ owner:["overview","products","categories","commerce","orders","customers","enquiries","reviews","sales","activity","storefront","business","staff","coupons","returns"],
  catalog:["overview","products","commerce"],
  fulfillment:["overview","orders"],
  support:["overview","enquiries","customers"],
