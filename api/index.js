@@ -23,6 +23,7 @@ import {orderCsv} from "./order-export.js";
 import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
 import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
+import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -42,7 +43,7 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -438,6 +439,59 @@ app.put("/api/customer/wishlist",customerAuth,async(req,res,next)=>{
   const db=await database();
   await db.collection("customer_wishlists").updateOne({_id:req.customerEmail},{$set:{codes,updatedAt:new Date()}},{upsert:true});
   res.set("Cache-Control","no-store");res.json({codes});
+ }catch(e){next(e)}
+});
+// Reviews are only published after merchant moderation and verified delivered purchases.
+app.get("/api/reviews/highlights",async(req,res,next)=>{
+ try{
+  const db=await database();
+  const reviews=await db.collection("product_reviews").find({status:"approved"},{projection:{code:1,rating:1,text:1,createdAt:1}})
+   .sort({createdAt:-1}).limit(6).toArray();
+  res.set("Cache-Control","public, max-age=60");
+  res.json({items:reviews.map(publicReview)});
+ }catch(e){next(e)}
+});
+app.get("/api/reviews/product/:code",async(req,res,next)=>{
+ try{
+  const code=String(req.params.code||"");
+  if(!/^[A-Z0-9_-]{3,40}$/.test(code))return bad(res,"Invalid product code");
+  const db=await database();
+  const reviews=await db.collection("product_reviews").find({code,status:"approved"},{projection:{code:1,rating:1,text:1,createdAt:1}})
+   .sort({createdAt:-1}).limit(50).toArray();
+  res.set("Cache-Control","public, max-age=60");
+  res.json({summary:reviewAverage(reviews),items:reviews.map(publicReview)});
+ }catch(e){next(e)}
+});
+app.post("/api/customer/reviews",customerAuth,async(req,res,next)=>{
+ try{
+  const input=reviewInput(req.body);if(input.error)return bad(res,input.error);
+  const db=await database();
+  const delivered=await db.collection("orders").findOne({customerEmail:req.customerEmail,status:"Delivered","items.code":input.code},{projection:{_id:1}});
+  if(!delivered)return res.status(403).json({error:"Only customers with a delivered order for this product can review it"});
+  const existing=await db.collection("product_reviews").findOne({customerEmail:req.customerEmail,code:input.code},{projection:{_id:1}});
+  if(existing)return res.status(409).json({error:"You have already submitted a review for this product"});
+  await db.collection("product_reviews").insertOne({...input,customerEmail:req.customerEmail,status:"pending",orderId:delivered._id,createdAt:new Date()});
+  res.status(201).json({ok:true,message:"Review submitted for verification before publication"});
+ }catch(e){if(e?.code===11000)return res.status(409).json({error:"You have already reviewed this product"});next(e)}
+});
+app.get("/api/admin/reviews",auth,async(req,res,next)=>{
+ try{
+  const db=await database();
+  const items=await db.collection("product_reviews").find({},{
+   projection:{customerEmail:0,orderId:0}
+  }).sort({createdAt:-1}).limit(100).toArray();
+  res.json({items:items.map(({_id,...item})=>({...item,id:String(_id)}))});
+ }catch(e){next(e)}
+});
+app.patch("/api/admin/reviews/:id",auth,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const status=String(req.body?.status||"");
+  if(!["approved","rejected"].includes(status))return bad(res,"Invalid review status");
+  const db=await database();
+  const updated=await db.collection("product_reviews").updateOne({_id:id,status:"pending"},{$set:{status,moderatedAt:new Date()}});
+  if(!updated.matchedCount)return res.status(409).json({error:"Review is no longer pending or was not found"});
+  res.json({ok:true});
  }catch(e){next(e)}
 });
 app.get("/api/admin/sales-insights",auth,async(req,res,next)=>{
