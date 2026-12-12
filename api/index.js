@@ -25,6 +25,7 @@ import {customerDirectoryQuery} from "./customer-directory.js";
 import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
 import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
 import {STAFF_ROLES,roleSections,staffAllowed,validStaffUsername,validStaffPassword} from "./staff-access.js";
+import {couponCode,validateCoupon,couponDiscount} from "./coupons.js";
 import {defaultBusinessSettings,validateBusinessSettings} from "./business-settings.js";
 
 const app=express();
@@ -45,7 +46,7 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("coupon_redemptions").createIndex({code:1,customerEmail:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -278,6 +279,42 @@ app.patch("/api/admin/products/:id/stock",auth,async(req,res,next)=>{
   res.json({ok:true});
  }catch(e){if(e?.status===409)return res.status(409).json({error:e.message});next(e)}
 });
+// Owner-only coupon management; public checkout never accepts a client-calculated discount.
+app.get("/api/admin/coupons",auth,ownerOnly,async(req,res,next)=>{
+ try{const db=await database();const docs=await db.collection("coupons").find({}).sort({createdAt:-1}).limit(200).toArray();
+  res.set("Cache-Control","private, no-store");
+  res.json({items:docs.map(({_id,...rest})=>({...rest,id:String(_id)}))});
+ }catch(e){next(e)}
+});
+app.post("/api/admin/coupons",auth,ownerOnly,async(req,res,next)=>{
+ try{const parsed=validateCoupon(req.body);if(parsed.error)return bad(res,parsed.error);
+  const db=await database(),now=new Date();
+  await db.collection("coupons").insertOne({...parsed.coupon,_id:parsed.coupon.code,usedCount:0,createdAt:now,updatedAt:now});
+  res.status(201).json({ok:true});
+ }catch(e){if(e?.code===11000)return res.status(409).json({error:"Coupon code already exists"});next(e)}
+});
+app.patch("/api/admin/coupons/:code",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const code=couponCode(req.params.code);if(!code)return bad(res,"Invalid coupon code");
+  // Editing existing rules could alter offers customers have already seen. Allow only activation/deactivation.
+  if(typeof req.body?.active!=="boolean"||Object.keys(req.body).some(k=>k!=="active"))return bad(res,"Only coupon availability may be changed after creation");
+  const db=await database();const result=await db.collection("coupons").updateOne({_id:code},{$set:{active:req.body.active,updatedAt:new Date()}});
+  if(!result.matchedCount)return res.status(404).json({error:"Coupon not found"});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
+app.post("/api/customer/coupon/preview",customerAuth,async(req,res,next)=>{
+ try{
+  const code=couponCode(req.body?.code),subtotal=req.body?.subtotal;
+  if(!code||typeof subtotal!=="number"||!Number.isFinite(subtotal)||subtotal<=0||subtotal>10000000||Math.abs(subtotal*100-Math.round(subtotal*100))>0.0001)return bad(res,"Invalid coupon code or cart amount");
+  const db=await database(),coupon=await db.collection("coupons").findOne({_id:code});
+  const result=couponDiscount(coupon,subtotal);if(result.error)return res.status(422).json({error:result.error});
+  const prior=await db.collection("coupon_redemptions").findOne({code,customerEmail:req.customerEmail});
+  if(prior)return res.status(422).json({error:"You already redeemed this coupon"});
+  res.set("Cache-Control","private, no-store");
+  res.json({code,discount:result.discount,estimatedSubtotal:Math.round((subtotal-result.discount)*100)/100,notice:"Final coupon eligibility and totals are recalculated when placing the order"});
+ }catch(e){next(e)}
+});
 app.post("/api/orders",customerAuth,async(req,res,next)=>{
  try{
   const orderRequest=req.body;
@@ -289,10 +326,10 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   const signature=requestId?createHash("sha256").update(JSON.stringify({
    customerEmail:req.customerEmail,name:orderRequest.name,phone:orderRequest.phone,address:orderRequest.address,
    city:orderRequest.city,state:orderRequest.state,pincode:orderRequest.pincode,
-   notes:orderRequest.notes||"",items:orderRequest.items
+   notes:orderRequest.notes||"",items:orderRequest.items,couponCode:orderRequest.couponCode||""
   })).digest("hex"):null;
   const db=await database();
-  const receipt=order=>({ok:true,orderId:String(order._id),subtotal:order.subtotal,
+  const receipt=order=>({ok:true,orderId:String(order._id),subtotal:order.subtotal,discount:order.discount||0,couponCode:order.couponCode||null,
     shipping:order.shipping,total:order.total,status:order.status,
     message:"COD order request received. We will confirm fulfilment."});
   const duplicateResponse=async()=>{
@@ -313,9 +350,16 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   const quote=shippingQuote(settings,result.order.pincode,result.order.total);
   if(!quote.available)return res.status(400).json({error:quote.reason});
   const shipping=quote.shipping;
+  const requestedCoupon=orderRequest.couponCode?couponCode(orderRequest.couponCode):null;
+  if(orderRequest.couponCode&&!requestedCoupon)return bad(res,"Invalid coupon code");
+  const coupon=requestedCoupon?await db.collection("coupons").findOne({_id:requestedCoupon}):null;
+  const couponResult=requestedCoupon?couponDiscount(coupon,result.order.total):null;
+  if(couponResult?.error)return res.status(422).json({error:couponResult.error});
   result.order.subtotal=result.order.total;
   result.order.shipping=shipping;
-  result.order.total=Math.round((result.order.subtotal+shipping)*100)/100;
+  result.order.discount=couponResult?.discount||0;
+  result.order.couponCode=requestedCoupon||null;
+  result.order.total=Math.round((result.order.subtotal-result.order.discount+shipping)*100)/100;
   if(result.order.total>10000000)return bad(res,"Order total exceeds checkout limit");
   // Separate checkout rate limit from the existing enquiry rate limit.
   const id=createHash("sha256").update("orders|"+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
@@ -333,6 +377,14 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   let inserted;
   try{
    await session.withTransaction(async()=>{
+    if(requestedCoupon){
+     const now=new Date();
+     const usage=await db.collection("coupons").updateOne(
+      {_id:requestedCoupon,active:true,startsAt:{$lte:now},expiresAt:{$gt:now},usedCount:{$lt:coupon.maxUses}},
+      {$inc:{usedCount:1}},{session});
+     if(usage.modifiedCount!==1)throw Object.assign(new Error("Coupon is no longer available. Review your order."),{status:409});
+     await db.collection("coupon_redemptions").insertOne({code:requestedCoupon,customerEmail:req.customerEmail,createdAt:now},{session});
+    }
     for(const line of result.order.items){
      const field="stock."+line.size;
      const stockResult=await db.collection("products").updateOne(
@@ -348,9 +400,10 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
    });
   }catch(e){
    if(e?.code===11000&&await duplicateResponse())return;
+   if(e?.code===11000&&requestedCoupon)throw Object.assign(new Error("You have already redeemed this coupon"),{status:409});
    throw e;
   }finally{await session.endSession()}
-  res.status(201).json({ok:true,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
+  res.status(201).json({ok:true,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,discount:result.order.discount,couponCode:requestedCoupon,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
  }catch(e){
   if(e?.status===409)return res.status(409).json({error:e.message});
   next(e);
