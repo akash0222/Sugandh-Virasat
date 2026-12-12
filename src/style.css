@@ -1430,3 +1430,12 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-admin-review .sv-form-actions{display:flex;gap:8px}
 @media(max-width:800px){.site .sv-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.site .sv-review-grid{grid-template-columns:1fr}}
+
+
+/* Maintain homepage layout while network catalogue data is pending. */
+.site .sv-category-skeleton{min-height:160px;background:#f7f2e7;border:1px solid #e2d8c8;padding:21px;display:flex;flex-direction:column;gap:14px;animation:sv-skeleton-pulse 1.6s ease-in-out infinite}
+.site .sv-category-skeleton span{display:block;height:13px;width:70%;background:#e6dece;border-radius:2px}
+.site .sv-category-skeleton span:first-child{height:37px;width:40px}
+.site .sv-category-skeleton span:last-child{margin-top:auto;width:48%}
+@media(max-width:700px){.site .sv-category-skeleton{min-height:145px;padding:13px}}
+@media(prefers-reduced-motion:reduce){.site .sv-category-skeleton{animation:none}}
