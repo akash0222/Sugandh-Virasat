@@ -25,3 +25,15 @@ export function addCartLine(cart,code,size){
  if(cleaned.length>=MAX_CART_LINES)return cleaned;
  return [...cleaned,...validateCart([{code,size,quantity:1}])];
 }
+
+/** Add the requested number of units without exceeding the existing cart limits. */
+export function addCartQuantity(cart,code,size,quantity){
+ const cleaned=validateCart(cart);
+ if(!Number.isInteger(quantity)||quantity<1)return cleaned;
+ const matching=cleaned.find(item=>item.code===code&&item.size===size);
+ const remaining=Math.min(MAX_CART_UNITS-cartUnits(cleaned),matching?10-matching.quantity:10);
+ if(remaining<1||(!matching&&cleaned.length>=MAX_CART_LINES))return cleaned;
+ const extra=Math.min(quantity,remaining);
+ if(matching)return cleaned.map(item=>item===matching?{...item,quantity:item.quantity+extra}:item);
+ return [...cleaned,...validateCart([{code,size,quantity:extra}])];
+}
