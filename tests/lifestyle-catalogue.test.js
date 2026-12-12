@@ -51,3 +51,12 @@ test("cart accepts lifestyle sizes but never exceeds global quantity limit",()=>
  assert.deepEqual(addCartLine(full,"C","12 ml"),full);
  assert.equal(cartUnits(validateCart([...full,{code:"E",size:"20 sticks",quantity:1}])),MAX_CART_UNITS);
 });
+
+// Database initialization must load its optional catalogue migration before
+// serving products or storefront settings; an unbound call causes HTTP 500.
+test("database startup imports the lifestyle catalogue seed it invokes",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync(new URL("../api/index.js",import.meta.url),"utf8");
+ assert.match(source,/import\s*\{\s*seedLifestyleCatalogue\s*\}\s*from\s*["']\.\/lifestyle-catalogue\.js["']/);
+ assert.match(source,/await\s+seedLifestyleCatalogue\(db\)/);
+});
