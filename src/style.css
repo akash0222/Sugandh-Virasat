@@ -1470,3 +1470,25 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-staff-create input,.sv-admin .sv-staff-create select{min-height:43px;border:1px solid #cbd8c8;background:#fff;padding:9px;border-radius:3px}
 .sv-admin .sv-staff-create>button{justify-self:start}
 @media(max-width:650px){.sv-admin .sv-staff-create{grid-template-columns:1fr}}
+
+
+/* Private coupon campaign management and clear COD discount breakdown. */
+.sv-admin .sv-coupon-table{overflow-x:auto;border:1px solid #dce6d9}
+.sv-admin .sv-coupon-table table{min-width:770px;width:100%;border-collapse:collapse}
+.sv-admin .sv-coupon-table :is(th,td){text-align:left;padding:11px;border-bottom:1px solid #e4eae1;font-size:12px}
+.sv-admin .sv-coupon-table th{background:#edf4ea;color:#35533e}
+.sv-admin .sv-coupon-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.sv-admin .sv-coupon-create .sv-panel-heading,.sv-admin .sv-coupon-create>p{grid-column:1/-1}
+.sv-admin .sv-coupon-create label{display:flex;flex-direction:column;gap:6px;color:#3a5640;font-size:12px;font-weight:650}
+.sv-admin .sv-coupon-create :is(input,select){min-height:43px;background:white;padding:9px;border:1px solid #c9d7c6;border-radius:3px}
+.sv-admin .sv-coupon-create .sv-coupon-checkbox{display:flex;flex-direction:row;align-items:center}
+.sv-admin .sv-coupon-create .sv-coupon-checkbox input{width:18px;height:18px}
+.sv-admin .sv-coupon-create>button{justify-self:start}
+.site .sv-coupon-box{margin:12px 0;padding:12px;background:#f8f5eb;border:1px solid #ded2b9}
+.site .sv-coupon-box>label{display:block;font-size:12px;color:#3a503c;font-weight:700;margin-bottom:8px}
+.site .sv-coupon-box>div{display:flex;gap:8px}
+.site .sv-coupon-box input{flex:1;min-width:0;min-height:42px;padding:10px;border:1px solid #cfc4a9;background:#fff;font-size:12px;text-transform:uppercase}
+.site .sv-coupon-box button{min-height:42px}
+.site .sv-coupon-box .sv-coupon-valid{font-size:12px;color:#2f683a;line-height:1.6;margin:10px 0 0}
+.site .sv-coupon-box .sv-coupon-valid button{border:0;min-height:25px;color:#6b4b22;text-decoration:underline;background:none;cursor:pointer}
+@media(max-width:640px){.sv-admin .sv-coupon-create{grid-template-columns:1fr}}
