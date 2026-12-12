@@ -1143,3 +1143,12 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(max-width:900px){.site .grid:has(> .product){grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(max-width:600px){.site .grid:has(> .product){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.site .grid .product .product-body{padding:10px}.site .grid .product .product-body h3{font-size:17px}.site .grid .product .product-body>p{font-size:10px;min-height:30px}.site .grid .product .sv-product-category,.site .grid .product .sv-product-availability{font-size:8px}.site .grid .product .product-bottom>span{font-size:9px}}
 @media(max-width:340px){.site .grid:has(> .product){grid-template-columns:1fr}.site .grid .product .photo{aspect-ratio:5/4}}
+
+
+/* Quick add on compact product cards; only one valid sellable pack qualifies. */
+.site .grid .product .sv-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.site .grid .product .sv-card-actions button{width:100%;min-height:44px;white-space:normal;font-size:11px;line-height:1.25;padding:7px 5px;text-align:center}
+.site .grid .product .sv-card-actions .sv-card-quick-add{background:#2b4935;color:#fffaf0;border-color:#2b4935}
+.site .grid .product .sv-card-actions .sv-card-quick-add:hover:not(:disabled){background:#365c43;color:#fff}
+.site .grid .product .sv-card-actions .sv-card-quick-add:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:600px){.site .grid .product .sv-card-actions{grid-template-columns:1fr}.site .grid .product .sv-card-actions button{min-height:42px}}
