@@ -1008,3 +1008,9 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-cart-line .sv-cart-qty{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .site .filter-pills{flex-wrap:wrap}
 @media(max-width:560px){.site .sv-cart-line .sv-cart-qty{justify-content:space-between}.site .sv-lifestyle-placeholder{min-height:200px}.site .sv-lifestyle-placeholder>span{font-size:48px}}
+
+/* Full-site review: price and stock messages, customer checkout return link */
+.site .sv-price-unavailable{font-size:13px;line-height:1.65;color:#5b604f;background:#f5f0e5;border-left:3px solid #ab8550;padding:12px 14px}
+.site .sv-account-checkout-link{display:inline-block;color:#6a4e2a;text-decoration:underline;text-underline-offset:3px;margin-top:10px;font-size:13px;font-weight:600}
+.site .sv-qty-label small{display:block;font-size:11px;font-weight:400;color:#826d4b;line-height:1.45}
+.site .sv-cart-line .form-error{flex:1 1 100%;font-size:12px;margin:3px 0}
