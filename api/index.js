@@ -21,6 +21,7 @@ import {matchesStockRevision} from "./stock-revision.js";
 import {inventoryCsv} from "./inventory-export.js";
 import {orderCsv} from "./order-export.js";
 import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
+import {customerDirectoryQuery} from "./customer-directory.js";
 
 const app=express();
 app.disable("x-powered-by");
@@ -428,6 +429,16 @@ app.get("/api/admin/sales-insights",auth,async(req,res,next)=>{
   ]);
   res.set("Cache-Control","no-store");
   res.json({window,report:summarizeSales(facets[0],lowStockProducts(stockProducts))});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/customers",auth,async(req,res,next)=>{
+ try{
+  const query=customerDirectoryQuery({search:req.query.search,page:req.query.page??1,pageSize:req.query.limit??25});
+  if(query.error)return bad(res,query.error);
+  const db=await database();
+  const [result]=await db.collection("orders").aggregate(query.pipeline).toArray();
+  res.json({items:(result?.rows||[]).map(({_id,...row})=>({...row,phone:_id})),
+   total:result?.counts?.[0]?.total||0,page:query.page,pageSize:query.pageSize});
  }catch(e){next(e)}
 });
 app.get("/api/admin/orders/export",auth,async(req,res,next)=>{
