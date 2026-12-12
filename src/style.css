@@ -1152,3 +1152,61 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .grid .product .sv-card-actions .sv-card-quick-add:hover:not(:disabled){background:#365c43;color:#fff}
 .site .grid .product .sv-card-actions .sv-card-quick-add:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:600px){.site .grid .product .sv-card-actions{grid-template-columns:1fr}.site .grid .product .sv-card-actions button{min-height:42px}}
+
+
+/* Retail storefront — merchant-authored information and genuine catalogue states. */
+.site .sv-retail-hero .hero-copy h1{font-size:clamp(43px,5.4vw,84px);text-wrap:balance}
+.site .sv-retail-hero .hero-lead{max-width:530px;line-height:1.72}
+.site .sv-retail-hero .hero-foot{flex-wrap:wrap;gap:9px 19px}
+.site .sv-retail-hero .hero-foot span{font-size:11px;line-height:1.5}
+.site .sv-retail-assurance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#f9f5ec;border-block:1px solid #ded4c4;padding:10px 5%}
+.site .sv-retail-assurance>div{display:grid;grid-template-columns:30px 1fr;align-content:center;column-gap:9px;row-gap:2px;min-width:0;padding:15px 12px;border-right:1px solid #e2d8c7}
+.site .sv-retail-assurance>div:last-child{border-right:0}
+.site .sv-retail-assurance>div>span{grid-row:1/3;color:#8c724b;font-size:23px;line-height:1.3}
+.site .sv-retail-assurance strong{font-size:12px;color:#304b3b;line-height:1.35}
+.site .sv-retail-assurance small{font-size:10px;color:#6e796e;line-height:1.5;letter-spacing:0}
+.site .sv-retail-categories{padding-top:62px}
+.site .sv-retail-categories .section-intro,.site .sv-retail-ready-section .section-intro{align-items:end}
+.site .sv-retail-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.site .sv-retail-category{appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;background:linear-gradient(130deg,#f5ecda,#fdfaf4);border:1px solid #ded0b6;border-radius:4px;min-height:160px;padding:20px 18px;color:#334a39;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+.site .sv-retail-category:hover{border-color:#a88b5c;box-shadow:0 10px 30px #2c382014}
+.site .sv-retail-category:focus-visible{outline:2px solid #7d633d;outline-offset:2px}
+.site .sv-retail-category-symbol{font-size:27px;line-height:1;color:#9b7a4d}
+.site .sv-retail-category strong{font:25px Georgia,serif;line-height:1.1;color:#2a4233}
+.site .sv-retail-category small{font-size:11px;line-height:1.5;color:#687667;letter-spacing:0}
+.site .sv-retail-category-count{margin-top:auto;display:flex;justify-content:space-between;align-items:center;width:100%;font-size:11px;font-weight:700;color:#6c5d44;border-top:1px solid #e2d5c0;padding-top:10px}
+.site .sv-retail-ready-section .section-intro p:not(.eyebrow){font-size:13px;line-height:1.6;color:#6a776b;max-width:570px;margin:12px 0 0}
+.site .sv-retail-stock-empty{padding:30px 25px;background:#faf6eb;border:1px solid #e2d5bd;text-align:center}
+.site .sv-retail-stock-empty h3{font:27px Georgia,serif;color:#2e4837;margin:0 0 9px}
+.site .sv-retail-stock-empty p{max-width:570px;font-size:13px;line-height:1.7;color:#657267;margin:0 auto 16px}
+.site .sv-retail-stock-empty .outline{display:inline-flex;padding:12px 20px}
+.site .sv-retail-editorial{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;background:#284534;color:#f7f0e0;align-items:center;padding:60px max(5%,calc((100vw - 1350px)/2))}
+.site .sv-retail-editorial>div:first-child{max-width:570px}
+.site .sv-retail-editorial .eyebrow{color:#e1c999}
+.site .sv-retail-editorial h2{font:clamp(35px,4.1vw,57px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:12px 0 18px}
+.site .sv-retail-editorial h2 em{color:#e7cea1}
+.site .sv-retail-editorial p{color:#d7dfd5;font-size:14px;line-height:1.85;margin:0 0 21px}
+.site .sv-retail-editorial .text-link{color:#fff0d0}
+.site .sv-retail-editorial-art{min-height:260px;background:radial-gradient(circle,#47664f,#284534 70%);border:1px solid #728c6e;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;text-align:center}
+.site .sv-retail-editorial-art>span{font-size:65px;color:#dfc493;line-height:1}
+.site .sv-retail-editorial-art>strong{font:30px Georgia,serif;color:#f8e6c7}
+.site .sv-retail-editorial-art>small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#d3d6c7}
+.site .sv-retail-faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.site .sv-retail-faq details{border:1px solid #e2d8c6;background:#fffdf9;border-radius:3px;padding:0 17px;min-width:0}
+.site .sv-retail-faq summary{cursor:pointer;display:list-item;list-style:revert;list-style-position:inside;padding:17px 0;color:#334e3c;font-size:14px;font-weight:700;line-height:1.55}
+.site .sv-retail-faq summary:focus-visible{outline:2px solid #92764e;outline-offset:3px}
+.site .sv-retail-faq details[open]{border-color:#bda77e}
+.site .sv-retail-faq details p{font-size:12px;line-height:1.7;color:#627063;margin:0 0 14px}
+.site .sv-retail-faq details a{display:inline-block;font-size:12px;color:#785b31;text-decoration:underline;text-underline-offset:3px;margin-bottom:16px}
+.site .sv-retail-policy-links{display:flex;flex-wrap:wrap;gap:9px 20px;margin-top:21px}
+.site .sv-retail-policy-links a{font-size:12px;color:#665437;text-decoration:underline;text-underline-offset:3px}
+.site .modal-info .sv-product-detail-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 19px}
+.site .modal-info .sv-product-detail-meta span{display:flex;flex-direction:column;gap:3px;font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:#8b8d7d}
+.site .modal-info .sv-product-detail-meta strong{font-size:12px;letter-spacing:0;text-transform:none;color:#425947}
+.site .modal-info .sv-product-help-links{padding-top:15px;margin-top:14px;border-top:1px solid #e1d8c8;display:flex;flex-wrap:wrap;gap:6px 13px}
+.site .modal-info .sv-product-help-links p{flex:0 0 100%;margin:0 0 6px;font-size:11px;line-height:1.65;color:#5e6d60}
+.site .modal-info .sv-product-help-links a{font-size:11px;color:#715735;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1000px){.site .sv-retail-assurance{grid-template-columns:repeat(2,minmax(0,1fr))}.site .sv-retail-assurance>div:nth-child(2){border-right:0}.site .sv-retail-assurance>div:nth-child(-n+2){border-bottom:1px solid #e2d8c7}.site .sv-retail-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.site .sv-retail-hero .hero-copy h1{font-size:clamp(40px,8vw,60px)}.site .sv-retail-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.site .sv-retail-category{min-height:145px;padding:15px 12px}.site .sv-retail-category strong{font-size:20px}.site .sv-retail-editorial{grid-template-columns:1fr;padding:42px 6%;gap:25px}.site .sv-retail-editorial-art{min-height:180px}.site .sv-retail-faq{grid-template-columns:1fr}}
+@media(max-width:390px){.site .sv-retail-assurance{grid-template-columns:1fr}.site .sv-retail-assurance>div{border-right:0;border-bottom:1px solid #e2d8c7;padding:11px 8px}.site .sv-retail-assurance>div:last-child{border-bottom:0}.site .sv-retail-category strong{font-size:18px}.site .sv-retail-category-symbol{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.site .sv-retail-category{transition:none}}
