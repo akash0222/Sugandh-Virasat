@@ -632,6 +632,43 @@ if(!ownerMatch&&!staffMatch){await db.collection("login_attempts").updateOne({_i
 await db.collection("login_attempts").deleteOne({_id:id});const token=await new SignJWT(ownerMatch?{role:"owner"}:{role:"staff",uid:String(staff._id),tokenVersion:staff.tokenVersion}).setProtectedHeader({alg:"HS256"}).setIssuer("sugandh-virasat").setAudience("admin").setIssuedAt().setExpirationTime("8h").sign(secret());res.set("Set-Cookie",`sv_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=28800`);res.json({ok:true,role:ownerMatch?"owner":staff.role,sections:roleSections[ownerMatch?"owner":staff.role]})}catch(e){next(e)}});
 app.post("/api/admin/logout",auth,(req,res)=>{res.set("Set-Cookie","sv_session=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0");res.json({ok:true})});
 app.get("/api/admin/session",auth,(req,res)=>res.json({ok:true,role:req.adminRole,username:req.adminName,sections:roleSections[req.adminRole]}));
+// Owner-managed staff accounts. Password hashes and token secrets are never returned.
+app.get("/api/admin/staff",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const db=await database(),items=await db.collection("staff_accounts").find({},{
+   projection:{username:1,role:1,active:1,createdAt:1,updatedAt:1}
+  }).sort({username:1}).limit(100).toArray();
+  res.set("Cache-Control","no-store");
+  res.json({items:items.map(({_id,...rest})=>({...rest,id:String(_id)})),roles:STAFF_ROLES});
+ }catch(e){next(e)}
+});
+app.post("/api/admin/staff",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const username=String(req.body?.username||"").trim().toLowerCase(),role=req.body?.role,password=req.body?.password;
+  if(!validStaffUsername(username)||!STAFF_ROLES.includes(role)||!validStaffPassword(password))
+   return bad(res,"Use a valid username, role and strong password (12+ characters with upper, lower, number and symbol)");
+  if(username===String(process.env.ADMIN_USERNAME||"").toLowerCase())return res.status(409).json({error:"Username is reserved"});
+  const db=await database();
+  const count=await db.collection("staff_accounts").countDocuments({});
+  if(count>=50)return res.status(409).json({error:"Maximum 50 staff accounts"});
+  const now=new Date();
+  const r=await db.collection("staff_accounts").insertOne({username,role,active:true,passwordHash:await bcrypt.hash(password,12),tokenVersion:1,createdAt:now,updatedAt:now});
+  res.status(201).json({ok:true,id:String(r.insertedId)});
+ }catch(e){if(e?.code===11000)return res.status(409).json({error:"Username already exists"});next(e)}
+});
+app.patch("/api/admin/staff/:id",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const role=req.body?.role,active=req.body?.active,password=req.body?.password;
+  if(!STAFF_ROLES.includes(role)||typeof active!=="boolean"||(password!==undefined&&!validStaffPassword(password)))return bad(res,"Invalid role, active status or password");
+  const db=await database(),changes={role,active,updatedAt:new Date()};
+  if(password!==undefined)changes.passwordHash=await bcrypt.hash(password,12);
+  // Every role, status or password update immediately invalidates existing sessions.
+  const result=await db.collection("staff_accounts").updateOne({_id:id},{$set:changes,$inc:{tokenVersion:1}});
+  if(!result.matchedCount)return res.status(404).json({error:"Staff account not found"});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
 app.get("/api/admin/activity",auth,async(req,res,next)=>{
  try{
   const db=await database();
