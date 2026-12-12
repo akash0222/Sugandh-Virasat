@@ -1400,3 +1400,33 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-storefront-save span{font-size:12px;color:#536954}
 @media(max-width:700px){.site .sv-campaign{margin:10px 3%;min-height:200px;padding:21px}.site .sv-campaign>img{width:34%;max-height:200px}.site .sv-recent-mini{flex-basis:215px}}
 @media(max-width:450px){.site .sv-campaign{flex-direction:column;align-items:stretch}.site .sv-campaign>img{width:100%;max-width:none;max-height:145px}.site .sv-campaign-controls{bottom:8px}.site .sv-retail-category-photo{height:72px}}
+
+
+/* Genuine, delivered-order customer feedback; never show placeholder ratings. */
+.site .sv-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.site .sv-review-card{border:1px solid #dfd3bc;background:#fffdf7;padding:20px;min-height:145px}
+.site .sv-review-card>span,.site .sv-product-review-list blockquote>span{color:#ac8547;letter-spacing:.12em;font-size:17px}
+.site .sv-review-card p{font:16px/1.6 Georgia,serif;color:#324c3b;margin:11px 0}
+.site .sv-review-card small{color:#607361;font-size:11px}
+.site .sv-product-reviews{border-top:1px solid #ddd0b9;margin-top:17px;padding-top:17px}
+.site .sv-product-reviews h3{font:23px Georgia,serif;margin:0 0 10px;color:#304d39}
+.site .sv-product-reviews .sv-review-summary{font-size:13px;color:#405945}
+.site .sv-product-review-list{max-height:260px;overflow:auto}
+.site .sv-product-review-list blockquote{padding:10px 0;margin:0;border-bottom:1px solid #e6dcd0}
+.site .sv-product-review-list blockquote p{font-size:13px;color:#415947;margin:8px 0}
+.site .sv-product-review-list blockquote small{font-size:10px;color:#657164}
+.site .sv-product-reviews details{border:1px solid #e5dac8;padding:11px;margin-top:12px}
+.site .sv-product-reviews summary{font-size:13px;font-weight:700;color:#31523b;cursor:pointer}
+.site .sv-product-reviews details>p{font-size:11px;line-height:1.6;color:#657267}
+.site .sv-product-reviews form{display:flex;flex-direction:column;gap:11px}
+.site .sv-product-reviews form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#3f5a43}
+.site .sv-product-reviews form :is(textarea,select){padding:9px;border:1px solid #d6c7ae;background:#fff;font-size:12px}
+.site .sv-product-reviews form button{align-self:start}
+.sv-admin .sv-admin-review{border-bottom:1px solid #e2e9e0;padding:15px 0}
+.sv-admin .sv-admin-review>div:first-child{display:flex;flex-wrap:wrap;gap:7px 15px;align-items:center}
+.sv-admin .sv-admin-review span{color:#a6813e}
+.sv-admin .sv-admin-review small{color:#71816e;text-transform:capitalize}
+.sv-admin .sv-admin-review p{font-size:13px;line-height:1.7;color:#425a45}
+.sv-admin .sv-admin-review .sv-form-actions{display:flex;gap:8px}
+@media(max-width:800px){.site .sv-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.site .sv-review-grid{grid-template-columns:1fr}}
