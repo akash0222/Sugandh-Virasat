@@ -6,6 +6,7 @@ import SalesInsights from "./SalesInsights.jsx";
 import AdminActivity from "./AdminActivity.jsx";
 import AdminCustomers from "./AdminCustomers.jsx";
 import AdminStorefront from "./AdminStorefront.jsx";
+import AdminReviews from "./AdminReviews.jsx";
 import {statusTransitions} from "../api/order-workflow.js";
 
 const categories=CATEGORIES;
@@ -22,7 +23,7 @@ async function api(url,opts={}){
  return data;
 }
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
-const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"],["activity","◷","Activity Logs"],["customers","♙","Customers"],["storefront","✦","Homepage Content"]];
+const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"],["activity","◷","Activity Logs"],["customers","♙","Customers"],["storefront","✦","Homepage Content"],["reviews","★","Product Reviews"]];
 
 export default function Admin(){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
@@ -146,11 +147,11 @@ export default function Admin(){
    <aside className={"sv-sidebar "+(mobileMenu?"sv-sidebar-open":"")}>
     <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div></div>
     <div className="sv-sidebar-controls"><button type="button" className="sv-sidebar-collapse" aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-pressed={sidebarCollapsed} onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?"»":"«"}</button></div><span className="sv-sidebar-label">WORKSPACE</span>
-    <nav aria-label="Admin sections">{[["BUSINESS",["overview","sales","activity","storefront"]],["CATALOGUE & INVENTORY",["products","commerce"]],["CUSTOMERS & ORDERS",["orders","customers","enquiries"]]].map(([group,ids])=><div className="sv-admin-nav-group" key={group}><span className="sv-admin-nav-heading">{group}</span>{navItems.filter(([id])=>ids.includes(id)).map(([id,icon,label])=><button type="button" key={id} title={label} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</div>)}</nav>
+    <nav aria-label="Admin sections">{[["BUSINESS",["overview","sales","activity","storefront"]],["CATALOGUE & INVENTORY",["products","commerce"]],["CUSTOMERS & ORDERS",["orders","customers","enquiries","reviews"]]].map(([group,ids])=><div className="sv-admin-nav-group" key={group}><span className="sv-admin-nav-heading">{group}</span>{navItems.filter(([id])=>ids.includes(id)).map(([id,icon,label])=><button type="button" key={id} title={label} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</div>)}</nav>
     <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy}>⇥ Sign out</button><small>Protected administration</small></div>
    </aside>
    <div className="sv-workspace">
-    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">Administrator</span></div></header>
     <div className="sv-workspace-inner">
      {loadingIssues.length>0&&<div className="sv-alert error" role="alert"><strong>Some admin data could not load.</strong> Your login is still active. Other modules remain available. <button type="button" className="sv-secondary" disabled={busy} onClick={()=>act(load)}>Retry data loading</button><ul>{loadingIssues.map(item=><li key={item}>{item}</li>)}</ul></div>}
      {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
@@ -174,6 +175,7 @@ export default function Admin(){
      {page==="activity"&&<AdminActivity/>}
      {page==="customers"&&<AdminCustomers/>}
      {page==="storefront"&&<AdminStorefront/>}
+     {page==="reviews"&&<AdminReviews/>}
      {page==="enquiries"&&<>
       <div className="sv-page-title"><div><small>CUSTOMER RELATIONSHIPS</small><h1>Enquiries</h1><p>Review, respond and track customer requests.</p></div><div className="sv-enquiry-total"><strong>{metrics.new}</strong><span>New enquiries</span></div></div>
       <div className="sv-metric-grid sv-metric-grid-three">{stat("Total enquiries",metrics.enquiries,"Customer requests",true)}{stat("Awaiting reply",metrics.new,"New enquiries")}{stat("In progress",metrics.pending,"Active follow-ups")}</div>
