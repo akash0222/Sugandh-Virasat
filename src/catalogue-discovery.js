@@ -15,11 +15,12 @@ export function availableForCOD(product) {
   );
 }
 
-export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false } = {}) {
+export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
   const term = String(search).trim().toLocaleLowerCase();
   const filtered = products.filter(product =>
     (category === "All" || product.category === category) &&
     (!codOnly || availableForCOD(product)) &&
+    ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(visibleStartingPrice(product)))) &&
     [product.name, product.notes, product.category, product.code]
       .join(" ").toLocaleLowerCase().includes(term)
   );
