@@ -3,6 +3,9 @@ export function visibleStartingPrice(product) {
   if (product?.showPrice !== true) return null;
   const prices = (product.sizes || []).map(size => product.prices?.[size])
     .filter(price => typeof price === "number" && Number.isFinite(price) && price > 0);
+  const available=(product.sizes||[]).filter(size=>product.trackInventory===true&&product.availability?.[size]===true)
+   .map(size=>product.prices?.[size]).filter(v=>Number.isFinite(v)&&v>0);
+  if(available.length)return Math.min(...available);
   return prices.length ? Math.min(...prices) : null;
 }
 
@@ -15,14 +18,19 @@ export function availableForCOD(product) {
   );
 }
 
+export function matchesSearch(product,query){
+ const normalize=value=>String(value).toLocaleLowerCase().replace(/[-_]+/g," ").replace(/\s+/g," ").trim();
+ const searchable=normalize([product.name,product.notes,product.scentProfile,product.fragranceNotes,product.category,product.code].join(" "));
+ return normalize(query).split(" ").every(token=>searchable.includes(token));
+}
+
 export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
   const term = String(search).trim().toLocaleLowerCase();
   const filtered = products.filter(product =>
     (category === "All" || product.category === category) &&
     (!codOnly || availableForCOD(product)) &&
     ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(visibleStartingPrice(product)))) &&
-    [product.name, product.notes, product.scentProfile, product.fragranceNotes, product.category, product.code]
-      .join(" ").toLocaleLowerCase().includes(term)
+    matchesSearch(product,term)
   );
   if (sort === "default") return filtered;
   return [...filtered].sort((a, b) => {

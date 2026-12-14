@@ -1,3 +1,4 @@
+import {productPath} from "./shop-routing.js";
 import React,{useEffect,useRef,useState} from "react";
 import {Icon} from "./ShopTools.jsx";
 import {quickAddRemaining,quickAddVariant,sellableSizes} from "./quick-add.js";
@@ -10,16 +11,21 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
  const quantity=cart.find(line=>line.code===p.code&&line.size===selected)?.quantity||0;
  const remaining=quickAddRemaining(p,selected,cart,{maxUnits:MAX_CART_UNITS,maxLines:MAX_CART_LINES});
  const price=selected?p.prices[selected]:packs.length?Math.min(...packs.map(size=>p.prices[size])):startingPrice(p);
+ function follow(event){
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  choose(p);
+ }
  const status=!packs.length?(p.showPrice?"Sold out":"Enquire"):null;
  return <article className="sv-tile">
   <div className="tile-media">
-   <button className="tile-picture" type="button" onClick={()=>choose(p)} aria-label={"View "+p.name}>{children}</button>
+   <a className="tile-picture" href={productPath(p.code)} onClick={follow} aria-label={"View "+p.name}>{children}</a>
    {(status||p.featured)&&<span className="tile-badge">{status||"Featured"}</span>}
    <button className="tile-heart" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggle(e,p.code)}><Icon name="heart"/></button>
   </div>
   <div className="tile-info">
    <div className="tile-meta">{p.category}{quantity>0&&<a href="#cart" aria-live="polite">{quantity} in bag</a>}</div>
-   <h3><button type="button" onClick={()=>choose(p)}>{p.name}</button></h3>
+   <h3><a href={productPath(p.code)} onClick={follow}>{p.name}</a></h3>
    <p>{p.notes}</p>
    <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}</>}</div>
    <div className="tile-packs" role="group" aria-label={"Pack size for "+p.name}>
