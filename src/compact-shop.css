@@ -1,0 +1,87 @@
+.site .sv-tile-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 16px}
+.sv-tile{background:#fffdf8;border:1px solid #e7dfd1;display:flex;flex-direction:column;min-width:0;color:#243c30;transition:box-shadow .2s}
+.sv-tile:hover{box-shadow:0 5px 20px #46371e12}
+.sv-tile button{font:inherit;color:inherit;padding:0;border:0;background:transparent;cursor:pointer}
+.sv-tile button:focus-visible{outline:2px solid #926321;outline-offset:2px}
+.sv-tile .tile-media{position:relative}
+.sv-tile .tile-picture{display:block;width:100%;aspect-ratio:1;position:relative;overflow:hidden}
+.site .tile-picture>:is(.photo-frame,.sv-lifestyle-placeholder,.scent-concept){width:100%;height:100%;min-height:0;aspect-ratio:auto}
+.site .tile-picture .concept-tag{font:600 9px system-ui;letter-spacing:.04em;left:7px;bottom:7px;padding:4px 6px;max-width:95%}
+.sv-tile .tile-heart,.tile-badge{position:absolute;top:9px;background:#fffdf6f5;box-shadow:0 2px 6px #36251120}
+.sv-tile .tile-heart{width:36px;height:36px;display:grid;place-items:center;right:9px;border-radius:50%}
+.sv-tile .tile-heart[aria-pressed=true] svg{fill:#8e3639;color:#8e3639}
+.tile-badge{left:9px;font:650 10px system-ui;letter-spacing:.04em;padding:5px 8px;text-transform:uppercase;pointer-events:none}
+.tile-info{padding:12px;display:flex;flex-direction:column;flex:1;gap:6px}
+.tile-meta{display:flex;align-items:center;justify-content:space-between;color:#795a2b;text-transform:uppercase;font:650 10px/15px system-ui;letter-spacing:.09em}
+.tile-meta a{color:#264b38;text-decoration:underline;text-transform:none;letter-spacing:0}
+.sv-tile h3{margin:0;font:clamp(20px,1.6vw,25px)/1.12 Georgia,serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.sv-tile h3 button{text-align:left;letter-spacing:inherit}
+.sv-tile .tile-info p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#60675f;margin:0 0 2px;font:13px/1.4 system-ui}
+.tile-price{margin-top:auto;font:700 16px/1.3 system-ui}
+.tile-price small{font-weight:500}
+.tile-packs{display:flex;gap:4px;align-items:center;min-height:32px;flex-wrap:wrap}
+.tile-packs button{padding:5px 8px;border:1px solid #d8d0c1;font:550 12px/18px system-ui;border-radius:3px}
+.tile-packs button[aria-pressed=true]{border-color:#2e503b;background:#e7efe4;box-shadow:inset 0 0 0 1px #2e503b}
+.tile-packs button:disabled{text-decoration:line-through;color:#85827d;cursor:default}
+.sv-tile .tile-action{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;background:#284534;color:white;font:600 13px system-ui;border-radius:3px}
+.sv-tile .tile-action.secondary{background:transparent;border:1px solid #acb4a5;color:#284534}
+.sv-tile .tile-action:hover:not(:disabled){background:#163021;color:white}
+.sv-tile .tile-action:disabled{opacity:.6;cursor:default}
+.site .site-header .sv-header-shortcuts a span{background:#244532;color:#fff;display:grid;place-items:center;padding:0 4px;min-width:18px;height:18px;border-radius:20px}
+.site .site-header .sv-categories summary{background:transparent;border-color:transparent}
+.site .site-header .sv-categories .sv-customer-menu{max-height:55vh;overflow:auto}
+.site .sv-campaign-controls .rotation{width:auto;font:600 12px system-ui;padding-inline:6px}
+.site .sv-hero-live-product{padding:10px;max-width:450px}
+.site .sv-hero-live-photo{background:#e6d6bf}
+.site .sv-hero-live-details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding-top:12px}
+.site .sv-hero-live-details .eyebrow{grid-column:1/-1;margin:0}
+.site .sv-hero-live-details p{grid-column:1;margin:0}
+.site .sv-hero-live-details .btn{grid-column:2;grid-row:2/4}
+.site .sv-retail-assurance svg{height:24px;width:24px}
+@media(min-width:801px){
+ .site .site-header{padding-block:4px;row-gap:2px}
+ .site .site-header nav{gap:clamp(5px,1vw,16px)}
+ .site .site-header .sv-customer-nav>summary{min-height:34px;padding:5px 8px}
+ .site .site-header.scrolled{padding-block:2px;row-gap:0;box-shadow:0 4px 16px #17281914}
+ .site .site-header.scrolled .brand small{display:none}
+ .site .site-header.scrolled .sv-global-search{min-height:34px;padding-block:0}
+ .site .site-header.scrolled .sv-header-shortcuts a{min-height:34px}
+}
+@media(max-width:1439px){.site .sv-tile-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1024px) and (max-width:1439px){
+ .sv-tile .tile-picture{aspect-ratio:1.38}
+ .site .tile-picture .photo-frame img.product-image{object-fit:contain}
+}
+@media(max-width:1023px){.site .sv-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:700px){
+ .site .sv-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .site .section-block:has(.sv-tile-grid){padding-inline:12px}
+ .tile-info{padding:9px;gap:5px}
+ .sv-tile h3{font-size:18px}
+ .sv-tile .tile-info p{font-size:12px}
+ .tile-packs button{padding:5px 4px;flex:1;font-size:11px;white-space:nowrap}
+ .tile-price{font-size:14px}
+ .tile-badge{font-size:9px;left:5px;top:6px;padding:4px}
+ .sv-tile .tile-heart{top:5px;right:5px;width:32px;height:32px}
+ .site .tile-picture .concept-tag{font-size:8px;left:3px;bottom:4px}
+ .site .sv-hero-live-details h2{font-size:20px}
+ .site .sv-campaign{padding-bottom:64px}
+}
+@media(max-width:800px){
+ .site .site-header .sv-header-shortcuts{display:none}
+ .site .site-header{padding-block:5px;row-gap:4px}
+ .site .site-header .menu-trigger{display:flex;min-height:40px;padding:6px 10px}
+ .site .site-header.scrolled .brand small{display:none}
+ .site .site-header.scrolled{padding-block:3px}
+ .site .site-header .sv-global-search input{min-width:0}
+ .site .site-header .sv-categories .sv-customer-menu{max-height:35vh}
+}
+@media(min-width:1440px),(min-width:701px) and (max-width:1023px){
+ .sv-tile .tile-picture{aspect-ratio:1.22}
+ .site .tile-picture .photo-frame img.product-image{object-fit:contain}
+}
+@media(max-width:360px){
+ .site .site-header .brand{font-size:15px}
+ .site .site-header .brand small{font-size:7px}
+ .site .site-header .menu-trigger{padding-inline:5px}
+}
