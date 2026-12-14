@@ -23,7 +23,7 @@ import {inventoryCsv} from "./inventory-export.js";
 import {orderCsv} from "./order-export.js";
 import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
-import {defaultStorefrontContent,validateStorefrontContent} from "./storefront-content.js";
+import {defaultStorefrontContent,validateStorefrontContent,publicContent} from "./storefront-content.js";
 import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
 import {STAFF_ROLES,roleSections,staffAllowed,validStaffUsername,validStaffPassword} from "./staff-access.js";
 import {couponCode,validateCoupon,couponDiscount} from "./coupons.js";
@@ -179,7 +179,7 @@ app.get("/api/storefront/content",async(req,res,next)=>{
  try{
   const db=await database();const content=await db.collection("store_settings").findOne({_id:"storefront_content"});
   res.set("Cache-Control","public, max-age=60");
-  res.json(content?{announcement:content.announcement,banners:content.banners||[]}:defaultStorefrontContent());
+  res.json(publicContent(content));
  }catch(e){next(e)}
 });
 app.get("/api/admin/storefront/content",auth,async(req,res,next)=>{

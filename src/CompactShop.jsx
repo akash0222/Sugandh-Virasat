@@ -52,27 +52,4 @@ export function Categories({categories,open}){
   <div className="sv-customer-menu">{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name}</a>)}</div>
  </details>
 }
-
-export function Campaign({items}){
- const [index,setIndex]=useState(0);
- const [paused,setPaused]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
- const [hover,setHover]=useState(false);
- const n=items.length;
- useEffect(()=>{
-  if(n<2||paused||hover)return;
-  const timer=setInterval(()=>{if(!document.hidden)setIndex(i=>(i+1)%n)},7000);
-  return()=>clearInterval(timer);
- },[n,paused,hover]);
- if(!n)return null;
- const banner=items[index%n];
- return <section className="sv-campaign" aria-label="Store promotions" onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)} onFocus={e=>{if(e.target.matches(":focus-visible"))setPaused(true)}}>
-  <div className="sv-campaign-copy"><p className="eyebrow">FROM SUGANDH VIRASAT</p><h2>{banner.title}</h2>{banner.subtitle&&<p>{banner.subtitle}</p>}<a className="btn" href={banner.href}>Explore</a></div>
-  {banner.imageUrl&&<img key={banner.imageUrl} src={banner.imageUrl} alt="" referrerPolicy="no-referrer" onError={e=>e.currentTarget.hidden=true}/>}
-  {n>1&&<div className="sv-campaign-controls">
-   <button aria-label="Previous banner" onClick={()=>setIndex(i=>(i+n-1)%n)}>‹</button>
-   <span>{index%n+1} / {n}</span>
-   <button aria-label="Next banner" onClick={()=>setIndex(i=>(i+1)%n)}>›</button>
-   <button className="rotation" onClick={()=>setPaused(v=>!v)}>{paused?"Play":"Pause"}</button>
-  </div>}
- </section>
-}
+export {Campaign} from "./Campaign.jsx";

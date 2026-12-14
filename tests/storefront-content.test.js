@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import app from "../api/index.js";
-import {defaultStorefrontContent,validateStorefrontContent} from "../api/storefront-content.js";
+import {publicContent,bannerTime,bannerStatus,defaultStorefrontContent,validateStorefrontContent} from "../api/storefront-content.js";
 
 test("default content makes no unverifiable campaign claims",()=>{
  assert.deepEqual(defaultStorefrontContent(),{announcement:{enabled:false,text:""},banners:[]});
@@ -25,4 +25,18 @@ test("reject invalid promo URLs, duplicate banners and unverified empty claims",
 test("admin content editing requires authentication",async()=>{
  const response=await request(app).put("/api/admin/storefront/content").send(defaultStorefrontContent());
  assert.equal(response.status,401);
+});
+
+test("Indian banner schedules include the start and exclude the end, keeping drafts private",()=>{
+ const banner={id:"spring",enabled:true,title:"Rose",subtitle:"",href:"#shop",imageUrl:"",startsAt:"2027-01-01T08:00",endsAt:"2027-01-01T09:00"};
+ const data={announcement:{enabled:false,text:"Draft"},banners:[banner,{...banner,id:"draft",enabled:false}]};
+ const start=Date.parse("2027-01-01T02:30Z");
+ assert.equal(bannerTime(banner.startsAt),start);
+ assert.ok(validateStorefrontContent(data).content);
+ assert.equal(bannerStatus(banner,start-1),"Scheduled");
+ assert.deepEqual(publicContent(data,start),{announcement:{enabled:false,text:""},banners:[banner]});
+ assert.deepEqual(publicContent(data,start+3600000).banners,[]);
+ for(const endsAt of [banner.startsAt,"2027-02-30T10:00","2027-01-01T24:00"]){
+  assert.ok(validateStorefrontContent({...data,banners:[{...banner,endsAt}]}).error);
+ }
 });
