@@ -1,3 +1,4 @@
+import {productExtras,parseZones} from "./merchandising.js";
 import express from "express";
 import helmet from "helmet";
 import bcrypt from "bcryptjs";
@@ -86,6 +87,7 @@ export function productBody(x){
  if(!name||!code||!allowedCategories.includes(category)||!Array.isArray(sizes)||!sizes.length||
     sizes.some(s=>!validVariant(category,s)))return null;
  if(imageUrl){try{const u=new URL(imageUrl);if(u.protocol!=="https:")return null}catch{return null}}
+ const extra=productExtras(x);if(!extra)return null;
  const showPrice=x.showPrice===true;
  const incoming=x.prices===undefined?{}:x.prices;
  if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)||
@@ -104,7 +106,7 @@ export function productBody(x){
  const uniqueSizes=[...new Set(sizes)];
 
  if(showPrice&&uniqueSizes.some(size=>prices[size]===undefined))return null;
- return {name,code,category,description,imageUrl,sizes:uniqueSizes,
+ return {...extra,name,code,category,description,imageUrl,sizes:uniqueSizes,
   active:x.active!==false,featured:x.featured===true,showPrice,prices,updatedAt:new Date()};
 }
 // Only publish pricing when the administrator explicitly enables it AND every
@@ -117,7 +119,7 @@ export function publicProduct(product,id){
  return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},maxOrderQuantity:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])?Math.min(10,Math.max(0,stock[size])):0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
 }
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
-app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,createdAt:1,sizes:1,featured:1,showPrice:1,prices:1,trackInventory:1,stock:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
+app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,gallery:1,fragranceNotes:1,scentProfile:1,longevity:1,application:1,ingredients:1,createdAt:1,sizes:1,featured:1,showPrice:1,prices:1,trackInventory:1,stock:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
 // Public bestsellers are derived only from delivered COD orders, never invented ratings.
 app.get("/api/storefront/bestsellers",async(req,res,next)=>{
  try{
@@ -198,7 +200,7 @@ app.put("/api/admin/storefront/content",auth,async(req,res,next)=>{
 app.get("/api/storefront-config",async(req,res,next)=>{
  try{
   const db=await database();const settings=await readCommerce(db);
-  const {pincodes,...shipping}=settings.shipping;
+  const {pincodes,zoneText,...shipping}=settings.shipping;
   res.json({shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
  }catch(e){next(e)}
 });
@@ -208,6 +210,10 @@ app.get("/api/shipping/check",async(req,res,next)=>{
   const subtotal=Number(req.query.subtotal);
   if(!Number.isFinite(subtotal)||subtotal<0||subtotal>10000000)return bad(res,"Invalid subtotal");
   const result=shippingQuote(settings,String(req.query.pincode||""),subtotal);
+  if(result.available){
+   const zones=parseZones(settings.shipping.zoneText||"",settings.shipping.pincodes);
+   Object.assign(result,zones?.[req.query.pincode]||{});
+  }
   res.json(result);
  }catch(e){next(e)}
 });
@@ -302,6 +308,21 @@ app.patch("/api/admin/coupons/:code",auth,ownerOnly,async(req,res,next)=>{
   const db=await database();const result=await db.collection("coupons").updateOne({_id:code},{$set:{active:req.body.active,updatedAt:new Date()}});
   if(!result.matchedCount)return res.status(404).json({error:"Coupon not found"});
   res.json({ok:true});
+ }catch(e){next(e)}
+});
+app.get("/api/customer/coupon/offers",customerAuth,async(req,res,next)=>{
+ try{
+  const subtotal=Number(req.query.subtotal);
+  if(!Number.isFinite(subtotal)||subtotal<=0||subtotal>10000000)return bad(res,"Invalid subtotal");
+  const db=await database(),now=new Date();
+  const used=await db.collection("coupon_redemptions").distinct("code",{customerEmail:req.customerEmail});
+  const available=db.collection("coupons").find({listed:true,active:true,startsAt:{$lte:now},expiresAt:{$gt:now},minimumSubtotal:{$lte:subtotal},code:{$nin:used}});
+  const items=[];
+  for await(const offer of available){
+   const result=couponDiscount(offer,subtotal,now);
+   if(!result.error)items.push({code:result.code,discount:result.discount});
+  }
+  res.set("Cache-Control","private, no-store").json({items:items.sort((a,b)=>b.discount-a.discount)});
  }catch(e){next(e)}
 });
 app.post("/api/customer/coupon/preview",customerAuth,async(req,res,next)=>{
