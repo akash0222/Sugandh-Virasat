@@ -1,10 +1,13 @@
 // Identify the one sellable pack eligible for a one-click add on a product card.
 // Products with multiple sellable packs require an explicit size choice.
-export function quickAddVariant(product){
- const sizes=(product?.sizes||[]).filter(size=>product.showPrice===true&&
+export function sellableSizes(product){
+ return (product?.sizes||[]).filter(size=>product.showPrice===true&&
   typeof product.prices?.[size]==="number"&&product.prices[size]>0&&
   product.trackInventory===true&&product.availability?.[size]===true&&
   (product.maxOrderQuantity?.[size]??0)>0);
+}
+export function quickAddVariant(product){
+ const sizes=sellableSizes(product);
  return sizes.length===1?sizes[0]:null;
 }
 export function quickAddRemaining(product,size,cart,{maxUnits=30,maxLines=20}={}){

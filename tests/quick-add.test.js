@@ -38,3 +38,21 @@ test("One-click Quick Add changes only the appropriate cart line",()=>{
  assert.deepEqual(updated,[...original,{code:"SV-001",size:"3 ml",quantity:1}]);
  assert.equal(original.length,1);
 });
+
+import {sellableSizes} from "../src/quick-add.js";
+import {deliveryTiming} from "../src/delivery.js";
+
+test("size picker excludes unavailable and unpriced packs and respects per-pack limits",()=>{
+ const p={...item,availability:{"3 ml":true,"6 ml":true,"12 ml":true},maxOrderQuantity:{"3 ml":2,"6 ml":3,"12 ml":3}};
+ assert.deepEqual(sellableSizes(p),["3 ml","6 ml"]);
+ assert.deepEqual(sellableSizes({...p,showPrice:false}),[]);
+ const cart=[{code:p.code,size:"3 ml",quantity:2}];
+ assert.equal(quickAddRemaining(p,"3 ml",cart),0);
+ assert.equal(quickAddRemaining(p,"6 ml",cart),3);
+});
+
+test("delivery timing distinguishes unknown timing from unavailable coverage",()=>{
+ assert.equal(deliveryTiming({available:false}),"");
+ assert.match(deliveryTiming({available:true}),/date unavailable/);
+ assert.match(deliveryTiming({available:true,minDays:2,maxDays:4}),/^Estimated delivery/);
+});

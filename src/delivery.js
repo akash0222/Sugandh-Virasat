@@ -19,3 +19,8 @@ export function saveDraft(form){
  try{sessionStorage.setItem("sv_delivery",JSON.stringify({...form,website:"",until:Date.now()+1800000}))}catch{}
 }
 export function clearDraft(){try{sessionStorage.removeItem("sv_delivery")}catch{}}
+
+export function deliveryTiming(quote){
+ if(!quote?.available)return "";
+ return estimate(quote)||"Delivery date unavailable for this PIN. Contact us for timing.";
+}
