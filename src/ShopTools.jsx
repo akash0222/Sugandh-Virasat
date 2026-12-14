@@ -1,3 +1,4 @@
+import {matchesSearch} from "./catalogue-discovery.js";
 import React,{useState,useEffect,useRef} from "react";
 import {attributes} from "../api/merchandising.js";
 const paths={
@@ -26,10 +27,10 @@ export function Support(){
 export function Search({products,query,setQuery,choose,submit}){
  const [open,setOpen]=useState(false),[index,setIndex]=useState(-1);
  const q=query.trim().toLowerCase();
- const matches=q?products.filter(p=>[p.name,p.code,p.category,p.scentProfile,p.fragranceNotes].join(" ").toLowerCase().includes(q)).slice(0,6):[];
+ const matches=q?products.filter(p=>matchesSearch(p,q)).slice(0,6):[];
  const visible=open&&matches.length>0;
- function pick(product){setOpen(false);setIndex(-1);choose(product)}
- return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);submit()}}}>
+ function pick(product){setOpen(false);document.getElementById("sv-global-product-search")?.blur();setIndex(-1);choose(product)}
+ return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);e.currentTarget.querySelector("input").blur();submit()}}}>
  <Icon name="search"/><input id="sv-global-product-search" type="search" autoComplete="off" aria-label="Search all products" role="combobox" aria-expanded={visible} aria-controls="sv-options" aria-autocomplete="list" aria-activedescendant={visible&&matches[index]?"result-"+index:undefined} placeholder="Search products and scents" value={query} onChange={e=>{setQuery(e.target.value);setOpen(true);setIndex(-1)}} onFocus={()=>{setOpen(true);setIndex(-1)}} onKeyDown={e=>{
  if(e.key==="Escape"){e.preventDefault();setOpen(false);setIndex(-1)}
  if(matches.length&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();setOpen(true);setIndex(i=>e.key==="ArrowDown"?(i+1)%matches.length:i<=0?matches.length-1:i-1)}
@@ -39,11 +40,37 @@ export function Search({products,query,setQuery,choose,submit}){
 export function Details({product}){
  return <dl className="sv-facts">{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
 }
-export function Photos({product,children}){
+export function Photos({product,children,concept}){
  const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
- const links=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
- if(!links.length)return children;
- return <div className="sv-photos"><button className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"} onClick={()=>setZoom(!zoom)}><img src={links[index]} referrerPolicy="no-referrer" alt={product.name+" view "+(index+1)} onError={()=>{setBroken([...broken,links[index]]);setIndex(0);setZoom(false)}}/></button>
- <small>{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
- {links.length>1&&<div>{links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>{setIndex(i);setZoom(false)}}><img src={url} referrerPolicy="no-referrer" alt=""/></button>)}</div>}</div>
+ const swipe=useRef(null),viewer=useRef(null);
+ const photos=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
+ const links=photos.length?photos:concept&&!broken.includes(concept)?[concept]:[];
+ const current=links[index]||links[0];
+ function show(i){setZoom(false);setIndex((i+links.length)%links.length)}
+ useEffect(()=>{viewer.current?.scrollTo(0,0)},[zoom,current]);
+ if(!current)return children;
+ return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
+  if(e.key==="Escape")setZoom(false);
+  if(!zoom&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
+   e.preventDefault();show(index+(e.key==="ArrowRight"?1:-1));
+  }
+ }}>
+  <button ref={viewer} className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"}
+   onTouchStart={e=>{swipe.current=e.touches[0]}}
+   onTouchEnd={e=>{
+    const start=swipe.current,end=e.changedTouches[0];
+    if(!start||zoom||links.length<2)return;
+    const dx=start.clientX-end.clientX;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(index+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
+   }}
+   onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
+   <img src={current} referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+  </button>
+  <small aria-live="polite">{!photos.length&&"Illustrative product concept · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
+  {links.length>1&&<div className="gallery-rail">
+   <button type="button" aria-label="Previous photo" onClick={()=>show(index-1)}>‹</button>
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} referrerPolicy="no-referrer" alt=""/></button>)}
+   <button type="button" aria-label="Next photo" onClick={()=>show(index+1)}>›</button>
+  </div>}
+ </section>
 }

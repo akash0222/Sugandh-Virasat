@@ -1,0 +1,58 @@
+.site section.sv-detail{width:min(90%,1160px);margin:auto;padding:24px 0 60px;color:#243e30}
+.sv-detail nav{display:flex;gap:10px;flex-wrap:wrap;color:#745d39;font:13px system-ui;margin-bottom:22px;overflow-wrap:anywhere}
+.sv-detail nav a{text-decoration:underline;text-underline-offset:3px}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:clamp(22px,5vw,76px)}
+.site .detail-layout .modal-info{padding:0;min-width:0;overflow-wrap:anywhere;gap:10px;justify-content:flex-start;max-height:none;overflow:visible}
+#product-title{font:clamp(34px,4vw,56px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:0;outline:none;color:#243e30}
+.site .detail-layout .modal-info>p{margin:0;font-size:15px;line-height:1.55}
+.site .detail-layout .modal-info .modal-price{font:600 24px system-ui;margin:5px 0;color:#224833}
+.site .detail-layout .modal-info .modal-price small{font:14px system-ui}
+.site .detail-layout .sv-pack-picker{display:flex;flex-wrap:wrap;gap:8px;min-width:0;border:none;padding:0;margin:8px 0}
+.site .detail-layout .sv-pack-picker button{padding:10px 15px;border:1px solid #bcad90;background:#fffef9;color:#233d31}
+.site .detail-layout .sv-pack-picker button.is-active{background:#234231;color:white;border-color:#234231}
+.site .detail-layout .sv-photos{position:sticky;top:110px;min-width:0;background:#f4ecdd;border:1px solid #e3d8c4;padding:14px}
+.site .detail-layout .sv-zoom{height:min(55vh,530px)}
+.site .detail-layout .gallery-rail{justify-content:center;align-items:center}
+.site .detail-layout .gallery-rail button{color:#214533;font-size:24px;min-width:36px;min-height:44px}
+.site .detail-layout .gallery-rail button[aria-pressed=true]{outline:1px solid #284431}
+.site .detail-layout .sv-product-share{grid-template-columns:minmax(0,1fr) auto}
+.site .detail-layout .sv-product-share span{grid-column:1/-1}
+.site .detail-layout .sv-product-help-links{flex-wrap:wrap}
+.site .detail-layout .sv-related-products button{gap:10px;text-align:left}
+.site .detail-layout .sv-related-products button strong{min-width:0}
+.site .detail-layout .sv-facts dd{min-width:0}
+.site .collection-tools>*{min-width:0;max-width:100%}
+.site .collection-tools .search-field input,.site .collection-tools select{min-width:0;max-width:100%}
+.site .collection-tools .sv-price-range input[aria-invalid=true]{border-color:#9b3c28}
+.site #sv-options [role=option]{overflow-wrap:anywhere}
+.site .sv-tile-grid .tile-meta{flex-wrap:wrap}
+@media(max-width:800px){
+ .site section.sv-detail{width:92%;padding-top:16px}
+ .detail-layout{grid-template-columns:minmax(0,1fr)}
+ .site .detail-layout .sv-photos{position:static;padding:9px}
+ .site .detail-layout .sv-zoom{height:min(78vw,370px)}
+ .site .detail-layout .sv-product-share input,.site .detail-layout .sv-product-delivery input{font-size:16px}
+ .site .site-header #public-nav.open{overflow-y:auto;max-height:calc(100dvh - 172px);overscroll-behavior:contain}
+ .site .collection-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .site .collection-tools .filter-pills{flex-wrap:wrap;overflow:visible;gap:6px;padding:0}
+ .site .collection-tools .filter-pills button{padding:8px 11px;min-height:36px}
+ .site .collection-tools .search-field{display:none}
+ .site .collection-tools .catalogue-sort{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .site .collection-tools .sv-price-range{display:grid;grid-template-columns:1fr 1fr}
+ .site .collection-tools .sv-price-range label{min-width:0}
+ .site .collection-tools .sv-price-range input{width:100%;min-width:0;font-size:16px}
+ .site .sv-catalogue-results{flex-wrap:wrap}
+ .site .sv-cart-layout>*,.site .sv-cart-line>*,.site .sv-cart-checkout form,.site .sv-cart-checkout fieldset{min-width:0;overflow-wrap:anywhere}
+}
+.site .collection-tools .catalogue-cod-filter input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:0 0 18px;padding:0;margin:0}
+.site .detail-layout .modal-info .sv-product-total{display:flex;align-items:center;justify-content:space-between}
+.site .sv-tile h3 a{display:block;color:inherit;letter-spacing:inherit}
+.site .tile-picture:focus-visible{outline:2px solid #835b23;outline-offset:2px}
+@media(max-width:800px){
+ .site .collection-page .page-heading{margin-bottom:18px}
+ .site .collection-page .page-heading h1{font-size:34px}
+ .site .collection-page .page-heading p:not(.eyebrow){font-size:14px;line-height:1.45}
+ .site section.collection-page{padding-top:24px}
+ .site .collection-tools .catalogue-cod-filter{justify-content:start;min-height:34px}
+ .site .site-header .sv-global-search input::placeholder{font-size:13px}
+}
