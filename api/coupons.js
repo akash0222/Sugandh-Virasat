@@ -12,7 +12,7 @@ export function validateCoupon(input){
  if(typeof input.active!=="boolean")return {error:"Invalid coupon status"};
  const start=new Date(input.startsAt),end=new Date(input.expiresAt);
  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start)return {error:"Enter valid start and expiry dates"};
- return {coupon:{code,type,value,minimumSubtotal,maxUses,active:input.active,startsAt:start,expiresAt:end}};
+ return {coupon:{listed:input.listed===true,code,type,value,minimumSubtotal,maxUses,active:input.active,startsAt:start,expiresAt:end}};
 }
 export function couponDiscount(coupon,subtotal,at=new Date()){
  const cents=Math.round(Number(subtotal)*100);

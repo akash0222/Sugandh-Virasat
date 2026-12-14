@@ -1,3 +1,4 @@
+import {clearDraft} from "./delivery.js";
 import React,{useEffect,useRef,useState} from "react";
 import {sanitizeCodes} from "./customer-collections.js";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
@@ -43,7 +44,7 @@ export default function CustomerAccount(){
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
  function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email)})}
- function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});setVerified(null);setOrders([]);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
+ function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});clearDraft();setVerified(null);setOrders([]);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
  function requestReturn(e,orderId){
   e.preventDefault();
   const reason=(returnReasons[orderId]||"").trim();

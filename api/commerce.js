@@ -1,3 +1,4 @@
+import {parseZones} from "./merchandising.js";
 import {isPlaceholder} from "./policy-text.js";
 import {ALL_SIZES} from "./product-variants.js";
 export const SIZES=ALL_SIZES;
@@ -15,6 +16,8 @@ export function validateCommerce(value){
  if(!Array.isArray(pinInput)||pinInput.length>1000)return {error:"Enter up to 1,000 serviceable PIN codes"};
  const pincodes=[...new Set(pinInput.map(x=>typeof x==="string"?x.trim():""))];
  if(pincodes.some(x=>!/^[1-9]\d{5}$/.test(x)))return {error:"All delivery PIN codes must have six digits"};
+ const zoneText=ship.zoneText??"";
+ if(!parseZones(zoneText,pincodes))return {error:"Use one row per serviceable PIN with city, state and optional minimum and maximum days (0–99)."};
  const flat=ship.flatRate===null||ship.flatRate===""?null:Number(ship.flatRate);
  const threshold=ship.freeShippingThreshold===null||ship.freeShippingThreshold===""?null:Number(ship.freeShippingThreshold);
  if(flat!==null&&!price(flat))return {error:"Enter a valid shipping fee"};
@@ -27,7 +30,7 @@ export function validateCommerce(value){
   policies[field]=pol[field].trim();
  }
  if(ship.enabled===true&&Object.values(policies).some(value=>!value))return {error:"Publish shipping, returns and privacy policies before enabling COD checkout"};
- return {settings:{shipping:{enabled:ship.enabled===true,flatRate:flat,freeShippingThreshold:threshold,pincodes},policies}};
+ return {settings:{shipping:{enabled:ship.enabled===true,flatRate:flat,freeShippingThreshold:threshold,pincodes,...(zoneText?{zoneText}:{})},policies}};
 }
 export function shippingQuote(settings,pincode,subtotal){
  const ship=settings?.shipping||defaultCommerce().shipping;

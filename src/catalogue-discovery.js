@@ -21,7 +21,7 @@ export function discoverProducts(products, { category = "All", search = "", sort
     (category === "All" || product.category === category) &&
     (!codOnly || availableForCOD(product)) &&
     ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(visibleStartingPrice(product)))) &&
-    [product.name, product.notes, product.category, product.code]
+    [product.name, product.notes, product.scentProfile, product.fragranceNotes, product.category, product.code]
       .join(" ").toLocaleLowerCase().includes(term)
   );
   if (sort === "default") return filtered;

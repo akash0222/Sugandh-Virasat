@@ -33,7 +33,7 @@ export default function AdminCoupons(){
    <label>Total redemption limit<input type="number" required min="1" max="100000" step="1" value={draft.maxUses} onChange={e=>setDraft(d=>({...d,maxUses:e.target.value}))}/></label>
    <label>Starts<input required type="datetime-local" value={draft.startsAt} onChange={e=>setDraft(d=>({...d,startsAt:e.target.value}))}/></label>
    <label>Expires<input required type="datetime-local" value={draft.expiresAt} onChange={e=>setDraft(d=>({...d,expiresAt:e.target.value}))}/></label>
-   <label className="sv-coupon-checkbox"><input type="checkbox" checked={draft.active} onChange={e=>setDraft(d=>({...d,active:e.target.checked}))}/> Enable on creation</label>
+   <label className="sv-coupon-checkbox"><input type="checkbox" checked={draft.active} onChange={e=>setDraft(d=>({...d,active:e.target.checked}))}/> Enable on creation</label><label className="sv-coupon-checkbox"><input type="checkbox" checked={!!draft.listed} onChange={e=>setDraft(d=>({...d,listed:e.target.checked}))}/> Show to eligible customers at checkout</label>
    <p className="sv-muted">Each verified customer can redeem a particular coupon once. Usage is recorded when a COD order is placed, not at preview. Offers cannot be edited after creation; they may be disabled. No coupons are published automatically.</p>
    <button type="submit" className="sv-primary" disabled={busy||loading}>{busy?"Creating…":"Create coupon"}</button>
   </form>

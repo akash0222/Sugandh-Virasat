@@ -1,0 +1,49 @@
+import React,{useState,useEffect,useRef} from "react";
+import {attributes} from "../api/merchandising.js";
+const paths={
+ heart:"M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 6 0 8l8 8 8-8c2-2 2-6 0-8Z",
+ search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
+ user:"M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0",
+ bag:"M5 7h14l1 14H4L5 7ZM9 10V6a3 3 0 0 1 6 0v4",
+ home:"m2 11 10-9 10 9M5 9v12h14V9M10 21v-7h4v7",
+ shop:"M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
+ down:"m6 9 6 6 6-6",menu:"M3 5h18M3 12h18M3 19h18",close:"m5 5 14 14M19 5 5 19",
+ support:"M3 15v-3a9 9 0 1 1 18 0v5q0 4-6 4h-3M3 12h4v6H3ZM21 12h-4v6h4Z",
+ leaf:"M4 19Q0 6 21 3 20 22 4 19ZM2 22 15 9"
+};
+export function Icon({name}){
+ return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
+}
+export function Support(){
+ const ref=useRef(null);
+ useEffect(()=>{
+  function close(e){if(!ref.current?.contains(e.target))ref.current.open=false}
+  document.addEventListener("pointerdown",close);
+  return()=>document.removeEventListener("pointerdown",close);
+ },[]);
+ return <details ref={ref} className="sv-customer-nav support-dropdown" onKeyDown={e=>{if(e.key==="Escape"){ref.current.open=false;ref.current.firstChild.focus()}}}><summary><Icon name="support"/>Customer Support<Icon name="down"/></summary><div className="sv-customer-menu" onClick={()=>ref.current.open=false}><a href="#contact">Contact us</a><a href="#enquiry">Product enquiries</a><a href="#track-order">Track an order</a></div></details>
+}
+export function Search({products,query,setQuery,choose,submit}){
+ const [open,setOpen]=useState(false),[index,setIndex]=useState(-1);
+ const q=query.trim().toLowerCase();
+ const matches=q?products.filter(p=>[p.name,p.code,p.category,p.scentProfile,p.fragranceNotes].join(" ").toLowerCase().includes(q)).slice(0,6):[];
+ const visible=open&&matches.length>0;
+ function pick(product){setOpen(false);setIndex(-1);choose(product)}
+ return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);submit()}}}>
+ <Icon name="search"/><input id="sv-global-product-search" type="search" autoComplete="off" aria-label="Search all products" role="combobox" aria-expanded={visible} aria-controls="sv-options" aria-autocomplete="list" aria-activedescendant={visible&&matches[index]?"result-"+index:undefined} placeholder="Search products and scents" value={query} onChange={e=>{setQuery(e.target.value);setOpen(true);setIndex(-1)}} onFocus={()=>{setOpen(true);setIndex(-1)}} onKeyDown={e=>{
+ if(e.key==="Escape"){e.preventDefault();setOpen(false);setIndex(-1)}
+ if(matches.length&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();setOpen(true);setIndex(i=>e.key==="ArrowDown"?(i+1)%matches.length:i<=0?matches.length-1:i-1)}
+ }}/><button type="submit" aria-label="Search products">Search</button>
+ <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}<small>{p.category}</small></div>)}</div></form>
+}
+export function Details({product}){
+ return <dl className="sv-facts">{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
+}
+export function Photos({product,children}){
+ const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
+ const links=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
+ if(!links.length)return children;
+ return <div className="sv-photos"><button className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"} onClick={()=>setZoom(!zoom)}><img src={links[index]} referrerPolicy="no-referrer" alt={product.name+" view "+(index+1)} onError={()=>{setBroken([...broken,links[index]]);setIndex(0);setZoom(false)}}/></button>
+ <small>{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
+ {links.length>1&&<div>{links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>{setIndex(i);setZoom(false)}}><img src={url} referrerPolicy="no-referrer" alt=""/></button>)}</div>}</div>
+}
