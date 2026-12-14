@@ -21,7 +21,35 @@ export function validateStorefrontContent(body){
   if(banner.enabled&&!title)return {error:"Active banners need a title"};
   if(!validImage(imageUrl))return {error:"Use a valid HTTPS image URL"};
   if(!/^#(?:home|shop|gallery|about|contact)$/.test(href))return {error:"Banner link must point to an approved storefront page"};
-  ids.add(id);banners.push({id,title,subtitle,imageUrl,href,enabled:banner.enabled});
+  const startsAt=banner.startsAt??"",endsAt=banner.endsAt??"";
+  if(typeof startsAt!=="string"||typeof endsAt!=="string"||
+    (startsAt&&!Number.isFinite(bannerTime(startsAt)))||(endsAt&&!Number.isFinite(bannerTime(endsAt)))||
+    (startsAt&&endsAt&&bannerTime(startsAt)>=bannerTime(endsAt)))return {error:"Check banner "+(banners.length+1)+" dates. End time must be after start time (IST)."};
+  ids.add(id);banners.push({id,title,subtitle,imageUrl,href,enabled:banner.enabled,startsAt,endsAt});
  }
  return {content:{announcement:{enabled:announcement.enabled,text},banners}};
+}
+
+// Merchant-entered wall times are always in India Standard Time.
+export function bannerTime(text){
+ if(typeof text!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(text))return NaN;
+ const utc=Date.parse(text+":00Z");
+ if(!Number.isFinite(utc)||new Date(utc).toISOString().slice(0,16)!==text)return NaN;
+ return utc-330*60000;
+}
+export function bannerStatus(b,now=Date.now()){
+ if(!b.enabled)return "Draft";
+ if(!b.title?.trim())return "Incomplete";
+ const start=b.startsAt?bannerTime(b.startsAt):-Infinity;
+ const end=b.endsAt?bannerTime(b.endsAt):Infinity;
+ if(!(start<end))return "Invalid dates";
+ if(now<start)return "Scheduled";
+ return now<end?"Active":"Expired";
+}
+export function publicContent(data,now=Date.now()){
+ const announcement=data?.announcement;
+ return {
+  announcement:announcement?.enabled?announcement:{enabled:false,text:""},
+  banners:(data?.banners||[]).filter(b=>bannerStatus(b,now)==="Active")
+ };
 }

@@ -80,7 +80,8 @@ export default function Admin(){
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
  function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
  function isDraftDirty(){return editing&&savedDraft.current!==null&&JSON.stringify(draft)!==savedDraft.current}
- function confirmDiscard(){return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
+ const [homeDirty,setHomeDirty]=useState(false);
+ function confirmDiscard(){if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
  useEffect(()=>{const warn=e=>{if(isDraftDirty()){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
  function switchPage(value){if(!permittedSections.includes(value)||!confirmDiscard())return;setPage(value);setMobileMenu(false);setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
  function openAdd(){if(!confirmDiscard())return;const initial=fresh();setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(null);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
@@ -180,7 +181,7 @@ export default function Admin(){
      {page==="sales"&&<SalesInsights/>}
      {page==="activity"&&<AdminActivity/>}
      {page==="customers"&&<AdminCustomers/>}
-     {page==="storefront"&&<AdminStorefront/>}
+     {page==="storefront"&&<AdminStorefront onDirty={setHomeDirty}/>}
      {page==="reviews"&&<AdminReviews/>}
      {page==="categories"&&<AdminBusinessSettings section="categories"/>}
      {page==="business"&&<AdminBusinessSettings section="business"/>}
