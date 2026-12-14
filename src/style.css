@@ -1517,3 +1517,13 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-return-form button{align-self:flex-start}
 .sv-admin .sv-return-done{background:#edf6e9;padding:10px;border:1px solid #d3e8ce}
 @media(max-width:1000px){.sv-admin .sv-returns-grid{grid-template-columns:1fr}}
+
+/* Keep the entire bottle visible inside the landscape hero. */
+.site .sv-hero-live-photo .photo-frame{height:100%;aspect-ratio:auto;background:#efe4d2}
+.site .sv-hero-live-photo .photo-frame .product-image{object-fit:contain;object-position:center}
+.site .site-header .sv-header-shortcuts a{gap:6px;padding-inline:8px}
+@media(min-width:1024px){
+ .site .sv-retail-hero .hero-copy{padding-block:30px}
+ .site .sv-retail-hero .hero-foot{margin-top:26px}
+ .site .sv-retail-hero .hero-visual{padding-block:26px}
+}
