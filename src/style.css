@@ -1566,3 +1566,13 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
  .site .site-header .sv-global-search input{font-size:16px}
  .site .sv-photos .sv-zoom{height:240px}
 }
+
+.site .sv-pack-picker {min-width:0;color:#254634}
+.site .sv-pack-picker summary {cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:44px;background:#2b4935;color:#fffaf0;font:600 12px/1.3 system-ui;text-align:center;border-radius:5px}
+.site .sv-pack-picker summary::after {content:"+";margin-left:6px}
+.site .sv-pack-picker[open] {grid-column:1/-1}
+.site .sv-pack-picker[open] summary::after {content:"−"}
+.site .sv-pack-picker button {margin-top:5px}
+.site .sv-pack-picker button:disabled {opacity:.65;cursor:not-allowed}
+.site .sv-pack-picker a {display:block;padding:12px;text-align:center;font-size:13px}
+.site .sv-card-actions > button:only-child {grid-column:1/-1}
