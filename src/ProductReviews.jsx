@@ -3,7 +3,7 @@ import React,{useEffect,useState} from "react";
 const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
 export function ReviewHighlights(){
  const [items,setItems]=useState([]);
- useEffect(()=>{let live=true;fetch("/api/reviews/highlights",{cache:"no-store"}).then(r=>r.ok?r.json():{items:[]}).then(data=>{if(live)setItems(Array.isArray(data.items)?data.items:[])}).catch(()=>{});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;fetch("/api/reviews/highlights",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{items:[]}).then(data=>{if(live)setItems(Array.isArray(data.items)?data.items:[])}).catch(()=>{});return()=>{live=false}},[]);
  if(!items.length)return null;
  return <section className="section-block sv-verified-review-section"><div className="section-intro"><div><p className="eyebrow">GENUINE CUSTOMER FEEDBACK</p><h2>From verified <em>purchases.</em></h2><p>Only reviews associated with delivered orders and approved for publication are shown.</p></div></div><div className="sv-review-grid">{items.map(item=><article className="sv-review-card" key={item.id}><span aria-label={item.rating+" out of 5 stars"}>{stars(item.rating)}</span><p>{item.text}</p><small>Verified purchase · {item.code}</small></article>)}</div></section>;
 }
@@ -11,7 +11,7 @@ export default function ProductReviews({code}){
  const [data,setData]=useState({summary:{count:0},items:[]}),[loading,setLoading]=useState(true);
  const [rating,setRating]=useState(5),[text,setText]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  useEffect(()=>{let live=true;setLoading(true);setMessage("");setText("");
-  fetch("/api/reviews/product/"+encodeURIComponent(code),{cache:"no-store"}).then(r=>r.ok?r.json():{summary:{count:0},items:[]})
+  fetch("/api/reviews/product/"+encodeURIComponent(code),{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{summary:{count:0},items:[]})
   .then(data=>{if(live)setData(data)}).catch(()=>{}).finally(()=>{if(live)setLoading(false)});
   return()=>{live=false};
  },[code]);
