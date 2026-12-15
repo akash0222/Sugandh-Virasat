@@ -143,3 +143,42 @@
  .site .collection-page .search-field input{font-size:16px;min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.site .sv-tile{transition:none}}
+
+
+/* Heritage design tokens and editorial homepage refinement. */
+.site {
+ --heritage-green:#123d2b;
+ --heritage-gold:#c5a059;
+ --heritage-cream:#faf5e9;
+ --heritage-ink:#252525;
+ --heritage-radius:8px;
+ --heritage-gutter:clamp(16px,5vw,80px);
+}
+.site .site-header{background:var(--heritage-cream);border-bottom:1px solid #d8c7a5}
+.site .site-header .brand{color:var(--heritage-green)}
+.site .site-header nav>a[aria-current=page]{color:var(--heritage-green);border-bottom:2px solid var(--heritage-gold)}
+.site .site-header .sv-global-search{border-radius:var(--heritage-radius)}
+.site .sv-retail-hero{background:linear-gradient(115deg,#faf5e9,#eee1c8);gap:clamp(20px,4vw,64px)}
+.site .sv-retail-hero .hero-copy h1{color:var(--heritage-green)}
+.site .sv-retail-hero .hero-copy h1 em{color:#795a2b}
+.site .sv-retail-hero .hero-actions .btn{background:var(--heritage-green);color:#fff;border-color:var(--heritage-green);border-radius:var(--heritage-radius)}
+.site .sv-retail-hero .hero-actions .btn:hover{background:#24543d}
+.site .sv-retail-hero .sv-hero-live-product{border-radius:var(--heritage-radius)}
+.site .sv-retail-hero .sv-hero-live-photo{border-radius:4px}
+.site .sv-retail-category-grid{gap:clamp(10px,1.5vw,24px)}
+.site .sv-retail-categories .sv-retail-category{border-radius:var(--heritage-radius);min-width:0;overflow-wrap:anywhere}
+.site .sv-retail-editorial{background:var(--heritage-green)}
+.site .sv-retail-editorial-art{border-radius:var(--heritage-radius)}
+.site .sv-retail-assurance>div{min-width:0;overflow-wrap:anywhere}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-home-recent) .section-intro{gap:12px;flex-wrap:wrap}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-home-recent) .section-intro h2{color:var(--heritage-green)}
+@media(min-width:801px){
+ .site .site-header nav>a{display:inline-flex;align-items:center;min-height:40px}
+}
+@media(max-width:800px){
+ .site .site-header .menu-trigger{min-height:44px}
+ .site .sv-retail-hero{gap:12px}
+ .site .sv-retail-hero .hero-copy{padding-block:24px 8px}
+ .site .sv-retail-hero .hero-visual{padding-block:8px 24px}
+ .site .sv-retail-hero .hero-actions .btn{min-height:48px}
+}
