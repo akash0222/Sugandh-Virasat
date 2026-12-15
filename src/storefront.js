@@ -1,6 +1,12 @@
+import {matchingListing} from "./catalogue-media.js";
 export function productNotes(product){
  const description=product.description||"";
  if(!/product listing\..*to be confirmed by the merchant\.?$/i.test(description))return description;
+ const label=matchingListing(product);
+ if(label&&product.sizes?.length){
+  const packs=new Intl.ListFormat("en-IN",{type:"disjunction"}).format(product.sizes);
+  return label+" in "+packs+". "+(product.category==="Rose Water"?"Check the label for ingredients and intended use.":product.category==="Agarbatti"?"Compare the cost per stick below.":"Compare sticks and cones separately by unit price.");
+ }
  return product.name+" is offered in "+product.sizes.join(", ")+". Contact us for ingredients and packaging details.";
 }
 export function addSelection(list,product,size){

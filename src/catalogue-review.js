@@ -1,3 +1,4 @@
+import {searchThumbnail,storefrontMedia} from "./catalogue-media.js";
 import {attributes} from "../api/merchandising.js";
 export const photosOf=p=>[...new Set([p.imageUrl,...(p.gallery||[])].map(x=>x?.trim()).filter(Boolean))];
 export const missingDetails=p=>Object.entries(attributes).filter(([key])=>!p[key]?.trim()).map(([,label])=>label);
@@ -16,7 +17,8 @@ export function packReview(p){
  });
 }
 export const checks={
- "Missing photos":p=>!photosOf(p).length,
+ "Missing photos":p=>!storefrontMedia(p).imageUrl,
+ "Search thumbnails":p=>photosOf(p).some(searchThumbnail),
  "Incomplete details":p=>!p.description?.trim()||missingDetails(p).length>0,
  "Unpublished prices":p=>!p.showPrice||p.sizes.some(s=>!(Number(p.prices?.[s])>0)),
  "Review pack prices":p=>packReview(p).some(r=>r.alternative)

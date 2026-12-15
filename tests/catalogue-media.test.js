@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {lifestyleProducts} from '../api/lifestyle-catalogue.js';
+import {productNotes} from '../src/storefront.js';
+import {storefrontMedia,lifestyleConcept} from '../src/catalogue-media.js';
+import {localImageProps} from '../src/responsive-images.js';
+import {checks} from '../src/catalogue-review.js';
+test('each lifestyle listing has a matching WebP and responsive sizes',()=>{
+ for(const p of lifestyleProducts){
+  const url=lifestyleConcept(p);
+  assert.equal(url,'/products/'+p.code+'.webp');
+  assert.equal(readFileSync('public'+url).toString('ascii',8,12),'WEBP');
+  assert.match(localImageProps(url,'45vw').srcSet,/480w/);
+  assert.equal(lifestyleConcept({...p,name:'Other'}),null);
+  assert.ok(productNotes(p).includes(p.sizes[0]));
+  assert.equal(productNotes({...p,description:'Merchant copy'}),'Merchant copy');
+ }
+});
+test('search thumbnails stay editable but are excluded from the storefront',()=>{
+ const p={imageUrl:'https://encrypted-tbn0.gstatic.com/images?q=abc'};
+ assert.ok(checks['Missing photos'](p));
+ assert.ok(checks['Search thumbnails'](p));
+ const imageUrl='https://example.org/cover.webp';
+ assert.deepEqual(storefrontMedia({...p,gallery:[imageUrl,imageUrl]}),{imageUrl,gallery:[]});
+ assert.deepEqual(storefrontMedia({imageUrl,gallery:[p.imageUrl]}),{imageUrl,gallery:[]});
+});
