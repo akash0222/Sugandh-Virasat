@@ -1,0 +1,45 @@
+name: Dependency security audit
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '30 3 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Audit application dependencies
+        run: |
+          mkdir -p security-report
+          npm audit --omit=dev --json --audit-level=high > security-report/production.json
+      - name: Audit complete application dependency tree
+        if: success() || failure()
+        run: |
+          mkdir -p security-report
+          npm audit --json > security-report/all.json || true
+          npm ls --all --json > security-report/tree.json || true
+      - name: Audit isolated Lighthouse tooling
+        if: success() || failure()
+        run: |
+          mkdir -p security-report
+          mkdir -p "$RUNNER_TEMP/lighthouse-audit"
+          cd "$RUNNER_TEMP/lighthouse-audit"
+          npm init -y
+          npm install --ignore-scripts --no-audit --no-fund --save-exact @lhci/cli@0.15.1
+          npm audit --json > "$GITHUB_WORKSPACE/security-report/lighthouse.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-security-report
+          path: security-report/
+          retention-days: 14
