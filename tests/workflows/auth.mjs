@@ -90,5 +90,35 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items.find(o=>o.id===cancel.body.orderId).cancellation,"Approved"));
  assert.equal(await stock(),3);
  await customer("post","customer/logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
+ // Exercise real staff cookies and authorization middleware against the disposable database.
+ const roles={catalog:["overview","products","commerce"],fulfillment:["overview","orders"],support:["overview","enquiries","customers"],analyst:["overview","sales"]};
+ const allowed={catalog:["products","inventory/export"],fulfillment:["orders","orders/export"],support:["enquiries","customers"],analyst:["sales-insights"]};
+ const staffPassword="FixtureStrong#12345";
+ const staffLogin=username=>api.post("/api/admin/login").send({username,password:staffPassword});
+ for(const [role,sections] of Object.entries(roles)){
+  const username="fixture."+role;
+  const created=await owner("post","staff").send({username,role,password:staffPassword}).expect(201);
+  const staffId=created.body.id;
+  const token=cookie(await staffLogin(username).expect(200));
+  const staff=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",token);
+  await staff("get","session").expect(200).expect(r=>{assert.equal(r.body.role,role);assert.deepEqual(r.body.sections,sections)});
+  for(const path of Object.values(allowed).flat())await staff("get",path).expect(allowed[role].includes(path)?200:403);
+  for(const [method,path] of [["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
+   await staff(method,path).expect(403);
+  }
+  const directory=await owner("get","staff").expect(200);
+  const entry=directory.body.items.find(x=>x.id===staffId);
+  assert.equal(entry.role,role);assert.equal(entry.active,true);
+  assert.equal("passwordHash" in entry,false);assert.equal("tokenVersion" in entry,false);
+  await owner("patch","staff/"+staffId).send({role:"analyst",active:true}).expect(200);
+  await staff("get","session").expect(401);
+  const newToken=cookie(await staffLogin(username).expect(200));
+  await api.get("/api/admin/session").set("Cookie",newToken).expect(200).expect(r=>assert.equal(r.body.role,"analyst"));
+  await owner("patch","staff/"+staffId).send({role:"analyst",active:false}).expect(200);
+  await api.get("/api/admin/session").set("Cookie",newToken).expect(401);
+  await staffLogin(username).expect(401);
+ }
+ await api.get("/api/admin/products").expect(401);
+ await api.put("/api/admin/storefront/content").send({}).expect(401);
  await owner("post","logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
 });

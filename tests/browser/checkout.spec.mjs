@@ -1,0 +1,64 @@
+import {test,expect} from '@playwright/test';
+const product={code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',notes:'Rose petals',active:true,showPrice:true,trackInventory:true,sizes:['3 ml'],prices:{'3 ml':200},availability:{'3 ml':true},maxOrderQuantity:{'3 ml':3}};
+async function setup(page,{signedIn=true,seed=true,conflict=false}={}){
+ const orders=[];
+ if(seed)await page.addInitScript(()=>{if(!sessionStorage.getItem('fixture-seeded')){sessionStorage.setItem('sv_cart',JSON.stringify([{code:'TEST-ROSE',size:'3 ml',quantity:1}]));sessionStorage.setItem('fixture-seeded','1')}});
+ await page.route('**/api/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),path=url.pathname,method=req.method();
+  if(method==='GET'){
+   if(path==='/api/products')return route.fulfill({json:{items:[product]}});
+   if(path==='/api/customer/session')return route.fulfill(signedIn?{json:{email:'fixture@example.invalid',paymentTest:false}}:{status:401,json:{}});
+   if(path==='/api/customer/coupon/offers')return route.fulfill({json:{items:[]}});
+   if(path==='/api/shipping/check')return route.fulfill({json:url.searchParams.get('pincode')==='110001'?{available:true,shipping:60,city:'New Delhi',state:'Delhi'}:{available:false,reason:'Fixture PIN not serviceable'}});
+   if(path==='/api/storefront/bestsellers')return route.fulfill({json:{codes:[]}});
+  }
+  if(method==='POST'&&path==='/api/customer/coupon/preview'){
+   const body=req.postDataJSON();
+   return route.fulfill(body.code==='SAVE50'?{json:{code:'SAVE50',discount:50}}:{status:400,json:{error:'Fixture coupon invalid'}});
+  }
+  if(method==='POST'&&path==='/api/orders'){
+   orders.push(req.postDataJSON());
+   return route.fulfill(conflict?{status:409,json:{code:'REVIEW_TOTAL',error:'Order total changed'}}:{json:{orderId:'FIXTURE-ORDER-1',total:210,shipping:60,discount:50}});
+  }
+  return route.fulfill({status:403,json:{error:'Unmocked API blocked'}});
+ });
+ return orders;
+}
+const place=page=>page.getByRole('button',{name:/Place COD order/});
+const payable=page=>page.locator('.sv-payable strong');
+async function cart(page){await page.goto('/#cart');await expect(page.locator('.sv-cart-line')).toHaveCount(1);await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose')}
+async function coupon(page,code){await page.getByLabel('Have a coupon?').fill(code);await page.getByRole('button',{name:'Apply',exact:true}).click()}
+async function address(page){await page.getByLabel('PIN code').fill('110001');await expect(page.getByLabel('City',{exact:true})).toHaveValue('New Delhi');await page.getByLabel('Full name').fill('Fixture Customer');await page.getByLabel('Mobile number').fill('9999999999');await page.getByLabel('Delivery address').fill('Fixture test address only')}
+test('product add, stock cap and removal',async({page})=>{
+ await setup(page,{seed:false});await page.goto('/product/TEST-ROSE');
+ await page.getByRole('group',{name:'Choose pack / bottle size'}).getByRole('button',{name:'3 ml',exact:true}).click();
+ await page.getByRole('button',{name:/Buy now/i}).click();
+ await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
+ const plus=page.getByRole('button',{name:'Increase quantity for Fixture Rose 3 ml'});
+ await plus.click();await plus.click();await expect(plus).toBeDisabled();
+ await expect(page.locator('.sv-line-total')).toHaveText('₹600.00');
+ await page.getByRole('button',{name:'Decrease quantity for Fixture Rose 3 ml'}).click();
+ await expect(page.locator('.sv-line-total')).toHaveText('₹400.00');
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Remove',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Your bag is empty'})).toBeVisible();
+});
+test('signed-out checkout blocked even with valid delivery',async({page})=>{
+ const orders=await setup(page,{signedIn:false});await cart(page);await address(page);
+ await expect(payable(page)).toHaveText('₹260.00');await expect(place(page)).toBeDisabled();expect(orders).toHaveLength(0);
+});
+test('delivery rejection and coupon invalidation on quantity change',async({page})=>{
+ await setup(page);await cart(page);
+ await page.getByLabel('PIN code').fill('999999');await expect(page.getByText('Fixture PIN not serviceable')).toBeVisible();await expect(place(page)).toBeDisabled();
+ await address(page);await expect(payable(page)).toHaveText('₹260.00');
+ await coupon(page,'INVALID');await expect(page.getByText('Fixture coupon invalid')).toBeVisible();
+ await coupon(page,'SAVE50');await expect(payable(page)).toHaveText('₹210.00');
+ await page.getByRole('button',{name:'Increase quantity for Fixture Rose 3 ml'}).click();
+ await expect(payable(page)).toHaveText('₹460.00');await expect(page.getByText('Coupon SAVE50 applied:',{exact:false})).toHaveCount(0);
+});
+for(const conflict of [false,true])test(conflict?'changed total blocks repeat checkout':'COD confirmation and exact reviewed payload',async({page})=>{
+ const orders=await setup(page,{conflict});await cart(page);await address(page);await coupon(page,'SAVE50');
+ await expect(payable(page)).toHaveText('₹210.00');await place(page).click();
+ if(conflict){await expect(page.getByText('Order total changed')).toBeVisible();await expect(place(page)).toBeDisabled();await expect(page.getByRole('button',{name:'Refresh shopping bag'})).toBeVisible()}
+ else{await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();await expect(page.getByText('FIXTURE-ORDER-1')).toBeVisible()}
+ expect(orders).toHaveLength(1);expect(orders[0]).toMatchObject({items:[{code:'TEST-ROSE',size:'3 ml',quantity:1}],couponCode:'SAVE50',pincode:'110001',review:{subtotal:20000,shipping:6000,discount:5000,total:21000}});expect(orders[0].requestId).toMatch(/^[0-9a-f-]{36}$/i);
+});
