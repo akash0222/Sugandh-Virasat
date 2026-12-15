@@ -107,7 +107,7 @@ const [bestSellerCodes,setBestSellerCodes]=useState([]);
 const [businessInfo,setBusinessInfo]=useState(null);
 const [homeContent,setHomeContent]=useState({announcement:{enabled:false,text:""},banners:[]});
 const [enquirySent,setEnquirySent]=useState(false);
-useEffect(()=>{let live=true;fetch("/api/storefront/business",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(live&&d?.categories)setBusinessInfo(d)}).catch(()=>{});return()=>{live=false}},[]);
+useEffect(()=>{let live=true;fetch("/api/storefront/business",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():null).then(d=>{if(live&&d?.categories)setBusinessInfo(d)}).catch(()=>{});return()=>{live=false}},[]);
 
 const [storeConfig,setStoreConfig]=useState(null),[storeConfigState,setStoreConfigState]=useState("loading"),[catalogueAttempt,setCatalogueAttempt]=useState(0);
 const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[packChoice,setPackChoice]=useState(null),[bag,setBag]=useState([]),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
@@ -119,7 +119,7 @@ useEffect(()=>{
   if(pending||document.hidden)return;
   pending=true;
   try{
-   const response=await fetch("/api/storefront/content",{cache:"no-store",signal:controller.signal});
+   const response=await fetch("/api/storefront/content",{cache:"default",credentials:"omit",signal:controller.signal});
    if(response.ok){
     const data=await response.json();
     if(data?.announcement&&Array.isArray(data.banners))setHomeContent(data);
@@ -179,7 +179,7 @@ useEffect(()=>{
 },[]);
 useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");fetch("/api/products",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(json=>{if(active&&Array.isArray(json.items)){setProducts(json.items.map((p,i)=>({...p,imageUrl:p.imageUrl||p.gallery?.[0]||"",notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState("offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
 useEffect(()=>{let alive=true;fetch("/api/storefront-config").then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
-useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"no-store"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
+useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
 const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
 const filtered=useMemo(()=>discoverProducts(products,{category,search,sort,codOnly,minPrice,maxPrice}),[products,category,search,sort,codOnly,minPrice,maxPrice]);
 const activeBanners=(homeContent.banners||[]).filter(b=>b.enabled&&b.title);
