@@ -13,8 +13,9 @@ export function pageMeta(page,product,state){
  const missing=detail&&!item&&state==="ready";
  const label=detail?(item?.name||(missing?"Product unavailable":"Product details")):titles[page];
  const title=label?label+" | "+brand:brand+" | Shop Attars, Gulab Jal & Incense";
- const description=(item?.notes||item?.description||"Discover attars, rose water and incense at Sugandh Virasat. Explore available packs and prices for Cash on Delivery.").trim().slice(0,180);
- const url=item?origin+productPath(item.code):detail?null:origin+"/";
+ const fallback="Discover attars, rose water and incense at Sugandh Virasat. Explore available packs and prices for Cash on Delivery.";
+ const description=([item?.notes,item?.description].find(value=>typeof value==="string"&&value.trim())||fallback).trim().replace(/\s+/g," ").slice(0,180);
+ const url=privatePages.has(page)?null:item?origin+productPath(item.code):detail?null:origin+"/";
  const image=/^https:\/\//i.test(item?.imageUrl)?item.imageUrl:null;
  const offers=sellableSizes(item).map(size=>({
   "@type":"Offer",name:item.name+" · "+size,url,priceCurrency:"INR",price:item.prices[size].toFixed(2),availability:"https://schema.org/InStock"
@@ -40,6 +41,10 @@ export function updateHead(meta){
  set("og:url",meta.url);
  set("og:image",meta.image);
  set("og:type",meta.schema?"product":"website");
+ set("twitter:card",meta.image?"summary_large_image":"summary");
+ set("twitter:title",meta.title);
+ set("twitter:description",meta.description);
+ set("twitter:image",meta.image);
  let canonical=document.head.querySelector('link[rel="canonical"]');
  if(meta.url){
   if(!canonical){canonical=document.createElement("link");canonical.rel="canonical";document.head.append(canonical)}
