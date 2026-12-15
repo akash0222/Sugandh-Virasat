@@ -95,7 +95,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const roles={catalog:["overview","products","commerce"],fulfillment:["overview","orders"],support:["overview","enquiries","customers"],analyst:["overview","sales"]};
  const allowed={catalog:["products","inventory/export"],fulfillment:["orders","orders/export"],support:["enquiries","customers"],analyst:["sales-insights"]};
  const staffPassword="FixtureStrong#12345";
- const staffLogin=async username=>api.post("/api/admin/login").send({username,password:staffPassword});
+ const staffLogin=username=>api.post("/api/admin/login").send({username,password:staffPassword});
  for(const [role,sections] of Object.entries(roles)){
   const username="fixture."+role;
   const created=await owner("post","staff").send({username,role,password:staffPassword}).expect(201);
