@@ -1,0 +1,10 @@
+import express from 'express';
+import path from 'node:path';
+const app=express(),dist=path.resolve('dist');
+const product={code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',notes:'Rose petals',active:true,showPrice:true,trackInventory:true,sizes:['3 ml'],prices:{'3 ml':200},availability:{'3 ml':true},maxOrderQuantity:{'3 ml':3},imageUrl:'/products/SV-001.webp',gallery:['/products/SV-001.webp']};
+app.get('/api/products',(_,res)=>res.json({items:[product]}));
+app.get('/api/storefront/bestsellers',(_,res)=>res.json({codes:[]}));
+app.use('/api',(_,res)=>res.status(403).json({error:'Isolated performance fixture'}));
+app.use(express.static(dist));
+app.get('*',(_,res)=>res.sendFile(path.join(dist,'index.html')));
+app.listen(4175,'127.0.0.1',()=>console.log('Performance fixture ready'));
