@@ -26,3 +26,14 @@ test("sitemap only emits unique product paths with valid codes",()=>{
  assert.ok(xml.includes(origin+"/product/SV-002"));
  assert.ok(!xml.includes("</loc></loc>"));
 });
+
+test("metadata normalizes descriptions and handles missing or malformed notes",()=>{
+ assert.equal(pageMeta("product",{...item,notes:"  ",description:"Fresh   floral\nattar"},"ready").description,"Fresh floral attar");
+ assert.equal(pageMeta("product",{...item,notes:42},"ready").description,"Floral");
+});
+test("private screens do not advertise a public canonical URL",()=>{
+ for(const page of ["cart","account","my-orders","track-order","wishlist","admin"]){
+  assert.equal(pageMeta(page).url,null);
+  assert.equal(pageMeta(page).robots,"noindex,nofollow");
+ }
+});
