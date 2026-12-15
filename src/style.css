@@ -1600,3 +1600,26 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-zone :is(p,small),.site .sv-cancel-review strong{flex-basis:100%;margin:0;color:#435441}
 .site .sv-zone legend{font-weight:700;padding:0 6px}
 .site .sv-cancel-review{padding:12px;border-left:3px solid #9b7642;background:#fcfaf3}
+
+/* Admin workspace: compact navigation, visible focus and resilient forms. */
+.sv-admin .sv-sidebar-brand{margin-bottom:38px}
+.sv-admin .sv-sidebar-controls{margin-top:-24px}
+.sv-admin .sv-admin-nav-group{margin-bottom:14px}
+.sv-admin .sv-sidebar nav button{min-height:44px;padding-block:10px}
+.sv-admin :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #9b7642;outline-offset:3px}
+.sv-admin .sv-sidebar :is(button,a):focus-visible{outline-color:#f0ce91;outline-offset:-3px}
+.sv-admin .sv-workspace,.sv-admin .sv-workspace-inner,.sv-admin .sv-panel,.sv-admin .sv-form-grid>*{min-width:0}
+.sv-admin .sv-panel-heading{flex-wrap:wrap}
+.sv-admin .sv-panel-heading>*{min-width:0;overflow-wrap:anywhere}
+.sv-admin :is(.sv-form-grid,.sv-staff-create,.sv-coupon-create,.sv-business-profile-fields) :is(input,select,textarea){min-width:0;max-width:100%}
+@media(min-width:801px){
+ .sv-admin .sv-sidebar{position:sticky;top:0;align-self:start;min-height:100vh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:800px){
+ .sv-admin .sv-workspace-header{height:auto;min-height:68px;flex-wrap:wrap;padding-block:10px;gap:8px}
+ .sv-admin .sv-workspace-inner{padding-inline:12px}
+ .sv-admin .sv-panel-heading{margin-bottom:16px}
+ .sv-admin .sv-mobile-nav{min-width:44px;min-height:44px}
+ .sv-admin :is(.sv-form-grid,.sv-staff-create,.sv-coupon-create,.sv-business-profile-fields) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+ .sv-admin :is(.sv-staff-table,.sv-coupon-table){max-width:100%;overscroll-behavior-inline:contain}
+}
