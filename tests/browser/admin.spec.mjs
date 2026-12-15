@@ -1,8 +1,13 @@
 import {test,expect} from '@playwright/test';
 const revision='2026-01-01T10:00:00Z';
-async function setup(page,{signedIn=true}={}){
+async function setup(page,{signedIn=true,photoReview=false}={}){
  let authorized=signedIn;
  let products=[{id:'p1',code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',sizes:['3 ml'],prices:{'3 ml':200},active:true,showPrice:true,trackInventory:true,stock:{'3 ml':2},updatedAt:revision}];
+ if(photoReview){
+  products[0].imageUrl='https://encrypted-tbn0.gstatic.com/images?q=fixture';
+  products.push({...products[0],id:'p2',code:'TEST-OUD',name:'Fixture Oud',imageUrl:'https://example.invalid/cover.jpg'});
+  await page.route('https://**/*',route=>route.abort());
+ }
  let orders=[{id:'FIXTURE-00000001',name:'Fixture Customer',status:'New',total:260,subtotal:200,shipping:60,createdAt:revision,items:[{name:'Fixture Rose',size:'3 ml',quantity:1,lineTotal:200}]}];
  let coupons=[],content={announcement:{enabled:false,text:''},banners:[]};
  const writes=[],session={role:'owner',sections:['overview','products','enquiries','orders','commerce','coupons','storefront']};
@@ -99,4 +104,21 @@ test('banner creation and save',async({page})=>{
  await page.getByRole('button',{name:'Save homepage content'}).click();
  await expect(page.getByText(/Homepage content saved/)).toBeVisible();
  expect(writes[0].body.banners[0]).toMatchObject({title:'Fixture promotion',enabled:true,href:'#shop'});
+});
+
+test('catalogue photo filters distinguish search thumbnails from merchant images without writes',async({page})=>{
+ const writes=await setup(page,{photoReview:true});
+ const rows=page.locator('.sv-product-table tbody tr');
+ await nav(page,'Products');
+ await expect(rows).toHaveCount(2);
+ const group=page.getByRole('group',{name:'Catalogue checks'});
+ for(const name of [/Search thumbnails/,/Missing photos/]){
+  const filter=group.getByRole('button',{name});
+  await filter.click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Fixture Rose');
+  await filter.click();
+  await expect(rows).toHaveCount(2);
+ }
+ expect(writes).toEqual([]);
 });
