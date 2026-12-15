@@ -1,0 +1,10 @@
+.site .sv-cart-line .bag-item{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+.site .bag-item>div{display:grid;gap:4px}
+.site .bag-picture{flex:0 0 68px;text-align:center}
+.site .bag-picture img{display:block;width:68px;height:78px;object-fit:contain;background:#f8f3ea;border-radius:6px}
+.site .sv-cart-line .bag-picture small{font-size:11px;color:#65563e}
+.site .sv-cart-checkout .pin-result{display:grid;gap:4px;padding:12px 14px;margin:10px 0 15px;background:#eff5ec;border-left:3px solid #416448;color:#263f30;font:14px/1.45 system-ui;overflow-wrap:anywhere}
+.site .pin-result a{text-decoration:underline;text-underline-offset:3px}
+.site .sv-cart-checkout .pin-guide{font:13px/1.5 system-ui;color:#495b50;margin:8px 0 12px}
+.site .sv-cart-checkout .bag-signin{display:flex;justify-content:center;text-align:center;width:100%;margin:10px 0;white-space:normal}
+@media(max-width:680px){.site .sv-cart-line .bag-item{width:100%}}

@@ -62,3 +62,17 @@ for(const conflict of [false,true])test(conflict?'changed total blocks repeat ch
  else{await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();await expect(page.getByText('FIXTURE-ORDER-1')).toBeVisible()}
  expect(orders).toHaveLength(1);expect(orders[0]).toMatchObject({items:[{code:'TEST-ROSE',size:'3 ml',quantity:1}],couponCode:'SAVE50',pincode:'110001',review:{subtotal:20000,shipping:6000,discount:5000,total:21000}});expect(orders[0].requestId).toMatch(/^[0-9a-f-]{36}$/i);
 });
+test('PIN feedback updates with free delivery and clears stale dates',async({page})=>{
+ await setup(page,{signedIn:false});
+ await page.route('**/api/shipping/check?*',route=>route.fulfill({json:{available:true,shipping:0,minDays:2,maxDays:4}}));
+ await cart(page);
+ const pin=page.getByLabel('PIN code');
+ await pin.fill('201307');
+ await expect(page.locator('.pin-result')).toContainText('Free delivery');
+ await expect(page.locator('.pin-result')).toContainText('Estimated delivery');
+ await expect(page.getByRole('link',{name:/Sign in to continue checkout/})).toHaveAttribute('href','#account');
+ await pin.fill('201');
+ await expect(page.locator('.pin-result')).toHaveCount(0);
+ await expect(payable(page)).toHaveCount(0);
+ await expect(place(page)).toBeDisabled();
+});

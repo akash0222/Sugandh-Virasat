@@ -1,10 +1,14 @@
 export function getPin(){try{return sessionStorage.getItem("sv_pin")||""}catch{return ""}}
 export function keepPin(value){try{sessionStorage.setItem("sv_pin",value)}catch{}}
-export function estimate(q){
- if(!q?.available||q.minDays==null||q.maxDays==null)return "";
- const fmt=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"});
- const day=n=>fmt.format(Date.now()+n*86400000);
- return "Estimated delivery "+day(q.minDays)+(q.minDays===q.maxDays?"":" – "+day(q.maxDays));
+export function estimate(q,now=Date.now()){
+ if(!q?.available||![q.minDays,q.maxDays].every(n=>Number.isInteger(n)&&n>=0&&n<=99)||q.maxDays<q.minDays)return "";
+ const zone="Asia/Kolkata";
+ const year=new Intl.DateTimeFormat("en-IN",{year:"numeric",timeZone:zone});
+ const end=now+q.maxDays*86400000;
+ const fmt=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",timeZone:zone,
+  ...(year.format(now)!==year.format(end)?{year:"numeric"}:{})});
+ const start=fmt.format(now+q.minDays*86400000);
+ return "Estimated delivery "+start+(q.minDays===q.maxDays?"":" – "+fmt.format(end));
 }
 export function readDraft(){
  const empty={name:"",phone:"",address:"",city:"",state:"",notes:"",website:""};
