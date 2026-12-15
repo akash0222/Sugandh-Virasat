@@ -123,3 +123,34 @@
 @media(max-width:360px){
  .site .detail-layout .sv-product-purchase-actions{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Checkout and account presentation */
+.site .sv-cart-page .page-heading,.site .sv-customer-account .page-heading{margin-bottom:24px}
+.site .sv-checkout-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.site .sv-checkout-progress li{min-width:0;flex-wrap:wrap;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.site .sv-checkout-progress li small{display:block;flex-basis:100%;font-size:12px;color:#526354}
+.site .sv-cart-list,.site .sv-cart-checkout,.site .sv-cart-success{border-radius:12px;min-width:0}
+.site .sv-cart-line{gap:16px;overflow-wrap:anywhere}
+.site .sv-cart-line .sv-line-total{font-size:18px;color:#123d2b}
+.site .sv-checkout-summary-heading{margin:20px 0 8px;color:#123d2b;font-size:20px}
+.site .sv-cart-checkout .sv-payable{background:#e8efe5;border-radius:8px;padding:14px;color:#123d2b;gap:10px;flex-wrap:wrap}
+.site .sv-cart-checkout .sv-payable strong{font-size:22px}
+.site .sv-cart-checkout form>.btn{width:100%;min-height:50px;border-radius:8px;white-space:normal}
+.site .sv-cart-checkout .sv-checkout-gate,.site .sv-cart-checkout .sv-coupon-box{border-radius:8px}
+.site .sv-customer-account .sv-account-welcome,.site .sv-customer-account .sv-account-panel,.site .sv-customer-account .sv-account-stat{border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.site .sv-customer-account .sv-account-actions{flex-wrap:wrap}
+.site .sv-customer-account .sv-account-actions :is(button,a){min-height:44px;white-space:normal}
+.site .sv-customer-account .sv-account-order{min-width:0;overflow-wrap:anywhere}
+.site :is(.sv-cart-page,.sv-customer-account) :is(button,a,input,textarea):focus-visible{outline:2px solid #795a2b;outline-offset:3px}
+@media(max-width:800px){
+ .site .sv-cart-page .sv-cart-layout,.site .sv-customer-account .sv-account-dashboard-grid{grid-template-columns:minmax(0,1fr)}
+ .site .sv-cart-checkout :is(input:not([type=checkbox]),textarea),.site .sv-customer-account :is(input,textarea){font-size:16px;min-width:0;max-width:100%}
+ .site .sv-checkout-progress{gap:6px}
+ .site .sv-checkout-progress li{padding:8px;font-size:12px}
+ .site .sv-customer-account .sv-account-welcome{flex-wrap:wrap}
+ .site .sv-customer-account .sv-account-welcome-copy{min-width:0}
+}
+@media(max-width:420px){
+ .site .sv-customer-account .sv-account-overview{grid-template-columns:minmax(0,1fr)}
+ .site .sv-cart-checkout .sv-cart-fields{grid-template-columns:minmax(0,1fr)}
+}
