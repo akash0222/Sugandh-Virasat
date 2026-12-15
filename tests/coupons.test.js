@@ -36,3 +36,15 @@ test("coupon management and signed-in preview deny unauthenticated users",async(
  assert.equal((await request(app).patch("/api/admin/coupons/WELCOME10").send({active:false})).status,401);
  assert.equal((await request(app).post("/api/customer/coupon/preview").send({code:"WELCOME10",subtotal:700})).status,401);
 });
+
+test("accepts valid decimal coupon amounts despite floating point representation",()=>{
+ assert.equal(validateCoupon({...sample,value:19.99,minimumSubtotal:499.99}).error,undefined);
+ assert.equal(validateCoupon({...sample,type:"fixed",value:"10.29"}).coupon.value,10.29);
+ assert.ok(validateCoupon({...sample,value:10.291}).error);
+});
+test("rejects coerced coupon amounts and missing dates",()=>{
+ for(const value of [true,null,[],{}, "", "1e2"])assert.ok(validateCoupon({...sample,value}).error);
+ for(const minimumSubtotal of [null,false,[],""])assert.ok(validateCoupon({...sample,minimumSubtotal}).error);
+ assert.ok(validateCoupon({...sample,maxUses:true}).error);
+ assert.ok(validateCoupon({...sample,startsAt:null}).error);
+});
