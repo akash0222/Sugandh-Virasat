@@ -1,0 +1,102 @@
+import {test,expect} from '@playwright/test';
+const revision='2026-01-01T10:00:00Z';
+async function setup(page,{signedIn=true}={}){
+ let authorized=signedIn;
+ let products=[{id:'p1',code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',sizes:['3 ml'],prices:{'3 ml':200},active:true,showPrice:true,trackInventory:true,stock:{'3 ml':2},updatedAt:revision}];
+ let orders=[{id:'FIXTURE-00000001',name:'Fixture Customer',status:'New',total:260,subtotal:200,shipping:60,createdAt:revision,items:[{name:'Fixture Rose',size:'3 ml',quantity:1,lineTotal:200}]}];
+ let coupons=[],content={announcement:{enabled:false,text:''},banners:[]};
+ const writes=[],session={role:'owner',sections:['overview','products','enquiries','orders','commerce','coupons','storefront']};
+ await page.route('**/api/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname,method=req.method();
+  const ok=json=>route.fulfill({json}),fail=(status,error)=>route.fulfill({status,json:{error}});
+  if(path==='/api/admin/session'&&method==='GET')return authorized?ok(session):fail(401,'Sign in required');
+  if(path==='/api/admin/login'&&method==='POST'){
+   const b=req.postDataJSON();if(b.username!=='fixture-admin'||b.password!=='fixture-only')return fail(401,'Fixture invalid credentials');
+   authorized=true;return ok(session);
+  }
+  if(!authorized)return fail(401,'Sign in required');
+  if(method==='GET'){
+   if(path==='/api/admin/products')return ok({items:products});
+   if(path==='/api/admin/orders')return ok({items:orders});
+   if(path==='/api/admin/enquiries')return ok({items:[]});
+   if(path==='/api/admin/store-settings')return ok({shipping:{enabled:false,flatRate:null,pincodes:[]},policies:{shipping:'',returns:'',privacy:''}});
+   if(path==='/api/admin/coupons')return ok({items:coupons});
+   if(path==='/api/admin/storefront/content')return ok(content);
+  }
+  const body=req.postData()?req.postDataJSON():null;
+  if(method==='POST'&&path==='/api/admin/logout'){authorized=false;return ok({ok:true})}
+  if(method==='POST'&&path==='/api/admin/products'){products.push({...body,id:'p2'});}
+  else if(method==='PATCH'&&path==='/api/admin/products/p2'){products=products.map(p=>p.id==='p2'?{...p,...body}:p)}
+  else if(method==='DELETE'&&path==='/api/admin/products/p2'){products=products.filter(p=>p.id!=='p2')}
+  else if(method==='PATCH'&&path==='/api/admin/products/p1/stock'){products[0]={...products[0],...body}}
+  else if(method==='PATCH'&&path==='/api/admin/orders/FIXTURE-00000001'){orders[0]={...orders[0],...body}}
+  else if(method==='POST'&&path==='/api/admin/coupons'){coupons.push({...body,usedCount:0})}
+  else if(method==='PATCH'&&path==='/api/admin/coupons/TEST10'){coupons[0]={...coupons[0],...body}}
+  else if(method==='PUT'&&path==='/api/admin/storefront/content'){content=body}
+  else return fail(403,'Unmocked API blocked');
+  writes.push({method,path,body});return ok({ok:true});
+ });
+ await page.goto('/#admin');return writes;
+}
+async function nav(page,name){
+ await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ await page.getByRole('navigation',{name:'Admin sections'}).getByRole('button',{name,exact:true}).click();
+}
+test('admin login rejection, dashboard and logout',async({page})=>{
+ await setup(page,{signedIn:false});
+ await page.getByLabel('Username').fill('fixture-admin');await page.getByLabel('Password').fill('wrong');
+ await page.getByRole('button',{name:/Sign in securely/}).click();await expect(page.getByRole('alert')).toContainText('Fixture invalid credentials');
+ await page.getByLabel('Password').fill('fixture-only');await page.getByRole('button',{name:/Sign in securely/}).click();
+ await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
+ await expect(page.getByText('2 left',{exact:true})).toBeVisible();
+ await expect(page.getByText('#00000001',{exact:true})).toBeVisible();
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});if(await toggle.isVisible())await toggle.click();
+ await page.getByRole('button',{name:/Sign out/}).click();await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
+});
+test('product creation, search, edit and deletion',async({page})=>{
+ const writes=await setup(page);await nav(page,'Products');
+ await page.getByRole('button',{name:/Add product/}).click();
+ await page.getByLabel('Product name').fill('Fixture Oud');await page.getByLabel('Product code').fill('TEST-OUD');
+ await page.getByRole('button',{name:'Create product'}).click();await expect(page.getByText('Product added successfully')).toBeVisible();
+ await page.getByRole('searchbox',{name:'Search products'}).fill('TEST-OUD');
+ const row=page.locator('.sv-product-table tbody tr');await expect(row).toHaveCount(1);
+ await row.getByRole('button',{name:'Edit',exact:true}).click();await page.getByLabel('Product name').fill('Fixture Oud Updated');
+ await page.getByRole('button',{name:'Save changes'}).click();await expect(row).toContainText('Fixture Oud Updated');
+ page.once('dialog',d=>d.accept());await row.getByRole('button',{name:'Delete',exact:true}).click();await expect(row).toHaveCount(0);
+ expect(writes.map(w=>w.method)).toEqual(['POST','PATCH','DELETE']);
+});
+test('inventory update includes revision',async({page})=>{
+ const writes=await setup(page);await nav(page,'Inventory & Delivery');
+ await page.locator('.sv-inventory-table').getByRole('button',{name:'Edit stock'}).click();
+ await page.getByLabel('Available 3 ml').fill('12');await page.getByRole('button',{name:'Save inventory'}).click();
+ await expect(page.getByText('Inventory updated for Fixture Rose')).toBeVisible();
+ await expect(page.locator('.sv-inventory-table')).toContainText('3 ml: 12');
+ expect(writes[0].body).toEqual({trackInventory:true,stock:{'3 ml':12},expectedUpdatedAt:revision});
+});
+test('order details, confirmation and status filter',async({page})=>{
+ const writes=await setup(page);await nav(page,'Orders');
+ await page.getByRole('button',{name:'View order details'}).click();await expect(page.getByRole('heading',{name:'Fragrance selection'})).toBeVisible();
+ await page.getByLabel('Update order status').selectOption('Confirmed');await expect(page.getByText('Order status updated')).toBeVisible();
+ await page.getByLabel('Filter order status').selectOption('New');await expect(page.locator('.sv-order-card')).toHaveCount(0);
+ await page.getByLabel('Filter order status').selectOption('Confirmed');await expect(page.locator('.sv-order-card')).toHaveCount(1);
+ expect(writes[0].body).toEqual({status:'Confirmed'});
+});
+test('coupon creation and disabling',async({page})=>{
+ const writes=await setup(page);await nav(page,'Coupons & Discounts');
+ await page.getByLabel('Coupon code').fill('TEST10');await page.getByLabel('Starts',{exact:true}).fill('2026-01-01T09:00');await page.getByLabel('Expires',{exact:true}).fill('2027-01-01T09:00');
+ await page.getByLabel('Enable on creation').check();await page.getByRole('button',{name:'Create coupon'}).click();
+ const row=page.locator('.sv-coupon-table tbody tr');await expect(row).toContainText('TEST10');
+ await row.getByRole('button',{name:'Disable',exact:true}).click();await expect(row.getByRole('button',{name:'Enable',exact:true})).toBeVisible();
+ expect(writes[0].body).toMatchObject({code:'TEST10',value:10,active:true});expect(writes[1].body).toEqual({active:false});
+});
+test('banner creation and save',async({page})=>{
+ const writes=await setup(page);await nav(page,'Homepage Content');
+ await page.getByRole('button',{name:/Add banner/}).click();await page.getByLabel('Headline').fill('Fixture promotion');
+ await page.getByLabel('Description',{exact:true}).fill('Synthetic banner for regression');
+ await page.getByLabel('Enabled',{exact:true}).check();
+ await page.getByRole('button',{name:'Save homepage content'}).click();
+ await expect(page.getByText(/Homepage content saved/)).toBeVisible();
+ expect(writes[0].body.banners[0]).toMatchObject({title:'Fixture promotion',enabled:true,href:'#shop'});
+});
