@@ -37,7 +37,7 @@ import {defaultBusinessSettings,validateBusinessSettings} from "./business-setti
 const app=express();
 app.disable("x-powered-by");
 app.set("trust proxy",1);
-app.use(helmet({contentSecurityPolicy:false}));
+app.use(helmet());
 app.use(express.json({limit:"64kb"}));
 // Never let browsers, proxies, or CDNs cache private sessions, order details,
 // admin responses, or write receipts. This applies to success and error paths.
@@ -895,11 +895,19 @@ app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
    return bad(res,"Select 1 to 100 unique products");
   const db=await database();
   const objectIds=ids.map(id=>new ObjectId(id));
-  const products=await db.collection("products").find({_id:{$in:objectIds}},{projection:{code:1,sizes:1,prices:1,showPrice:1}}).toArray();
-  const plan=bulkPricePlan(req.body,products);
-  if(plan.error)return bad(res,plan.error);
-  const result=await db.collection("products").updateMany({_id:{$in:objectIds}},plan.update);
-  if(result.matchedCount!==ids.length)return res.status(409).json({error:"Selected products changed. Reload and try again."});
+  const session=db.client.startSession();
+  let result;
+  try{
+   await session.withTransaction(async()=>{
+    const products=await db.collection("products").find({_id:{$in:objectIds}},{session,projection:{code:1,sizes:1,prices:1,showPrice:1}}).toArray();
+    if(products.length!==ids.length)throw Object.assign(new Error("Selected products changed. Reload and try again."),{status:409});
+    const plan=bulkPricePlan(req.body,products);
+    if(plan.error)throw Object.assign(new Error(plan.error),{status:400});
+    result=await db.collection("products").updateMany({_id:{$in:objectIds}},plan.update,{session});
+    if(result.matchedCount!==ids.length)throw Object.assign(new Error("Selected products changed. Reload and try again."),{status:409});
+   });
+  }catch(e){if(e?.status===400||e?.status===409)return res.status(e.status).json({error:e.message});throw e}
+  finally{await session.endSession()}
   res.json({ok:true,updated:result.modifiedCount,matched:result.matchedCount});
  }catch(e){next(e)}
 });
