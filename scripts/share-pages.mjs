@@ -1,0 +1,56 @@
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {starterFragrances} from '../api/starter-catalogue.js';
+import {additionalFragrances} from '../api/expanded-catalogue.js';
+import {lifestyleProducts} from '../api/lifestyle-catalogue.js';
+import {origin} from '../src/page-meta.js';
+import {pathToFileURL} from 'node:url';
+const sharp=createRequire(import.meta.url)('sharp');
+export const products=[...starterFragrances,...additionalFragrances,...lifestyleProducts];
+const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+export function sharePage(html,{name,code,category}){
+ if(!/^SV-[A-Z0-9-]+$/.test(code))throw Error('Invalid product code');
+ const title=name+' | Sugandh Virasat';
+ const description='Explore '+name+' from the '+category+' collection. Check pack sizes, current prices and delivery to your PIN code.';
+ const url=origin+'/product/'+code;
+ const image=origin+'/share/'+code+'.jpg';
+ const alt=name+' · Sugandh Virasat product illustration';
+ const tags={'og:type':'product','og:title':title,'twitter:title':title,'og:url':url,
+  description,'og:description':description,'twitter:description':description,
+  'og:image':image,'twitter:image':image,'og:image:alt':alt,'twitter:image:alt':alt};
+ for(const [key,value] of Object.entries(tags)){
+  const marker=(key.startsWith('og:')?'property':'name')+'="'+key+'" content="';
+  const start=html.indexOf(marker);
+  if(start<0)throw Error('Missing preview field '+key);
+  const i=start+marker.length;
+  html=html.slice(0,i)+escape(value)+html.slice(html.indexOf('"',i));
+ }
+ return html.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>')
+  .replace('rel="canonical" href="'+origin+'/"','rel="canonical" href="'+url+'"');
+}
+async function card(code,name,id=code){
+ const source='public/products/'+code+'.webp';
+ const photo=await sharp(source).resize(500,630,{fit:'cover'}).png().toBuffer();
+ const label=Buffer.from(`<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+ <path d="M68 87H628M68 542H628" stroke="#c8ab70" stroke-width="2"/>
+ <g font-family="DejaVu Sans, sans-serif" fill="#e8ce94">
+ <text x="68" y="158" font-size="25" letter-spacing="5">SUGANDH VIRASAT</text>
+ <text x="68" y="486" font-size="21">Illustrative packaging</text></g>
+ <g font-family="DejaVu Serif, serif" font-size="46" fill="#fff8e6">
+ ${name.split(' — ').map((line,i)=>'<text x="68" y="'+(292+i*72)+'">'+escape(line)+'</text>').join('')}
+ </g></svg>`);
+ await sharp({create:{width:1200,height:630,channels:3,background:'#203c30'}})
+  .composite([{input:photo,top:0,left:700},{input:label}]).jpeg({quality:84,mozjpeg:true})
+  .toFile('dist/share/'+id+'.jpg');
+}
+async function build(){
+ const html=await readFile('dist/index.html','utf8');
+ await mkdir('dist/share',{recursive:true});
+ await mkdir('dist/catalogue',{recursive:true});
+ await card('SV-001','Indian attars — and incense','store');
+ for(const item of products){
+  await card(item.code,item.name);
+  await writeFile('dist/catalogue/'+item.code+'.html',sharePage(html,item));
+ }
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await build();
