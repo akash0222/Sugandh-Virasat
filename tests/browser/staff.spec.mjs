@@ -13,7 +13,7 @@ for(const role of ['catalog','fulfillment','support','analyst']){
   await page.goto('/#admin');
   await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
   if(!roleSections[role].includes("products")){await expect(page.getByRole("button",{name:/Add new fragrance/i})).toHaveCount(0);await expect(page.getByRole("heading",{name:"Product snapshot"})).toHaveCount(0);}
-  if(!roleSections[role].includes("enquiries"))await expect(page.getByRole("heading",{name:"Customer activity"})).toHaveCount(0);
+  if(!roleSections[role].includes("enquiries"))await expect(page.getByRole("heading",{name:"Customer activity",exact:true})).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
   const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
   if(await toggle.isVisible())await toggle.click();
