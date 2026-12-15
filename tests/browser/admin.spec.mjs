@@ -39,6 +39,7 @@ async function setup(page,{signedIn=true}={}){
  await page.goto('/#admin');return writes;
 }
 async function nav(page,name){
+ await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
  const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
  if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
  await page.getByRole('navigation',{name:'Admin sections'}).getByRole('button',{name,exact:true}).click();
