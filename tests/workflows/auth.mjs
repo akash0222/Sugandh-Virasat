@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {MongoMemoryReplSet} from "mongodb-memory-server-core";
+import {MongoClient} from "mongodb";
+import bcrypt from "bcryptjs";
+import request from "supertest";
+
+// Always provision a disposable replica set. No external email or payment calls.
+test("verified customer and owner complete a COD purchase and return",async t=>{
+ const replica=await MongoMemoryReplSet.create({binary:{version:"7.0.24"},replSet:{count:1,args:["--nounixsocket"]}});
+ const uri=replica.getUri();
+ const client=new MongoClient(uri);
+ t.after(async()=>{await client.close();await replica.stop()});
+ const password=randomUUID(),email="buyer@example.test";
+ Object.assign(process.env,{MONGODB_URI:uri,MONGODB_DB_NAME:"workflow_test",SESSION_SECRET:randomUUID(),
+  ADMIN_USERNAME:"testowner",ADMIN_PASSWORD_HASH:await bcrypt.hash(password,8),
+  RESEND_API_KEY:"local-only",RESEND_FROM_EMAIL:"store@example.test",PAYMENT_TEST_EMAIL:""});
+ let code;
+ t.mock.method(globalThis,"fetch",async(url,init)=>{
+  assert.equal(url,"https://api.resend.com/emails");
+  const message=JSON.parse(init.body);
+  assert.deepEqual(message.to,[email]);
+  code=message.text.match(/\b\d{6}\b/)[0];
+  return Response.json({ok:true});
+ });
+ const {default:app}=await import("../../api/index.js");
+ const api=request(app);
+ const cookie=res=>res.headers["set-cookie"][0].split(";")[0];
+ const login=await api.post("/api/admin/login").send({username:"testowner",password}).expect(200);
+ const admin=cookie(login);
+ const owner=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",admin);
+ await owner("get","session").expect(200).expect(r=>assert.equal(r.body.role,"owner"));
+ await api.post("/api/customer/email/send").send({email}).expect(200);
+ assert.ok(code);
+ const buyer=cookie(await api.post("/api/customer/email/check").send({email,code}).expect(200));
+ const customer=(method,path)=>api[method]("/api/"+path).set("Cookie",buyer);
+ await customer("get","customer/session").expect(200).expect(r=>assert.equal(r.body.email,email));
+ await customer("put","customer/wishlist").send({codes:["SV-001"]}).expect(200);
+ await customer("get","customer/wishlist").expect(200,{codes:["SV-001"]});
+ const db=client.db("workflow_test");
+ const sku="TEST-ROSE",size="3 ml",pincode="209725";
+ await db.collection("products").insertOne({code:sku,name:"Test Rose",category:"Floral",active:true,
+  showPrice:true,prices:{[size]:150},sizes:[size],trackInventory:true,stock:{[size]:3}});
+ const stock=async()=> (await db.collection("products").findOne({code:sku})).stock[size];
+ await db.collection("store_settings").insertOne({_id:"commerce",shipping:{enabled:true,flatRate:45,
+  pincodes:[pincode],zoneText:pincode+",Kannauj,Uttar Pradesh,2,5"}});
+ await api.get("/api/shipping/check").query({pincode,subtotal:150}).expect(200).expect(r=>assert.equal(r.body.minDays,2));
+ const payload={name:"Test Buyer",phone:"9999999999",address:"Test Street 123",city:"Kannauj",state:"Uttar Pradesh",
+  pincode,items:[{code:sku,size,quantity:1}],requestId:randomUUID(),review:{subtotal:15000,shipping:4500,discount:0,total:19500}};
+ const order=await customer("post","orders").send(payload).expect(201);
+ const {orderId,total}=order.body;
+ assert.equal(total,195);
+ await customer("post","orders").send(payload).expect(200).expect(r=>assert.equal(r.body.orderId,orderId));
+ assert.equal(await stock(),2);
+ await owner("get","orders").expect(200).expect(r=>assert.equal(r.body.items.length,1));
+ for(const status of ["Confirmed","Packed","Shipped","Delivered"])
+  await owner("patch","orders/"+orderId).send({status}).expect(200);
+ await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Delivered"));
+ await customer("post","customer/reviews").send({code:sku,rating:4,text:"Isolated test review for moderation."}).expect(201);
+ const pending=await owner("get","reviews").expect(200);
+ assert.equal(pending.body.items[0].status,"pending");
+ await api.get("/api/reviews/product/"+sku).expect(200).expect(r=>assert.equal(r.body.items.length,0));
+ await owner("patch","reviews/"+pending.body.items[0].id).send({status:"approved"}).expect(200);
+ await api.get("/api/reviews/product/"+sku).expect(200).expect(r=>assert.equal(r.body.items.length,1));
+ await customer("post","customer/returns").send({orderId,reason:"Packaging damaged on arrival"}).expect(201);
+ const returns=await customer("get","customer/returns").expect(200);
+ const id=returns.body.items[0].id;
+ for(const body of [{status:"Approved"},{status:"Received",restock:true},
+  {status:"Refunded",refundMethod:"Cash",refundAmount:195,refundReference:"TEST-ONLY"}])
+  await owner("patch","returns/"+id).send(body).expect(200);
+ assert.equal(await stock(),3);
+ await customer("get","customer/returns").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Refunded"));
+ const cancel=await customer("post","orders").send({...payload,requestId:randomUUID()}).expect(201);
+ await owner("patch","orders/"+cancel.body.orderId).send({status:"Cancelled"}).expect(200);
+ assert.equal(await stock(),3);
+ await customer("post","customer/logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
+ await owner("post","logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
+});

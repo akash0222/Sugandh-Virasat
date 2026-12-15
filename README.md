@@ -50,3 +50,14 @@ Vercel uses the Vite framework with `npm run build` and `dist` as the output dir
 - Business contact details should be maintained and verified in the live admin configuration.
 
 Project: https://sugandhvirasat.vercel.app/
+
+### Authenticated workflow test
+
+With Node 22.13+ and development dependencies installed, run `npm run test:workflows`.
+The first run downloads MongoDB 7.0.24 for a disposable local replica set.
+The test starts its own database, generates temporary owner credentials, captures
+email codes locally and exercises the Express routes with Supertest. It uses no
+production data, outgoing email or payment transfers. It covers sign-in, saved
+products, COD checkout retries, fulfilment, review moderation, returns, manual
+refund recording, cancellation, inventory and logout. Run `npm test` separately
+for the standard suite.

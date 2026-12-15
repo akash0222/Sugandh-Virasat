@@ -24,7 +24,7 @@ const dateTime=d=>d?new Date(d).toLocaleString("en-IN",{day:"2-digit",month:"sho
 async function api(url,opts={}){
  const response=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...opts.headers},...opts});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(data.error||"Request failed (HTTP "+response.status+")");
+ if(!response.ok)throw Object.assign(Error(data.error||"Request failed (HTTP "+response.status+")"),{status:response.status});
  return data;
 }
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
@@ -76,7 +76,7 @@ export default function Admin(){
   if(e?.status==="fulfilled")setEnquiries(Array.isArray(e.value.items)?e.value.items:[]);
   if(o?.status==="fulfilled")setOrders(Array.isArray(o.value.items)?o.value.items:[]);
  }
- useEffect(()=>{let live=true;api("/api/admin/session").then(async session=>{if(!live)return;setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);setAuthorized(true);await load(session.sections||["overview"])}).catch(e=>{if(live)setError("Unable to verify administrator session: "+e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;api("/api/admin/session").then(async session=>{if(!live)return;setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);setAuthorized(true);await load(session.sections||["overview"])}).catch(e=>{if(live&&e.status!==401)setError("Unable to verify administrator session: "+e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
  function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
  function isDraftDirty(){return editing&&savedDraft.current!==null&&JSON.stringify(draft)!==savedDraft.current}
