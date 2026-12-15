@@ -37,7 +37,7 @@ jobs:
           npm init -y
           npm install --ignore-scripts --no-audit --no-fund --save-exact @lhci/cli@0.15.1
           npm audit --json > "$GITHUB_WORKSPACE/security-report/lighthouse.json" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dependency-security-report
