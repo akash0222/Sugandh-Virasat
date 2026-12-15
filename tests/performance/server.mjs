@@ -6,5 +6,5 @@ app.get('/api/products',(_,res)=>res.json({items:[product]}));
 app.get('/api/storefront/bestsellers',(_,res)=>res.json({codes:[]}));
 app.use('/api',(_,res)=>res.status(403).json({error:'Isolated performance fixture'}));
 app.use(express.static(dist));
-app.get('*',(_,res)=>res.sendFile(path.join(dist,'index.html')));
+app.get(/.*/,(_,res)=>res.sendFile(path.join(dist,'index.html')));
 app.listen(4175,'127.0.0.1',()=>console.log('Performance fixture ready'));
