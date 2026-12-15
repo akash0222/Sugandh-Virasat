@@ -17,4 +17,6 @@ jobs:
       - run: node --check api/index.js
       - run: node --check server.js
       - run: npm test
+      - run: npm run test:workflows
+        timeout-minutes: 10
       - run: npm run build
