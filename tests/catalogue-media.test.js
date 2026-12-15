@@ -13,7 +13,7 @@ test('each lifestyle listing has a matching WebP and responsive sizes',()=>{
   assert.equal(readFileSync('public'+url).toString('ascii',8,12),'WEBP');
   assert.match(localImageProps(url,'45vw').srcSet,/480w/);
   assert.equal(lifestyleConcept({...p,name:'Other'}),null);
-  assert.ok(productNotes(p).includes(p.sizes[0]));
+  assert.ok(productNotes(p).includes(p.sizes[0].split(" ")[0]));
   assert.equal(productNotes({...p,description:'Merchant copy'}),'Merchant copy');
  }
 });

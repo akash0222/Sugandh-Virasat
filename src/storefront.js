@@ -5,7 +5,12 @@ export function productNotes(product){
  const label=matchingListing(product);
  if(label&&product.sizes?.length){
   const packs=new Intl.ListFormat("en-IN",{type:"disjunction"}).format(product.sizes);
-  return label+" in "+packs+". "+(product.category==="Rose Water"?"Check the label for ingredients and intended use.":product.category==="Agarbatti"?"Compare the cost per stick below.":"Compare sticks and cones separately by unit price.");
+  if(product.category==="Agarbatti"&&product.sizes.every(size=>/^\d+ sticks$/.test(size))){
+   const counts=new Intl.ListFormat("en-IN",{type:"disjunction"}).format(product.sizes.map(size=>size.split(" ")[0]));
+   return label+" in packs of "+counts+".";
+  }
+  if(product.category==="Rose Water")return label+" in "+packs+". Check the label for ingredients and intended use.";
+  return label+". Pack options include "+packs+".";
  }
  return product.name+" is offered in "+product.sizes.join(", ")+". Contact us for ingredients and packaging details.";
 }
