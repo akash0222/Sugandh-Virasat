@@ -1,3 +1,5 @@
+import {testConfig,startTest,verifyTest} from "./payment-test.js";
+import {matchesReview} from "./checkout-review.js";
 import {productExtras,parseZones} from "./merchandising.js";
 import express from "express";
 import helmet from "helmet";
@@ -209,6 +211,7 @@ app.get("/api/shipping/check",async(req,res,next)=>{
   const db=await database(),settings=await readCommerce(db);
   const subtotal=Number(req.query.subtotal);
   if(!Number.isFinite(subtotal)||subtotal<0||subtotal>10000000)return bad(res,"Invalid subtotal");
+  res.set("Cache-Control","no-store");
   const result=shippingQuote(settings,String(req.query.pincode||""),subtotal);
   if(result.available){
    const zones=parseZones(settings.shipping.zoneText||"",settings.shipping.pincodes);
@@ -337,7 +340,20 @@ app.post("/api/customer/coupon/preview",customerAuth,async(req,res,next)=>{
   res.json({code,discount:result.discount,estimatedSubtotal:Math.round((subtotal-result.discount)*100)/100,notice:"Final coupon eligibility and totals are recalculated when placing the order"});
  }catch(e){next(e)}
 });
-app.post("/api/orders",customerAuth,async(req,res,next)=>{
+app.post("/api/customer/payment-test/verify",customerAuth,(req,res)=>{
+ const config=testConfig(req.customerEmail);
+ if(!config)return res.sendStatus(404);
+ if(!verifyTest(config,req.customerEmail,req.body))return bad(res,"Test signature invalid or expired");
+ res.json({verified:true});
+});
+app.post("/api/orders",customerAuth,checkout);
+app.post("/api/customer/payment-test/start",customerAuth,(req,res,next)=>{
+ const config=testConfig(req.customerEmail);
+ if(!config)return res.sendStatus(404);
+ res.locals.testGateway=config;
+ return checkout(req,res,next);
+});
+async function checkout(req,res,next){
  try{
   const orderRequest=req.body;
   if(!Array.isArray(orderRequest?.items)||!orderRequest.items.length||orderRequest.items.length>20)return bad(res,"Select 1 to 20 cart items");
@@ -383,13 +399,21 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   result.order.couponCode=requestedCoupon||null;
   result.order.total=Math.round((result.order.subtotal-result.order.discount+shipping)*100)/100;
   if(result.order.total>10000000)return bad(res,"Order total exceeds checkout limit");
+  if(!matchesReview(orderRequest.review,result.order))return res.status(409).json({
+   code:"REVIEW_TOTAL",error:"Prices, shipping or your discount changed. Refresh the bag and review the new total before placing your order."
+  });
   // Separate checkout rate limit from the existing enquiry rate limit.
-  const id=createHash("sha256").update("orders|"+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
+  const id=createHash("sha256").update((res.locals.testGateway?"payment-test|":"orders|")+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
   const expiry=new Date(Date.now()+60*60*1000);
   const hit=await db.collection("order_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiry}},{upsert:true,returnDocument:"after"});
   const attempts=hit?.value?.count??hit?.count;
   if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
+  // Test checkout uses the same catalogue and delivery validation, then exits before any sale.
+  if(res.locals.testGateway){
+   try{return res.json(await startTest(res.locals.testGateway,req.customerEmail,Math.round(result.order.total*100)))}
+   catch{return res.status(502).json({error:"Unable to start test payment. Check gateway settings and amount."})}
+  }
   if(requestId){result.order.checkoutRequestId=requestId;result.order.checkoutSignature=signature;}
   // Associate NEW COD orders only with a previously verified customer session.
   result.order.customerEmail=req.customerEmail;
@@ -430,7 +454,7 @@ app.post("/api/orders",customerAuth,async(req,res,next)=>{
   if(e?.status===409)return res.status(409).json({error:e.message});
   next(e);
  }
-});
+}
 app.post("/api/orders/track",async(req,res,next)=>{
  try{
   const validated=trackingInput(req.body);
@@ -528,7 +552,7 @@ app.post("/api/customer/email/check",async(req,res,next)=>{
  }catch(e){next(e)}
 });
 app.get("/api/customer/session",customerAuth,(req,res)=>{
- res.set("Cache-Control","no-store");res.json({email:req.customerEmail});
+ res.set("Cache-Control","no-store");res.json({email:req.customerEmail,paymentTest:Boolean(testConfig(req.customerEmail))});
 });
 app.post("/api/customer/logout",(req,res)=>{
  res.set("Set-Cookie",customerCookie("",0));res.set("Cache-Control","no-store");res.json({ok:true});
