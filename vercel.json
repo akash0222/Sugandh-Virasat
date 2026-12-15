@@ -11,6 +11,10 @@
   ],
   "rewrites": [
     {
+      "source": "/product-sitemap.xml",
+      "destination": "https://sugandh-virasat.onrender.com/api/product-sitemap.xml"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://sugandh-virasat.onrender.com/api/:path*"
     },

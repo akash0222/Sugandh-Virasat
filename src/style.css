@@ -1576,3 +1576,12 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .site .sv-pack-picker button:disabled {opacity:.65;cursor:not-allowed}
 .site .sv-pack-picker a {display:block;padding:12px;text-align:center;font-size:13px}
 .site .sv-card-actions > button:only-child {grid-column:1/-1}
+
+.site .sv-skip{position:fixed;top:8px;left:8px;z-index:10000;background:#243f32;color:#fff9e8;padding:12px 18px;transform:translateY(-160%)}
+.site .sv-skip:focus{transform:none}
+.site #sv-main{scroll-margin-top:9rem}
+.site :is(a,button,input,select,textarea,summary,[tabindex="0"]):focus-visible{outline:3px solid #254734;outline-offset:3px;box-shadow:0 0 0 3px #fff9e8}
+@media(prefers-reduced-motion:reduce){
+ html:focus-within,html,body,.site *{scroll-behavior:auto!important}
+ .site *,.site *::before,.site *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

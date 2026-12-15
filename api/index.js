@@ -7,6 +7,7 @@ import { MongoClient, ObjectId } from "mongodb";
 import { createHash } from "node:crypto";
 import { seedStarterCatalogue } from "./starter-catalogue.js";
 import { seedExpandedCatalogue } from "./expanded-catalogue.js";
+import {productSitemap} from "./product-sitemap.js";
 import { seedLifestyleCatalogue } from "./lifestyle-catalogue.js";
 import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
@@ -119,6 +120,13 @@ export function publicProduct(product,id){
  return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},maxOrderQuantity:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])?Math.min(10,Math.max(0,stock[size])):0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
 }
 app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
+app.get("/api/product-sitemap.xml",async(req,res,next)=>{
+ try{
+  const db=await database();
+  const items=await db.collection("products").find({active:true},{projection:{_id:0,code:1}}).toArray();
+  res.set("Cache-Control","public, max-age=300, s-maxage=900").type("application/xml").send(productSitemap(items));
+ }catch(error){next(error)}
+});
 app.get("/api/products",async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({active:true},{projection:{name:1,code:1,category:1,description:1,imageUrl:1,gallery:1,fragranceNotes:1,scentProfile:1,longevity:1,application:1,ingredients:1,createdAt:1,sizes:1,featured:1,showPrice:1,prices:1,trackInventory:1,stock:1}}).sort({code:1}).limit(200).toArray();res.json({items:items.map(({_id,...p})=>publicProduct(p,String(_id)))})}catch(e){next(e)}});
 // Public bestsellers are derived only from delivered COD orders, never invented ratings.
 app.get("/api/storefront/bestsellers",async(req,res,next)=>{

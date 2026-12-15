@@ -64,7 +64,7 @@ export function Photos({product,children,concept}){
     if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(index+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
    }}
    onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
-   <img src={current} referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+   <img src={current} fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
   </button>
   <small aria-live="polite">{!photos.length&&"Illustrative product concept · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
   {links.length>1&&<div className="gallery-rail">
