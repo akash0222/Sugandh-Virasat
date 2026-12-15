@@ -164,3 +164,19 @@
 .site .detail-layout .sv-zoom{width:100%;display:block}
 .site .detail-layout .sv-zoom img{width:100%;height:100%;object-fit:contain}
 .site .detail-layout .sv-zoom[aria-pressed=true] img{width:200%;height:200%;max-width:none;max-height:none}
+
+.site .sv-pack-hint,.site .sv-load-note{color:#405642;font:500 13px/1.45 system-ui}
+.site .tile-packs button{min-height:36px}
+.site .sv-tile .tile-packs button:disabled{color:#69645c}
+.site .sv-share-actions,.site .sv-order-guide[open]{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.site .sv-share-actions{grid-column:1/-1}
+.site .sv-order-guide{margin:12px 0;padding:14px;background:#faf6ed;border:1px solid #e6dac5;border-radius:6px}
+.site .sv-order-guide summary{cursor:pointer;font-weight:600;color:#293d31}
+.site .sv-order-guide p{margin:8px 0;font-size:14px}
+.site .sv-order-guide a,.site .sv-share-actions a,.site .sv-share-actions button{display:inline-block;text-decoration:underline;text-underline-offset:3px;font:600 13px/1.5 system-ui;color:#284933;padding:7px 0;margin-right:12px}
+.site .site-header .sv-global-search:focus-within{outline:2px solid #926726;outline-offset:2px}
+.site #public-nav a:focus-visible,.site #public-nav summary:focus-visible,.site .tile-packs button:focus-visible,.site .sv-order-guide summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(min-width:1100px){
+ .site .site-header .sv-global-search{max-width:510px;border:1px solid #b8ad94;background:#fffdf8}
+ .site .site-header #public-nav{column-gap:clamp(14px,2vw,32px)}
+}

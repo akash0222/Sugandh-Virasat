@@ -51,3 +51,20 @@ test('product navigation, gallery and unavailable pack',async({page})=>{
  await expect(page.getByText('This size is currently unavailable for online COD checkout.')).toBeVisible();
  await expect(page.getByRole('button',{name:/Buy now/i})).toHaveCount(0);
 });
+
+test('changing packs keeps exactly one share panel and one labelled URL',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const packs=page.getByRole('group',{name:'Choose pack / bottle size'});
+ for(const name of ['6 ml','3 ml','6 ml']){
+  await packs.getByRole('button',{name,exact:true}).click();
+  await expect(page.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(1);
+  await expect(page.getByLabel('Share this product',{exact:true})).toHaveValue(/product\/TEST-ROSE$/);
+ }
+});
+test('footer has one destination per support action',async({page})=>{
+ await page.goto('/');
+ for(const hash of ['#track-order','#shipping-policy','#return-policy']){
+  await expect(page.locator('footer a[href="'+hash+'"]')).toHaveCount(1);
+ }
+});
