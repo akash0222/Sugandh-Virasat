@@ -1,0 +1,96 @@
+import {test,expect} from '@playwright/test';
+const email='fixture@example.invalid';
+async function setup(page,{signedIn=true,empty=false}={}){
+ let verified=signedIn, codes=['TEST-ROSE'];
+ const orders=empty?[]:Array.from({length:6},(_,i)=>({id:'FIXTURE-'+String(i+1).padStart(8,'0'),status:i===0?'New':'Shipped',total:260,createdAt:'2026-01-01T10:00:00Z',items:[{name:'Fixture Rose',size:'3 ml',quantity:1}],canRequestCancellation:i===0}));
+ const calls=[];
+ await page.addInitScript(()=>localStorage.setItem('sv_wishlist',JSON.stringify(['TEST-OUD'])));
+ await page.route('**/api/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname,method=req.method();
+  const ok=json=>route.fulfill({json});
+  const fail=(status,error)=>route.fulfill({status,json:{error}});
+  if(method==='GET'){
+   if(path==='/api/products')return ok({items:[]});
+   if(path==='/api/customer/config')return ok({emailEnabled:true,googleEnabled:false});
+   if(path==='/api/customer/session')return verified?ok({email}):fail(401,'Sign in required');
+   if(path==='/api/storefront/bestsellers')return ok({codes:[]});
+   if(verified&&path==='/api/customer/orders')return ok({items:orders});
+   if(verified&&path==='/api/customer/returns')return ok({items:[]});
+   if(verified&&path==='/api/customer/wishlist')return ok({codes});
+  }
+  if(method==='POST'&&path==='/api/customer/email/send'){calls.push({path,body:req.postDataJSON()});return ok({ok:true})}
+  if(method==='POST'&&path==='/api/customer/email/check'){
+   const body=req.postDataJSON();calls.push({path,body});
+   if(body.email!==email||body.code!=='123456')return fail(400,'Fixture invalid code');
+   verified=true;return ok({email});
+  }
+  if(method==='POST'&&path==='/api/customer/logout'){verified=false;calls.push({path});return ok({ok:true})}
+  if(verified&&method==='PUT'&&path==='/api/customer/wishlist'){codes=req.postDataJSON().codes;calls.push({path,codes});return ok({codes})}
+  if(verified&&method==='POST'&&path==='/api/customer/orders/'+orders[0]?.id+'/cancellation'){
+   calls.push({path});orders[0].canRequestCancellation=false;orders[0].cancellation='Requested';return ok({ok:true});
+  }
+  return fail(403,'Unmocked API blocked');
+ });
+ await page.goto('/#account');
+ return calls;
+}
+test('email verification error, success and logout',async({page})=>{
+ const calls=await setup(page,{signedIn:false});
+ await page.getByLabel('Email address').fill(email);
+ await page.getByRole('button',{name:'Send email code'}).click();
+ await expect(page.getByRole('heading',{name:'Verify email code'})).toBeVisible();
+ await page.getByLabel('Verification code').fill('000000');
+ await page.getByRole('button',{name:'Verify and sign in'}).click();
+ await expect(page.getByRole('alert')).toContainText('Fixture invalid code');
+ await page.getByLabel('Verification code').fill('123456');
+ await page.getByRole('button',{name:'Verify and sign in'}).click();
+ await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
+ await expect(page.locator('.sv-account-welcome')).toContainText(email);
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Customer sign-in'})).toBeVisible();
+ expect(calls.map(c=>c.path)).toEqual(['/api/customer/email/send','/api/customer/email/check','/api/customer/email/check','/api/customer/logout']);
+ expect(calls[0].body).toEqual({email});
+});
+test('dashboard history, expansion and refresh',async({page})=>{
+ await setup(page);
+ const rows=page.locator('.sv-account-order');
+ await expect(rows).toHaveCount(5);
+ await expect(rows.first()).toContainText('Fixture Rose');
+ await expect(rows.first()).toContainText('₹260.00');
+ await page.getByRole('button',{name:/Account orders/}).click();
+ await expect(page.locator('#account-orders')).toBeFocused();
+ await page.getByRole('button',{name:/View all 6 orders/}).click();
+ await expect(rows).toHaveCount(6);
+ await page.getByRole('button',{name:/Show recent five/}).click();
+ await expect(rows).toHaveCount(5);
+ const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/customer/orders');
+ await page.getByRole('button',{name:/Refresh/}).click();await refreshed;
+ await expect(rows).toHaveCount(5);
+});
+test('empty order history',async({page})=>{
+ await setup(page,{empty:true});
+ await expect(page.getByRole('heading',{name:'No account orders yet'})).toBeVisible();
+ await expect(page.locator('.sv-account-order')).toHaveCount(0);
+});
+test('wishlist merge and explicit device sync',async({page})=>{
+ const calls=await setup(page);
+ await expect(page.getByText('1 fragrances saved in your account.')).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sv_wishlist')))).toEqual(['TEST-OUD']);
+ await page.getByRole('button',{name:'Save device wishlist'}).click();
+ await expect(page.getByText('Wishlist saved to your account.')).toBeVisible();
+ expect(calls.find(c=>c.path==='/api/customer/wishlist').codes.sort()).toEqual(['TEST-OUD','TEST-ROSE']);
+ await page.getByRole('button',{name:'Load account wishlist'}).click();
+ await expect(page.getByText('Account wishlist loaded on this device.')).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sv_wishlist')).sort())).toEqual(['TEST-OUD','TEST-ROSE']);
+});
+test('cancellation confirmation and duplicate prevention',async({page})=>{
+ const calls=await setup(page);
+ const cancel=page.getByRole('button',{name:'Request cancellation'});
+ await expect(cancel).toHaveCount(1);
+ page.once('dialog',d=>d.dismiss());await cancel.click();
+ expect(calls).toHaveLength(0);
+ page.once('dialog',d=>d.accept());await cancel.click();
+ await expect(page.getByText('Cancellation: Requested',{exact:true})).toBeVisible();
+ await expect(cancel).toHaveCount(0);
+ expect(calls).toEqual([{path:'/api/customer/orders/FIXTURE-00000001/cancellation'}]);
+});
