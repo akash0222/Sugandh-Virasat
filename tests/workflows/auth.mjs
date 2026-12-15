@@ -54,9 +54,20 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await customer("post","orders").send(payload).expect(200).expect(r=>assert.equal(r.body.orderId,orderId));
  assert.equal(await stock(),2);
  await owner("get","orders").expect(200).expect(r=>assert.equal(r.body.items.length,1));
+ const requestCancel=id=>customer("post","customer/orders/"+id+"/cancellation").send({});
+ await requestCancel(orderId).expect(201);
+ await requestCancel(orderId).expect(409);
+ await owner("patch","orders/"+orderId).send({status:"Confirmed"}).expect(409);
+ await owner("patch","orders/"+orderId).send({action:"declineCancellation"}).expect(200);
+ await owner("patch","orders/"+orderId).send({action:"approveCancellation"}).expect(409);
+ assert.equal(await stock(),2);
  for(const status of ["Confirmed","Packed","Shipped","Delivered"])
   await owner("patch","orders/"+orderId).send({status}).expect(200);
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Delivered"));
+ await requestCancel(orderId).expect(409);
+ const legacy=await db.collection("orders").insertOne({customerEmail:email,status:"Delivered",total:195,items:[],
+  statusHistory:[{status:"Delivered",at:new Date(Date.now()-8*86400000)}]});
+ await customer("post","customer/returns").send({orderId:String(legacy.insertedId),reason:"Outside the return period"}).expect(409);
  await customer("post","customer/reviews").send({code:sku,rating:4,text:"Isolated test review for moderation."}).expect(201);
  const pending=await owner("get","reviews").expect(200);
  assert.equal(pending.body.items[0].status,"pending");
@@ -72,7 +83,11 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  assert.equal(await stock(),3);
  await customer("get","customer/returns").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Refunded"));
  const cancel=await customer("post","orders").send({...payload,requestId:randomUUID()}).expect(201);
- await owner("patch","orders/"+cancel.body.orderId).send({status:"Cancelled"}).expect(200);
+ await requestCancel(cancel.body.orderId).expect(201);
+ await owner("get","orders").expect(200).expect(r=>assert.equal(r.body.items[0].cancellation.status,"Requested"));
+ await owner("patch","orders/"+cancel.body.orderId).send({action:"approveCancellation"}).expect(200);
+ await owner("patch","orders/"+cancel.body.orderId).send({action:"approveCancellation"}).expect(409);
+ await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items.find(o=>o.id===cancel.body.orderId).cancellation,"Approved"));
  assert.equal(await stock(),3);
  await customer("post","customer/logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
  await owner("post","logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
