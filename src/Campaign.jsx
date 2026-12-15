@@ -38,7 +38,7 @@ export function Campaign({items,preview=false,resetShop}){
    {item.subtitle&&<p>{item.subtitle}</p>}
    {preview?<span className="promo-go">{destinations[item.href]}</span>:<a className="promo-go" href={href} onClick={e=>{if(href==="#shop")resetShop?.();if(href==="#home"){e.preventDefault();document.querySelector(".sv-retail-categories")?.scrollIntoView()}}}>{destinations[item.href]} <span aria-hidden="true">→</span></a>}
   </div>
-  {photo?<div className="promo-art"><img key={item.imageUrl} alt="" src={item.imageUrl} referrerPolicy="no-referrer" fetchPriority="high" onError={()=>setFailed(item.imageUrl)}/></div>:
+  {photo?<div className="promo-art"><img key={item.imageUrl} alt="" src={item.imageUrl} referrerPolicy="no-referrer" loading="eager" decoding="async" fetchPriority="high" onError={()=>setFailed(item.imageUrl)}/></div>:
    <div aria-hidden="true" className="promo-seal"><span>सुगंध<br/>विरासत</span></div>}
   {preview&&item.imageUrl&&!photo&&<small>Image unavailable. The text layout will be used.</small>}
   {count>1&&<div className="promo-controls">

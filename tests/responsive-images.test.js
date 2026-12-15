@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {localImageProps} from '../src/responsive-images.js';
+test('bundled images have responsive variants',()=>assert.deepEqual(localImageProps('/products/SV-001.webp','45vw'),{srcSet:'/products/responsive/SV-001-240.webp 240w, /products/responsive/SV-001-480.webp 480w',sizes:'45vw'}));
+test('external and unknown images retain original URLs',()=>{for(const url of ['https://example.com/products/SV-001.webp','/products/TEST.webp','',null])assert.deepEqual(localImageProps(url,'45vw'),{})});

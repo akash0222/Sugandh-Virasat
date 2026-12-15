@@ -231,3 +231,9 @@
  .site :is(.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section) .sv-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .site .sv-retail-editorial .sv-editorial-collection{padding:8px}
 }
+
+/* Stable homepage media geometry; system fonts avoid webfont requests. */
+.site .sv-retail-hero .sv-hero-live-photo{aspect-ratio: 4 / 3;overflow:hidden}
+.site .sv-retail-hero .sv-hero-live-photo > *{width:100%;height:100%;min-height:0;max-height:100%}
+.site .sv-retail-hero .sv-hero-live-photo img{width:100%;height:100%;object-fit:contain}
+.site .sv-retail-category-photo{aspect-ratio:1;object-fit:contain}
