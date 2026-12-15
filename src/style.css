@@ -1635,3 +1635,22 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .sv-admin .sv-sidebar nav button[aria-current=page]{box-shadow:inset 3px 0 #c5a059}
 .sv-admin .sv-workspace :is(button,a):focus-visible{outline:2px solid #96713d;outline-offset:3px}
 @media(max-width:600px){.sv-admin .sv-action-dashboard{grid-template-columns:minmax(0,1fr)}.sv-admin .sv-action-dashboard .sv-panel-heading{flex-wrap:wrap}.sv-admin .sv-action-dashboard .sv-metric-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Cross-store accessibility and narrow viewport safeguards. */
+.site :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #795a2b;outline-offset:3px}
+.site .sv-sidebar :is(button,a):focus-visible{outline-color:#f0ce91;outline-offset:-3px}
+.site :is(.sv-inventory-table,.sv-staff-table,.sv-coupon-table){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.site :is(.sv-panel,.sv-workspace-inner,.sv-cart-layout,.sv-account-dashboard-grid)>*{min-width:0}
+@media(max-width:800px){
+ .site .sv-mobile-bottom-nav a{min-height:44px;min-width:0}
+ .site .sv-mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+ .site .public-footer{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ .site .sv-header-shortcuts a,.site .menu-trigger{min-height:44px;min-width:44px}
+ .site .sv-admin :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px;max-width:100%;min-width:0}
+ .site .sv-admin .sv-sidebar{max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+ .site .sv-admin .sv-header-actions{flex-wrap:wrap;min-width:0}
+ .site .sv-admin .sv-breadcrumb{min-width:0;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){
+ .site,.site *,.site *::before,.site *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
