@@ -85,3 +85,32 @@
  .site .site-header .brand small{font-size:7px}
  .site .site-header .menu-trigger{padding-inline:5px}
 }
+
+/* Premium homepage: editorial typography and consistent retail surfaces. */
+.site .sv-retail-hero .hero-copy h1{font-size:clamp(38px,5.1vw,78px);line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
+.site .sv-retail-hero .hero-lead{max-width:48ch;line-height:1.7}
+.site .sv-retail-hero .hero-actions{gap:14px;flex-wrap:wrap}
+.site .sv-retail-hero .hero-actions .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+.site .sv-retail-hero .sv-hero-live-product{border:1px solid #c8a66c;background:#fffaf0;color:#203b2d;padding:12px;box-shadow:0 16px 40px #142b2526}
+.site .sv-retail-hero .sv-hero-live-photo{overflow:hidden;background:#efe4d1}
+.site .sv-retail-hero .sv-hero-live-details{padding:16px 6px 6px}
+.site .sv-retail-hero .sv-hero-live-details .eyebrow{color:#795a2b}
+.site .sv-retail-hero .sv-hero-live-details .btn{min-height:44px;background:#284534;color:#fff}
+.site .sv-retail-assurance{border-block:1px solid #e0d4be;background:#f8f3e9}
+.site .sv-retail-assurance strong{color:#203b2d}
+.site .sv-retail-categories .sv-retail-category{border:1px solid #dfd4bf;background:#fffdf8;transition:border-color .18s,box-shadow .18s}
+.site .sv-retail-categories .sv-retail-category:hover{border-color:#a78651;box-shadow:0 5px 18px #42351b12}
+.site .sv-retail-category-photo{object-fit:contain}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-home-recent) .section-intro h2{letter-spacing:-.035em;text-wrap:balance}
+.site .sv-retail-editorial{border-block:1px solid #c6ad7c}
+.site .sv-retail-help .sv-retail-faq summary{min-height:44px}
+.site :is(.sv-retail-hero,.sv-retail-categories,.sv-retail-help) :is(a,button,summary):focus-visible{outline:2px solid #a77b39;outline-offset:3px}
+@media(max-width:700px){
+ .site .sv-retail-hero .hero-copy h1{font-size:clamp(34px,9vw,48px)}
+ .site .sv-retail-hero .hero-actions .btn{width:100%}
+ .site .sv-retail-hero .hero-actions .text-link{min-height:44px;display:inline-flex;align-items:center}
+ .site .sv-retail-hero .sv-hero-live-product{padding:8px}
+ .site .sv-retail-hero .sv-hero-live-details{grid-template-columns:minmax(0,1fr);gap:6px}
+ .site .sv-retail-hero .sv-hero-live-details .btn{grid-column:1;grid-row:auto;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.site .sv-retail-category{transition:none}}
