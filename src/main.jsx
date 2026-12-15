@@ -50,9 +50,9 @@ const startingPrice=p=>{const available=(p.sizes||[]).map(sz=>publicPrice(p,sz))
 import {Bottle,ProductVisual} from "./ProductVisual.jsx";
 function CollectionVisual({variant,photoCodes,priority=false}){
  const has=(code)=>photoCodes.includes(code);
- const photo=(code,label)=>has(code)?<img src={"/products/"+code+".webp"} alt={label} {...localImageProps("/products/"+code+".webp","(max-width: 800px) 30vw, 220px")} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async"/>:null;
+ const photo=(code,label,primary=false)=>has(code)?<img src={"/products/"+code+".webp"} alt={label} {...localImageProps("/products/"+code+".webp","(max-width: 800px) 30vw, 220px")} loading={priority?"eager":"lazy"} fetchPriority={priority&&primary?"high":"auto"} decoding="async"/>:null;
  if(variant==="classic")return <div className="collection-visual collection-classic" role="img" aria-label="Illustrative classic attar collection featuring three golden-capped glass bottles">
-  <div className="classic-vials">{["SV-001","SV-002","SV-010"].map((code,i)=><div className={"classic-vial classic-vial-"+i} key={code}>{photo(code,"Classic attar bottle concept")||<span className="vial-fallback">❦</span>}</div>)}</div><span className="collection-watermark">CLASSIC</span>
+  <div className="classic-vials">{["SV-001","SV-002","SV-010"].map((code,i)=><div className={"classic-vial classic-vial-"+i} key={code}>{photo(code,"Classic attar bottle concept",i===1)||<span className="vial-fallback">❦</span>}</div>)}</div><span className="collection-watermark">CLASSIC</span>
  </div>;
  if(variant==="heritage")return <div className="collection-visual collection-heritage" role="img" aria-label="Illustrative carved wooden presentation case with an attar bottle">
   <div className="wooden-case"><div className="wooden-arch">❦</div><span>SUGANDH<br/>VIRASAT</span></div><div className="heritage-vial">{photo("SV-003","Mitti Ki Khushboo attar concept")||<span className="vial-fallback">❦</span>}</div>
