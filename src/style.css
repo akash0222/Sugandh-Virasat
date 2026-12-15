@@ -1654,3 +1654,6 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 @media(prefers-reduced-motion:reduce){
  .site,.site *,.site *::before,.site *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Mobile form legibility and resilient dashboard content. */
+@media(max-width:800px){.site :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}.sv-admin .sv-dashboard-panels{grid-template-columns:minmax(0,1fr)}.sv-admin :is(.sv-panel-heading,.sv-page-title,.sv-quick-links){flex-wrap:wrap}.sv-admin :is(.sv-activity-row,.sv-breadcrumb){overflow-wrap:anywhere}.sv-admin .sv-quick-links button{min-height:44px;white-space:normal}}
