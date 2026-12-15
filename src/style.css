@@ -1623,3 +1623,15 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
  .sv-admin :is(.sv-form-grid,.sv-staff-create,.sv-coupon-create,.sv-business-profile-fields) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
  .sv-admin :is(.sv-staff-table,.sv-coupon-table){max-width:100%;overscroll-behavior-inline:contain}
 }
+
+/* Action dashboard */
+.sv-admin .sv-action-dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-bottom:24px}
+.sv-admin .sv-action-dashboard .sv-panel{min-width:0;border-radius:10px}
+.sv-admin .sv-action-dashboard .sv-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.sv-admin .sv-action-dashboard .sv-activity-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+.sv-admin .sv-action-dashboard .sv-activity-row>div{min-width:0;overflow-wrap:anywhere}
+.sv-admin .sv-action-dashboard .sv-activity-row small{display:block}
+.sv-admin .sv-action-dashboard .sv-status{flex-shrink:0}
+.sv-admin .sv-sidebar nav button[aria-current=page]{box-shadow:inset 3px 0 #c5a059}
+.sv-admin .sv-workspace :is(button,a):focus-visible{outline:2px solid #96713d;outline-offset:3px}
+@media(max-width:600px){.sv-admin .sv-action-dashboard{grid-template-columns:minmax(0,1fr)}.sv-admin .sv-action-dashboard .sv-panel-heading{flex-wrap:wrap}.sv-admin .sv-action-dashboard .sv-metric-grid{grid-template-columns:minmax(0,1fr)}}
