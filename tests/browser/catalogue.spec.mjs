@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+const photo=(color)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="'+color+'"/></svg>');
+const base={active:true,showPrice:true,trackInventory:true,sizes:['3 ml','6 ml'],prices:{'3 ml':200,'6 ml':350},availability:{'3 ml':true,'6 ml':false},maxOrderQuantity:{'3 ml':3,'6 ml':0},imageUrl:photo('tan'),gallery:[photo('tan'),photo('green')]};
+const items=[
+ {...base,code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',notes:'Rose petals'},
+ {...base,code:'TEST-OUD',name:'Fixture Oud',category:'Woody',notes:'Warm wood',prices:{'3 ml':500,'6 ml':800}},
+ {...base,code:'TEST-MUSK',name:'Fixture Musk',category:'Musk',notes:'Soft musk',showPrice:false,availability:{'3 ml':false,'6 ml':false},maxOrderQuantity:{'3 ml':0,'6 ml':0}}
+];
+test.beforeEach(async({page})=>{
+ await page.route('**/api/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(route.request().method()!=='GET')return route.fulfill({status:403,json:{error:'Writes disabled'}});
+  if(path==='/api/products')return route.fulfill({json:{items}});
+  if(path==='/api/storefront/bestsellers')return route.fulfill({json:{codes:[]}});
+  return route.fulfill({status:401,json:{error:'Isolated fixture'}});
+ });
+});
+const cards=page=>page.locator('.collection-page .sv-tile h3');
+async function shop(page){await page.goto('/#shop');await expect(cards(page)).toHaveCount(3)}
+test('search, empty results and reset',async({page})=>{
+ await shop(page);
+ const search=page.getByRole('searchbox',{name:'Search products',exact:true});
+ await search.fill('rose');await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await search.fill('nonexistent');await expect(page.getByRole('heading',{name:'No matching products'})).toBeVisible();
+ await page.getByRole('button',{name:'Reset catalogue filters'}).click();await expect(cards(page)).toHaveCount(3);
+});
+test('category and COD filters',async({page})=>{
+ await shop(page);
+ const filters=page.getByRole('group',{name:'Filter by product category'});
+ await filters.getByRole('button',{name:'Woody',exact:true}).click();await expect(cards(page)).toHaveText(['Fixture Oud']);
+ await filters.getByRole('button',{name:'All',exact:true}).click();
+ await page.getByRole('checkbox',{name:'Available for COD'}).check();await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+});
+test('price sorting keeps hidden prices last',async({page})=>{
+ await shop(page);
+ const sort=page.getByRole('combobox',{name:'Sort products'});
+ await sort.selectOption('price-desc');await expect(cards(page)).toHaveText(['Fixture Oud','Fixture Rose','Fixture Musk']);
+ await sort.selectOption('price-asc');await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud','Fixture Musk']);
+});
+test('product navigation, gallery and unavailable pack',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ await expect(page.getByRole('heading',{level:1,name:'Fixture Rose'})).toBeVisible();
+ await expect(page).toHaveURL(/product\/TEST-ROSE/);
+ await page.getByRole('button',{name:'Show photo 2'}).click();
+ await expect(page.getByRole('button',{name:'Show photo 2'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Zoom product image'}).click();
+ await expect(page.getByRole('button',{name:'Reset zoom'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Reset zoom'}).click();
+ await page.getByRole('group',{name:'Choose pack / bottle size'}).getByRole('button',{name:'6 ml',exact:true}).click();
+ await expect(page.getByText('This size is currently unavailable for online COD checkout.')).toBeVisible();
+ await expect(page.getByRole('button',{name:/Buy now/i})).toHaveCount(0);
+});

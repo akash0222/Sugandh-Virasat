@@ -36,7 +36,7 @@
  .site .collection-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
  .site .collection-tools .filter-pills{flex-wrap:wrap;overflow:visible;gap:6px;padding:0}
  .site .collection-tools .filter-pills button{padding:8px 11px;min-height:36px}
- .site .collection-tools .search-field{display:none}
+ .site .collection-tools .search-field{display:flex;width:100%;min-width:0}
  .site .collection-tools .catalogue-sort{display:flex;align-items:center;justify-content:space-between;gap:8px}
  .site .collection-tools .sv-price-range{display:grid;grid-template-columns:1fr 1fr}
  .site .collection-tools .sv-price-range label{min-width:0}
