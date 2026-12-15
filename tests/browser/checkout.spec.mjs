@@ -76,3 +76,42 @@ test('PIN feedback updates with free delivery and clears stale dates',async({pag
  await expect(payable(page)).toHaveCount(0);
  await expect(place(page)).toBeDisabled();
 });
+
+test('delivery retry recovers from an interrupted quote without placing an order',async({page})=>{
+ const orders=await setup(page);
+ await page.route('**/api/shipping/check?*',route=>route.fulfill({status:503,json:{}}),{times:1});
+ await cart(page);
+ await page.getByLabel('PIN code').fill('110001');
+ const retry=page.getByRole('button',{name:'Retry delivery check'});
+ await expect(retry).toBeVisible();
+ await expect(place(page)).toBeDisabled();
+ await retry.click();
+ await expect(payable(page)).toHaveText('₹260.00');
+ await expect(page.locator('.pin-result')).toContainText('Delivery date unavailable');
+ await expect(page.getByLabel('City',{exact:true})).toHaveValue('New Delhi');
+ await expect(retry).toHaveCount(0);
+ expect(orders).toHaveLength(0);
+});
+test('checkout restores delivery draft and bag after reload without horizontal overflow',async({page})=>{
+ const orders=await setup(page,{signedIn:false});
+ await cart(page);await address(page);
+ await page.reload();
+ await expect(page.getByLabel('Delivery address')).toHaveValue('Fixture test address only');
+ await expect(page.getByLabel('PIN code')).toHaveValue('110001');
+ await expect(payable(page)).toHaveText('₹260.00');
+ await expect(place(page)).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ expect(orders).toHaveLength(0);
+});
+test('expired customer session at submission requires sign-in and preserves the cart',async({page})=>{
+ await setup(page);
+ let attempts=0;
+ await page.route('**/api/orders',route=>{attempts++;return route.fulfill({status:401,json:{error:'Session expired'}})});
+ await cart(page);await address(page);
+ await place(page).click();
+ await expect(page.getByRole('alert')).toContainText('Session expired');
+ await expect(place(page)).toBeDisabled();
+ await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
+ await expect(page.getByRole('link',{name:'Sign in to continue checkout ↗'})).toBeVisible();
+ expect(attempts).toBe(1);
+});

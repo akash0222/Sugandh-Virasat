@@ -94,3 +94,15 @@ test('cancellation confirmation and duplicate prevention',async({page})=>{
  await expect(cancel).toHaveCount(0);
  expect(calls).toEqual([{path:'/api/customer/orders/FIXTURE-00000001/cancellation'}]);
 });
+
+test('signed-in order history clears on logout and stays private on reload',async({page})=>{
+ await setup(page);
+ await expect(page.locator('.sv-account-order')).toHaveCount(5);
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Customer sign-in'})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Customer sign-in'})).toBeVisible();
+ await expect(page.locator('.sv-account-order')).toHaveCount(0);
+ await expect(page.locator('main')).not.toContainText('Fixture Rose');
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
+});
