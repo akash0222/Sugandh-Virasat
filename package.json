@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/prepare-images.mjs && vite build",
+    "build": "node scripts/prepare-images.mjs && vite build && node scripts/share-pages.mjs",
     "preview": "vite preview",
     "start": "node server.js",
     "test:workflows": "node --test --test-force-exit tests/workflows/auth.mjs",

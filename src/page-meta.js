@@ -17,12 +17,15 @@ export function pageMeta(page,product,state){
  const description=([item?.notes,item?.description].find(value=>typeof value==="string"&&value.trim())||fallback).trim().replace(/\s+/g," ").slice(0,180);
  const url=privatePages.has(page)?null:item?origin+productPath(item.code):detail?null:origin+"/";
  const image=/^https:\/\//i.test(item?.imageUrl)?item.imageUrl:null;
+ const known=item&&/^SV-(?:00[1-9]|01[0-9]|020|AG-00[12]|RW-001|DB-001)$/.test(item.code);
+ const preview=image||(url?origin+"/share/"+(known?item.code:"store")+".jpg":null);
+ const imageAlt=image?item.name:known?item.name+" · Sugandh Virasat product illustration":"Sugandh Virasat attar packaging illustration";
  const offers=sellableSizes(item).map(size=>({
   "@type":"Offer",name:item.name+" · "+size,url,priceCurrency:"INR",price:item.prices[size].toFixed(2),availability:"https://schema.org/InStock"
  }));
  const schema=item?{"@context":"https://schema.org","@type":"Product",name:item.name,sku:item.code,url,description,
   ...(image?{image}:{}),...(offers.length?{offers}:{})}:null;
- return {title,description,url,image,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
+ return {title,description,url,image:preview,imageAlt:preview?imageAlt:null,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
 }
 
 export function updateHead(meta){
@@ -40,6 +43,8 @@ export function updateHead(meta){
  set("og:description",meta.description);
  set("og:url",meta.url);
  set("og:image",meta.image);
+ set("og:image:alt",meta.imageAlt);
+ set("twitter:image:alt",meta.imageAlt);
  set("og:type",meta.schema?"product":"website");
  set("twitter:card",meta.image?"summary_large_image":"summary");
  set("twitter:title",meta.title);

@@ -13,5 +13,6 @@ test("frontend continues to call same-origin API via external Render rewrite",()
  const settings=JSON.parse(readFileSync(new URL("../vercel.json",import.meta.url),"utf8"));
  assert.deepEqual(settings.rewrites,[{source:"/product-sitemap.xml",destination:"https://sugandh-virasat.onrender.com/api/product-sitemap.xml"},
   {source:"/api/:path*",destination:"https://sugandh-virasat.onrender.com/api/:path*"},
+  {"source": "/product/:code(SV-00[1-9]|SV-01[0-9]|SV-020|SV-AG-00[12]|SV-RW-001|SV-DB-001)", "destination": "/catalogue/:code.html"},
   {source:"/product/:code",destination:"/index.html"}]);
 });
