@@ -66,12 +66,12 @@ export function Photos({product,children,concept}){
     if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(index+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
    }}
    onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
-   <img src={current} fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+   <img src={current} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
   </button>
   <small aria-live="polite">{!photos.length&&"Illustrative product concept · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(index-1)}>‹</button>
-   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} referrerPolicy="no-referrer" alt=""/></button>)}
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt=""/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(index+1)}>›</button>
   </div>}
  </section>
