@@ -1,0 +1,56 @@
+import {productPath} from "./shop-routing.js";
+import {sellableSizes} from "./quick-add.js";
+
+export const origin="https://sugandhvirasat.vercel.app";
+const brand="Sugandh Virasat";
+const titles={shop:"Shop fragrances",gallery:"Collections",about:"Our story",contact:"Contact us",enquiry:"Product enquiries",
+ wishlist:"Saved products",cart:"Shopping bag",account:"My account","my-orders":"My orders","track-order":"Track order",
+ admin:"Administration","shipping-policy":"Shipping policy","return-policy":"Returns policy","privacy-policy":"Privacy policy"};
+const privatePages=new Set(["admin","account","my-orders","track-order","wishlist","cart"]);
+export function pageMeta(page,product,state){
+ const detail=page==="product";
+ const item=detail?product:null;
+ const missing=detail&&!item&&state==="ready";
+ const label=detail?(item?.name||(missing?"Product unavailable":"Product details")):titles[page];
+ const title=label?label+" | "+brand:brand+" | Shop Attars, Gulab Jal & Incense";
+ const description=(item?.notes||item?.description||"Discover attars, rose water and incense at Sugandh Virasat. Explore available packs and prices for Cash on Delivery.").trim().slice(0,180);
+ const url=item?origin+productPath(item.code):detail?null:origin+"/";
+ const image=/^https:\/\//i.test(item?.imageUrl)?item.imageUrl:null;
+ const offers=sellableSizes(item).map(size=>({
+  "@type":"Offer",name:item.name+" · "+size,url,priceCurrency:"INR",price:item.prices[size].toFixed(2),availability:"https://schema.org/InStock"
+ }));
+ const schema=item?{"@context":"https://schema.org","@type":"Product",name:item.name,sku:item.code,url,description,
+  ...(image?{image}:{}),...(offers.length?{offers}:{})}:null;
+ return {title,description,url,image,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
+}
+
+export function updateHead(meta){
+ document.title=meta.title;
+ const set=(key,value)=>{
+  const attr=key.startsWith("og:")?"property":"name";
+  let tag=document.head.querySelector('meta['+attr+'="'+key+'"]');
+  if(!value){tag?.remove();return}
+  if(!tag){tag=document.createElement("meta");tag.setAttribute(attr,key);document.head.append(tag)}
+  tag.content=value;
+ };
+ set("description",meta.description);
+ set("robots",meta.robots);
+ set("og:title",meta.title);
+ set("og:description",meta.description);
+ set("og:url",meta.url);
+ set("og:image",meta.image);
+ set("og:type",meta.schema?"product":"website");
+ let canonical=document.head.querySelector('link[rel="canonical"]');
+ if(meta.url){
+  if(!canonical){canonical=document.createElement("link");canonical.rel="canonical";document.head.append(canonical)}
+  canonical.href=meta.url;
+ }else canonical?.remove();
+ document.getElementById("sv-schema")?.remove();
+ if(meta.schema){
+  const tag=document.createElement("script");
+  tag.type="application/ld+json";
+  tag.id="sv-schema";
+  tag.textContent=JSON.stringify(meta.schema).replaceAll("<","\\u003c");
+  document.head.append(tag);
+ }
+}

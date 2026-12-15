@@ -1,3 +1,4 @@
+import {pageMeta,updateHead} from "./page-meta.js";
 import {readRoute,productPath} from "./shop-routing.js";
 import {Icon,Support,Search,Photos,Details} from "./ShopTools.jsx";
 import {deliveryTiming,getPin,keepPin} from "./delivery.js";
@@ -5,20 +6,30 @@ import {supportContacts,productNotes,addSelection} from "./storefront.js";
 import {isPlaceholder} from "../api/policy-text.js";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import{createRoot}from"react-dom/client";
-import Admin from "./Admin.jsx";
-import CartCheckout from "./CartCheckout.jsx";
+const Admin=React.lazy(()=>import("./Admin.jsx"));
+const CartCheckout=React.lazy(()=>import("./CartCheckout.jsx"));
 import {validateCart,addCartQuantity,MAX_CART_UNITS,MAX_CART_LINES,cartUnits} from "./cart-utils.js";
 import {sellableSizes,quickAddRemaining} from "./quick-add.js";
 import ProductReviews,{ReviewHighlights} from "./ProductReviews.jsx";
-import OrderTracking from "./OrderTracking.jsx";
-import MyOrders from "./MyOrders.jsx";
-import CustomerAccount from "./CustomerAccount.jsx";
+const OrderTracking=React.lazy(()=>import("./OrderTracking.jsx"));
+const MyOrders=React.lazy(()=>import("./MyOrders.jsx"));
+const CustomerAccount=React.lazy(()=>import("./CustomerAccount.jsx"));
 import {discoverProducts,availableForCOD,visibleStartingPrice} from "./catalogue-discovery.js";
 import {sanitizeCodes,toggleWishlist,recordView,resolveCodes,RECENT_LIMIT} from "./customer-collections.js";
 import {Campaign,Categories,ShopCard} from "./CompactShop.jsx";
 import "./style.css";
 import "./compact-shop.css";
 import "./product-page.css";
+
+class RouteBoundary extends React.Component {
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+  return this.state.failed?<section className="section-block" role="alert">
+   <h1>Unable to load this page</h1><button className="btn" onClick={()=>location.reload()}>Reload page</button>
+  </section>:this.props.children;
+ }
+}
 
 const names=["Gulab-e-Shahi","Mogra Mehfil","Mitti Ki Khushboo","Khus-e-Bahar","Chandan Amrit","Oud-e-Sultan","Musk Safed","Shahi Shamama","Kesar Mahal","Kewra Noor"];
 const families=["All","Floral","Earthy","Woody","Musk","Spiced","Rose Water","Dhoop Batti","Agarbatti"];
@@ -43,7 +54,7 @@ const scentStyles={
 };
 // Photo assets are served as ordinary optimized WebP files from public/products.
 // Keep admin-selected image URLs authoritative and fall back to the drawn bottle.
-function ProductVisual({product,photoCodes=[]}){
+function ProductVisual({product,priority=false,photoCodes=[]}){
  const [failed,setFailed]=useState(false);
  const nonAttar=["Rose Water","Dhoop Batti","Agarbatti"].includes(product.category);
  const code=String(product.code||"");
@@ -52,7 +63,7 @@ function ProductVisual({product,photoCodes=[]}){
  const localPhoto=hasConcept?"/products/"+code+".webp":null;
  const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated luxury attar concept"} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
+ if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated luxury attar concept"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
  if(nonAttar)return <div className="sv-lifestyle-placeholder" role="img" aria-label={product.name+" — product photo pending"}><span aria-hidden="true">{product.category==="Rose Water"?"✿":product.category==="Dhoop Batti"?"♨":"❋"}</span><strong>{product.category}</strong><small>PRODUCT PHOTO COMING SOON</small></div>;
  if(hasConcept&&Number(code.slice(3))<=10){
   const index=Number(code.slice(3))-1;
@@ -176,14 +187,9 @@ useEffect(()=>{
  setRecent(current=>recordView(current,selected.code));
  setSize(sellableSizes(selected)[0]||selected.sizes?.[0]||"");
  setProductQty(1);
- const old=document.title;
- const canonical=document.querySelector('link[rel="canonical"]');
- const previous=canonical?.href;
- if(canonical)canonical.href=location.origin+productPath(selected.code);
- document.title=selected.name+" | Sugandh Virasat";
  document.getElementById("product-title")?.focus({preventScroll:true});
- return()=>{document.title=old;if(canonical)canonical.href=previous};
 },[selected?.code]);
+useEffect(()=>{updateHead(pageMeta(page,selected,catalogueState))},[page,selected,catalogueState]);
 useEffect(()=>{
  function close(e){
   if(e.key==="Escape"||e.type==="pointerdown"&&!e.target.closest(".site-header")){
@@ -257,12 +263,18 @@ function card(p){
   <ProductVisual product={p} photoCodes={photoCodes}/>
  </ShopCard>
 }
-return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="admin"&&<>{homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home" aria-label="Sugandh Virasat home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>सुगंध विरासत · HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} setQuery={setSearch} choose={p=>{setMenu(false);choose(p)}} submit={()=>{resetCatalogueFilters();setSearch(search.trim());setMenu(false);location.hash="shop";window.scrollTo(0,0)}}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+" saved products"} title="Wishlist"><Icon name="heart"/> <span>{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+" units"} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
+return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="admin"&&<><button type="button" className="sv-skip" onClick={()=>{
+ setMenu(false);
+ const main=document.getElementById("sv-main");
+ main.focus({preventScroll:true});
+ main.scrollIntoView({block:"start"});
+}}>Skip to main content</button>{homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home" aria-label="Sugandh Virasat home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>सुगंध विरासत · HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} setQuery={setSearch} choose={p=>{setMenu(false);choose(p)}} submit={()=>{resetCatalogueFilters();setSearch(search.trim());setMenu(false);location.hash="shop";window.scrollTo(0,0)}}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+" saved products"} title="Wishlist"><Icon name="heart"/> <span>{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+" units"} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
  const details=e.target.closest("details");
  e.currentTarget.querySelectorAll("details[open]").forEach(d=>{if(d!==details||e.target.closest("a"))d.open=false});
  if(e.target.closest("a"))setMenu(false);
-}}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Collections"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} className={page===key?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>My orders</a><a href="#wishlist" className={page==="wishlist"?"active":""}>Wishlist <span>{wishlist.length}</span></a><a href="#track-order" className={page==="track-order"?"active":""}>Track order</a></div></details></nav></header></>}
-<main>
+}}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Collections"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} aria-current={page===key?"page":undefined} className={page===key?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>My orders</a><a href="#wishlist" className={page==="wishlist"?"active":""}>Wishlist <span>{wishlist.length}</span></a><a href="#track-order" className={page==="track-order"?"active":""}>Track order</a></div></details></nav></header></>}
+<main id="sv-main" tabIndex={-1}>
+<RouteBoundary key={page}><React.Suspense fallback={<p role="status" className="section-block">Loading page…</p>}>
 {["shipping-policy","return-policy","privacy-policy"].includes(page)&&<section className="section-block sv-public-policy"><div className="page-heading"><p className="eyebrow">CUSTOMER INFORMATION</p><h1>{page==="shipping-policy"?"Shipping & Delivery":page==="return-policy"?"Returns & Cancellations":"Privacy"} <em>Policy</em></h1></div><article>{policy&&!isPlaceholder(policy)?<p>{policy}</p>:<p>{storeConfigState==="loading"?"Loading policy details…":storeConfigState==="offline"?"Policy details are temporarily unavailable. Please contact us for current terms.":"This policy has not yet been published."}</p>}{(!policy||isPlaceholder(policy))&&storeConfigState!=="loading"&&<p>{page==="shipping-policy"?"Check your PIN on the product page for delivery coverage and charges. Contact us for dispatch timing.":page==="return-policy"?"Before ordering, ask us about cancellation deadlines, return eligibility and refunds.":"Contact us about how your information is used before sharing personal details."}</p>}</article><a className="outline" href="#contact">Contact us ↗</a></section>}
 {page==="admin"&&<Admin/>}
 {page==="track-order"&&<OrderTracking/>}
@@ -272,7 +284,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page==="cart"&&<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
-<section className="hero sv-retail-hero"><div className="hero-copy"><p className="eyebrow"><span className="accent-line"/> SUGANDH VIRASAT · INDIAN AROMATICS</p><h1>Find your next<br/><em>signature scent.</em></h1><p className="hero-lead">Discover Indian attars, rose water and incense. Choose your favourite and pay on delivery.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Shop all products <span aria-hidden="true">↗</span></a><a className="text-link" href="#shop" onClick={()=>{resetCatalogueFilters();setCodOnly(true)}}>Shop available now <span aria-hidden="true">↗</span></a></div><div className="hero-foot"><span>✓ &nbsp; Prices shown before ordering</span><span>✓ &nbsp; Verified-account checkout</span><span>✓ &nbsp; Cash on Delivery</span></div></div><div className="hero-visual">{heroProduct?<div className="sv-hero-live-product"><div className="sv-hero-live-photo"><ProductVisual product={heroProduct} photoCodes={photoCodes}/></div><div className="sv-hero-live-details"><span className="eyebrow">AVAILABLE TO ORDER · {heroProduct.category}</span><h2>{heroProduct.name}</h2><p>From {currency(visibleStartingPrice(heroProduct))}</p><button className="btn" type="button" onClick={()=>choose(heroProduct)}>Shop now</button></div></div>:<div className="home-monogram" aria-hidden="true">सुगंध विरासत</div>}</div></section>}
+<section className="hero sv-retail-hero"><div className="hero-copy"><p className="eyebrow"><span className="accent-line"/> SUGANDH VIRASAT · INDIAN AROMATICS</p><h1>Find your next<br/><em>signature scent.</em></h1><p className="hero-lead">Discover Indian attars, rose water and incense. Choose your favourite and pay on delivery.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Shop all products <span aria-hidden="true">↗</span></a><a className="text-link" href="#shop" onClick={()=>{resetCatalogueFilters();setCodOnly(true)}}>Shop available now <span aria-hidden="true">↗</span></a></div><div className="hero-foot"><span>✓ &nbsp; Prices shown before ordering</span><span>✓ &nbsp; Verified-account checkout</span><span>✓ &nbsp; Cash on Delivery</span></div></div><div className="hero-visual">{heroProduct?<div className="sv-hero-live-product"><div className="sv-hero-live-photo"><ProductVisual priority product={heroProduct} photoCodes={photoCodes}/></div><div className="sv-hero-live-details"><span className="eyebrow">AVAILABLE TO ORDER · {heroProduct.category}</span><h2>{heroProduct.name}</h2><p>From {currency(visibleStartingPrice(heroProduct))}</p><button className="btn" type="button" onClick={()=>choose(heroProduct)}>Shop now</button></div></div>:<div className="home-monogram" aria-hidden="true">सुगंध विरासत</div>}</div></section>}
 <section className="sv-retail-assurance" aria-label="How your order works"><div><span aria-hidden="true"><Icon name="heart"/></span><strong>Discover your favourites</strong><small>Browse categories and select a pack</small></div><div><span aria-hidden="true"><Icon name="bag"/></span><strong>See your total</strong><small>Live price, quantity and delivery check</small></div><div><span aria-hidden="true"><Icon name="user"/></span><strong>Sign in to place an order</strong><small>Verified account and COD checkout</small></div><div><span aria-hidden="true"><Icon name="search"/></span><strong>Track your order</strong><small>Follow order status after purchase</small></div></section>
 <section className="section-block sv-retail-categories"><div className="section-intro"><div><p className="eyebrow">SHOP BY CATEGORY</p><h2>Explore <em>the collection.</em></h2></div><a className="text-link" href="#shop" onClick={resetCatalogueFilters}>Browse everything ↗</a></div><div className="sv-retail-category-grid" aria-busy={loadingCatalogue}>{loadingCatalogue?Array.from({length:8},(_,i)=><div className="sv-category-skeleton" key={i} aria-hidden="true"><span/><span/><span/></div>):categoriesWithProducts.filter(c=>c.count>0&&c.display?.enabled!==false).map(item=><button type="button" className="sv-retail-category" key={item.name} onClick={()=>shopFamily(item.name)}>{(()=>{const photo=item.display?.imageUrl||products.find(p=>p.category===item.name&&p.imageUrl?.startsWith("https://"))?.imageUrl;return photo?<><img className="sv-retail-category-photo" src={photo} alt={item.name+" category product photograph"} loading="lazy" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";if(e.currentTarget.nextElementSibling)e.currentTarget.nextElementSibling.style.display="inline-block"}}/><span className="sv-retail-category-symbol" style={{display:"none"}} aria-hidden="true"><Icon name="leaf"/></span></>:<span className="sv-retail-category-symbol" aria-hidden="true"><Icon name="leaf"/></span>})()}<strong>{item.name}</strong><small>{item.sub}</small><span className="sv-retail-category-count">{item.count} {item.count===1?"product":"products"} <span aria-hidden="true">↗</span></span></button>)}</div></section>
 {actualBestSellers.length>0&&<section className="section-block sv-verified-bestsellers"><div className="section-intro"><div><p className="eyebrow">FROM DELIVERED ORDERS</p><h2>Customer <em>favourites.</em></h2><p>Our most popular picks, based on delivered orders.</p></div></div><div className="sv-tile-grid">{actualBestSellers.slice(0,5).map(card)}</div></section>}
@@ -295,7 +307,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
  <div className="empty-feature" role="status"><h1>{loadingCatalogue?"Loading product…":offlineCatalogue?"Unable to load product":"Product unavailable"}</h1>
  {offlineCatalogue&&<button className="outline" onClick={()=>setCatalogueAttempt(v=>v+1)}>Try again</button>} <a href="#shop" className="btn">Browse the shop</a></div>}
 </section>}
-</main>
+</React.Suspense></RouteBoundary></main>
 {page!=="admin"&&<nav className="sv-mobile-bottom-nav" aria-label="Mobile shopping shortcuts"><a href="#home" aria-current={page==="home"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="home"/></span><span>Home</span></a><a href="#shop" onClick={resetCatalogueFilters} aria-current={page==="shop"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="shop"/></span><span>Shop</span></a><a href="#wishlist" aria-current={page==="wishlist"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="heart"/></span><span>Saved</span>{wishlist.length>0&&<small>{wishlist.length}</small>}</a><a href="#cart" aria-current={page==="cart"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="bag"/></span><span>Bag</span>{cart.length>0&&<small>{cart.reduce((n,line)=>n+line.quantity,0)}</small>}</a><a href="#account" aria-current={page==="account"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="user"/></span><span>Account</span></a></nav>}
 {page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>सुगंध विरासत</small></span></a><p>Explore Indian attars, Gulab Jal and incense. Verified-account Cash on Delivery ordering, subject to available stock and PIN code coverage.</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#wishlist">My wishlist</a><a href="#my-orders">My orders</a><a href="#account">My account</a><a href="#gallery">Our collections</a><a href="#about">Our story</a><a href="#shipping-policy">Shipping policy</a><a href="#return-policy">Returns policy</a><a href="#privacy-policy">Privacy policy</a><a href="#track-order">Track your order</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href="#shipping-policy">Delivery coverage and shipping</a><a href="#return-policy">Returns and cancellations</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span><a href="#home">Back to top ↑</a></div></footer>}
 
