@@ -24,9 +24,9 @@ test("bulk visibility can be hidden without changing prices",()=>{
 test("bulk visibility shows only when all selected products have complete prices",()=>{
  const yes=bulkPricePlan(payload({visibility:"show"}),records());
  assert.equal(yes.update.$set.showPrice,true);
- const incomplete=records();delete incomplete[0].prices["12 ml"];
+ const incomplete=records();delete incomplete[0].prices["6 ml"];
  assert.match(bulkPricePlan(payload({visibility:"show"}),incomplete).error,/all available sizes/);
- const completed=bulkPricePlan(payload({visibility:"show",prices:{"12 ml":"599"}}),incomplete);
+ const completed=bulkPricePlan(payload({visibility:"show",prices:{"6 ml":"599"}}),incomplete);
  assert.equal(completed.update.$set.showPrice,true);
 });
 test("rejects malformed IDs, duplicate IDs, missing products and oversized batches",()=>{
@@ -38,9 +38,9 @@ test("rejects malformed IDs, duplicate IDs, missing products and oversized batch
 });
 test("rejects invalid amount and invalid visibility without partial updates",()=>{
  for(const value of ["-1","0","0.00","2.333","1e5","NaN","Infinity","10000000",{},true]){
-  assert.ok(bulkPricePlan(payload({prices:{"3 ml":value}}),records()).error,String(value));
+  assert.ok(bulkPricePlan(payload({prices:{"6 ml":value}}),records()).error,String(value));
  }
- assert.equal(bulkPricePlan(payload({prices:{"3 ml":"0.50"}}),records()).update.$set["prices.3 ml"],0.5);
+ assert.equal(bulkPricePlan(payload({prices:{"6 ml":"0.50"}}),records()).update.$set["prices.6 ml"],0.5);
  assert.ok(bulkPricePlan(payload({visibility:"surprise"}),records()).error);
  assert.ok(bulkPricePlan(payload({prices:{"100 ml":"10"}}),records()).error);
  assert.ok(bulkPricePlan(payload(),records()).error);

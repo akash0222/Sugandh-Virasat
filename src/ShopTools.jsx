@@ -1,3 +1,4 @@
+import {inspiration} from "./scent-inspiration.js";
 import {matchesSearch} from "./catalogue-discovery.js";
 import React,{useState,useEffect,useRef} from "react";
 import {attributes} from "../api/merchandising.js";
@@ -38,7 +39,8 @@ export function Search({products,query,setQuery,choose,submit}){
  <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}<small>{p.category}</small></div>)}</div></form>
 }
 export function Details({product}){
- return <dl className="sv-facts">{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
+ const label=inspiration(product);
+ return <dl className="sv-facts">{label&&<div><dt>Scent inspiration</dt><dd>{label}</dd></div>}{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
 }
 export function Photos({product,children,concept}){
  const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
