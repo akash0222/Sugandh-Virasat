@@ -56,3 +56,4 @@
  .site .collection-tools .catalogue-cod-filter{justify-content:start;min-height:34px}
  .site .site-header .sv-global-search input::placeholder{font-size:13px}
 }
+.site .modal-info .sv-best-pack{background:#f6efde;border-left:3px solid #96713d;color:#284233;font-size:14px;font-weight:600;line-height:1.5;padding:9px 12px;margin:0 0 16px}

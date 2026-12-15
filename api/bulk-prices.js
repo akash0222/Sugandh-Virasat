@@ -1,4 +1,5 @@
-export const priceSizes=["3 ml","6 ml","12 ml"];
+import {ALL_SIZES} from "./product-variants.js";
+export const priceSizes=ALL_SIZES;
 const validAmount=raw=>{
  if(typeof raw!=="number"&&typeof raw!=="string")return null;
  const str=String(raw).trim();
@@ -21,6 +22,7 @@ export function bulkPricePlan(payload,products){
   if(raw===""||raw===null||raw===undefined)continue;
   const parsed=validAmount(raw);
   if(parsed===null)return {error:"Enter a valid positive INR price (max 2 decimal places) for "+size};
+  if(products.some(p=>!p.sizes?.includes(size)))return {error:"Choose a pack size shared by every selected product"};
   values[size]=parsed;
  }
  if(!Object.keys(values).length&&visibility==="keep")return {error:"Enter at least one price or change visibility"};
