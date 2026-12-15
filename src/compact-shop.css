@@ -114,3 +114,32 @@
  .site .sv-retail-hero .sv-hero-live-details .btn{grid-column:1;grid-row:auto;width:100%}
 }
 @media(prefers-reduced-motion:reduce){.site .sv-retail-category{transition:none}}
+
+/* Premium catalogue cards: consistent media, hierarchy and touch controls. */
+.site .sv-tile-grid{gap:clamp(12px,1.5vw,22px);align-items:stretch}
+.site .sv-tile{border-radius:8px;overflow:hidden;background:#fffdf8;border-color:#ded3bf}
+.site .sv-tile .tile-picture{background:#f3eadb;aspect-ratio:1.12}
+.site .sv-tile .tile-picture .photo-frame img.product-image{object-fit:contain}
+.site .sv-tile .tile-info{padding:clamp(10px,1.2vw,17px);gap:8px}
+.site .sv-tile .tile-meta{min-height:18px;gap:5px;flex-wrap:wrap}
+.site .sv-tile h3{line-height:1.2;min-height:2.4em}
+.site .sv-tile .tile-info p{min-height:2.8em}
+.site .sv-tile .tile-price{font-size:clamp(16px,1.4vw,20px);color:#203b2d;font-variant-numeric:tabular-nums}
+.site .sv-tile .tile-packs{min-height:44px;gap:5px}
+.site .sv-tile .tile-packs button{min-height:36px;border-radius:5px}
+.site .sv-tile .tile-action{min-height:46px;border-radius:5px}
+.site .sv-tile .tile-heart{width:40px;height:40px}
+.site .sv-tile a:focus-visible{outline:2px solid #926321;outline-offset:-3px}
+.site .collection-page .collection-tools{background:#f8f3e9;border:1px solid #e0d4be;border-radius:8px;padding:14px;gap:12px}
+.site .collection-page .filter-pills button{min-height:44px}
+.site .collection-page .filter-pills button:focus-visible{outline:2px solid #926321;outline-offset:2px}
+@media(max-width:700px){
+ .site .sv-tile-grid{gap:12px 8px}
+ .site .sv-tile .tile-info{padding:9px;gap:6px}
+ .site .sv-tile .tile-heart{width:36px;height:36px}
+ .site .sv-tile .tile-packs button{min-height:44px;flex:0 1 auto}
+ .site .sv-tile .tile-action{font-size:12px}
+ .site .collection-page .collection-tools{padding:10px}
+ .site .collection-page .search-field input{font-size:16px;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.site .sv-tile{transition:none}}
