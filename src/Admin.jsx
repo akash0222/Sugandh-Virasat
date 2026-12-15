@@ -3,17 +3,17 @@ import {photosOf,commonSizes,checks} from "./catalogue-review.js";
 import {attributes} from "../api/merchandising.js";
 import {CATEGORIES,sizesForCategory,ATTAR_SIZES} from "../api/product-variants.js";
 import React,{useEffect,useMemo,useRef,useState} from "react";
-import CommerceAdmin from "./CommerceAdmin.jsx";
-import AdminOrders from "./AdminOrders.jsx";
-import SalesInsights from "./SalesInsights.jsx";
-import AdminActivity from "./AdminActivity.jsx";
-import AdminCustomers from "./AdminCustomers.jsx";
-import AdminStorefront from "./AdminStorefront.jsx";
-import AdminReviews from "./AdminReviews.jsx";
-import AdminStaff from "./AdminStaff.jsx";
-import AdminCoupons from "./AdminCoupons.jsx";
-import AdminReturns from "./AdminReturns.jsx";
-import AdminBusinessSettings from "./AdminBusinessSettings.jsx";
+const CommerceAdmin=React.lazy(()=>import("./CommerceAdmin.jsx"));
+const AdminOrders=React.lazy(()=>import("./AdminOrders.jsx"));
+const SalesInsights=React.lazy(()=>import("./SalesInsights.jsx"));
+const AdminActivity=React.lazy(()=>import("./AdminActivity.jsx"));
+const AdminCustomers=React.lazy(()=>import("./AdminCustomers.jsx"));
+const AdminStorefront=React.lazy(()=>import("./AdminStorefront.jsx"));
+const AdminReviews=React.lazy(()=>import("./AdminReviews.jsx"));
+const AdminStaff=React.lazy(()=>import("./AdminStaff.jsx"));
+const AdminCoupons=React.lazy(()=>import("./AdminCoupons.jsx"));
+const AdminReturns=React.lazy(()=>import("./AdminReturns.jsx"));
+const AdminBusinessSettings=React.lazy(()=>import("./AdminBusinessSettings.jsx"));
 import {statusTransitions} from "../api/order-workflow.js";
 
 const categories=CATEGORIES;
@@ -217,6 +217,7 @@ export default function Admin(){
       {bulkOpen&&<form className="sv-bulk-panel" onSubmit={applyBulkPrices}><div><h3>Bulk price management</h3><p>Only filled price fields are changed. Empty fields preserve each product's existing price.</p></div><div className="sv-bulk-fields">{shared.map(sz=><label key={sz}>{sz} price (₹)<input type="number" min="0.01" max="9999999" step="0.01" inputMode="decimal" placeholder="Leave unchanged" value={bulkPrices[sz]??""} onChange={e=>setBulkPrices(v=>({...v,[sz]:e.target.value}))}/></label>)}<label>Public price visibility<select value={bulkVisibility} onChange={e=>setBulkVisibility(e.target.value)}><option value="keep">Keep current setting</option><option value="show">Show prices</option><option value="hide">Hide prices</option></select></label></div>{!shared.length&&<p>No shared pack sizes. Select products with matching sizes to change amounts.</p>}<PricingPreview items={selectedProducts} prices={proposed} visibility={bulkVisibility}/><p className="sv-bulk-note">Showing prices requires valid prices for every available size of each selected fragrance. Existing product names, photos, categories and active status remain unchanged.</p><div className="sv-form-actions"><button className="sv-primary" type="submit" disabled={busy||!selectedIds.length}>{busy?"Saving…":"Apply to "+selectedIds.length+" products"}</button><button className="sv-secondary" type="button" onClick={()=>setBulkOpen(false)}>Cancel</button></div></form>}
       <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" placeholder="Search by name or code..." aria-label="Search products" value={productQuery} onChange={e=>setProductQuery(e.target.value)}/></label><select aria-label="Filter by category" value={productCategory} onChange={e=>setProductCategory(e.target.value)}>{["All",...categories].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Filter by visibility" value={productState} onChange={e=>setProductState(e.target.value)}>{["All","Active","Inactive"].map(x=><option key={x}>{x}</option>)}</select></div><div className="sv-table-wrap"><table className="sv-product-table"><thead><tr><th><span className="sr-only">Select</span></th><th>Fragrance</th><th>Code</th><th>Category</th><th>Visibility</th><th>Pricing</th><th>Featured</th><th>Actions</th></tr></thead><tbody>{productRows.map(p=><tr key={p.id}><td><input type="checkbox" aria-label={"Select "+p.name} checked={selectedIds.includes(p.id)} onChange={()=>toggleProduct(p.id)}/></td><td><div className="sv-product-identity">{productImage(p)}<strong>{p.name}</strong></div></td><td className="sv-monospace">{p.code}</td><td>{p.category}</td><td><span className={"sv-status "+(p.active?"sv-active":"sv-inactive")}>{p.active?"Active":"Inactive"}</span></td><td><span className={"sv-status "+(p.showPrice?"sv-active":"sv-inactive")}>{p.showPrice?"Visible":"Hidden"}</span></td><td>{p.featured?"★ Yes":"—"}</td><td><div className="sv-row-actions"><button disabled={busy} onClick={()=>openEdit(p)}>Edit</button>{adminRole==="owner"&&<button className="danger" disabled={busy} onClick={()=>removeProduct(p)}>Delete</button>}</div></td></tr>)}</tbody></table>{!productRows.length&&<p className="sv-empty">No fragrances match your filters.</p>}</div><p className="sv-results">{productRows.length} of {products.length} products shown</p></div>
      </>}
+     <React.Suspense fallback={<p role="status" className="sv-muted">Loading administration module…</p>}>
      {page==="commerce"&&<CommerceAdmin products={products} onRefresh={load}/>}
      {page==="orders"&&<AdminOrders orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch}/>}
      {page==="sales"&&<SalesInsights/>}
@@ -229,6 +230,7 @@ export default function Admin(){
      {page==="staff"&&adminRole==="owner"&&<AdminStaff/>}
      {page==="coupons"&&adminRole==="owner"&&<AdminCoupons/>}
      {page==="returns"&&adminRole==="owner"&&<AdminReturns/>}
+     </React.Suspense>
      {page==="enquiries"&&<>
       <div className="sv-page-title"><div><small>CUSTOMER RELATIONSHIPS</small><h1>Enquiries</h1><p>Review, respond and track customer requests.</p></div><div className="sv-enquiry-total"><strong>{metrics.new}</strong><span>New enquiries</span></div></div>
       <div className="sv-metric-grid sv-metric-grid-three">{stat("Total enquiries",metrics.enquiries,"Customer requests",true)}{stat("Awaiting reply",metrics.new,"New enquiries")}{stat("In progress",metrics.pending,"Active follow-ups")}</div>
