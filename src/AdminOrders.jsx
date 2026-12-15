@@ -18,7 +18,7 @@ const draftFrom=o=>({
 });
 function OrderCard({order,disabled,onStatus,onDispatch}){
  const [expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(()=>draftFrom(order));
- const canEdit=["Confirmed","Packed","Shipped"].includes(order.status);
+ const canEdit=order.cancellation?.status!=="Requested"&&["Confirmed","Packed","Shipped"].includes(order.status);
  const history=orderHistory(order);
  const wa=whatsappUrl(order);
  function save(e){e.preventDefault();onDispatch(order.id,draft,()=>setEditing(false))}
@@ -33,11 +33,15 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
    <div><small>ITEMS</small><strong>{(order.items||[]).reduce((n,i)=>n+i.quantity,0)} units</strong><span>{(order.items||[]).length} selections</span></div>
   </div>
   <div className="sv-order-controls">
-   <label>Update order status
+   {order.cancellation?.status==="Requested"?<div className="sv-cancel-review">
+    <strong>Cancellation requested · {dateTime(order.cancellation.requestedAt)}</strong>
+    <button className="sv-primary" disabled={disabled} onClick={()=>onStatus(order.id,"approveCancellation")}>Approve cancellation</button>
+    <button className="sv-secondary" disabled={disabled} onClick={()=>onStatus(order.id,"declineCancellation")}>Decline request</button>
+   </div>:<label>Update order status
     <select disabled={disabled} value={order.status} onChange={e=>onStatus(order.id,e.target.value)}>
      {[order.status,...(statusTransitions[order.status]||[])].map(s=><option key={s} value={s}>{s}</option>)}
     </select>
-   </label>
+   </label>}
    <button type="button" className="sv-secondary" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}>{expanded?"Hide details":"View order details"}</button>
    {wa&&<a className="sv-mini-action" href={wa} rel="noopener noreferrer" target="_blank" title="Opens a prepared message; you choose whether to send it">Message on WhatsApp ↗</a>}
   </div>
@@ -72,17 +76,17 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
 }
 export default function AdminOrders({orders,busy,onStatus,onDispatch}){
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("All");
- const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter)&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
+ const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter||(filter==="Cancellation requests"&&o.cancellation?.status==="Requested"))&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
  return <section className="sv-admin-orders">
   <div className="sv-page-title sv-orders-fixed-heading"><div><small>COMMERCE OPERATIONS</small><h1>COD order management</h1><p>Review requests, dispatch details and recorded status changes.</p></div><a className="sv-secondary" href="/api/admin/orders/export" download="sugandh-virasat-orders.csv">↓ Export order history (CSV)</a></div>
   <div className="sv-metric-grid sv-metric-grid-three">
-   <div className="sv-metric sv-metric-accent"><span>Total order requests</span><strong>{orders.length}</strong><small>Latest 200</small></div>
+   <div className="sv-metric sv-metric-accent"><span>Total order requests</span><strong>{orders.length}</strong><small>Up to 200 · Requests first</small></div>
    <div className="sv-metric"><span>Awaiting confirmation</span><strong>{orders.filter(o=>o.status==="New").length}</strong><small>New requests</small></div>
    <div className="sv-metric"><span>In fulfilment</span><strong>{orders.filter(o=>["Confirmed","Packed","Shipped"].includes(o.status)).length}</strong><small>Accepted orders</small></div>
   </div>
   <div className="sv-panel">
    <div className="sv-panel-heading"><div><small>ORDER WORKSPACE</small><h2>Customer orders</h2></div></div>
-   <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" aria-label="Search orders" value={query} placeholder="Order reference, customer or fragrance" onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter order status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All",...statuses].map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+   <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" aria-label="Search orders" value={query} placeholder="Order reference, customer or fragrance" onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter order status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All","Cancellation requests",...statuses].map(s=><option key={s} value={s}>{s}</option>)}</select></div>
    {visible.length?visible.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch}/>):<p className="sv-empty">No orders match your search and filters.</p>}
    <p className="sv-results">Showing {visible.length} of {orders.length} orders.</p>
   </div>

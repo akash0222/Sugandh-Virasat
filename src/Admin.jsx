@@ -109,7 +109,17 @@ export default function Admin(){
    setMessage("Bulk pricing updated for "+result.matched+" products.");
   });
  }
- function changeOrderStatus(id,status){if(status==="Cancelled"&&!window.confirm("Cancel this COD order and restore reserved stock?"))return;act(async()=>{await api("/api/admin/orders/"+id,{method:"PATCH",body:JSON.stringify({status})});await load();setMessage("Order status updated")})}
+ function changeOrderStatus(id,status){
+  const decline=status==="declineCancellation",approve=status==="approveCancellation";
+  if(decline&&!window.confirm("Decline cancellation and continue fulfilment?"))return;
+  if((approve||status==="Cancelled")&&!window.confirm("Cancel this COD order and restore reserved stock?"))return;
+  const payload=decline||approve?{action:status}:{status};
+  act(async()=>{
+   await api("/api/admin/orders/"+id,{method:"PATCH",body:JSON.stringify(payload)});
+   await load();
+   setMessage(decline?"Cancellation declined":approve?"Cancellation approved":"Order status updated");
+  });
+ }
  function saveDispatch(id,dispatch,done){act(async()=>{await api("/api/admin/orders/"+id+"/dispatch",{method:"PATCH",body:JSON.stringify(dispatch)});await load();done?.();setMessage("Dispatch details updated")})}
  function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);setProducts([]);setEnquiries([]);setOrders([]);setPassword("");setPage("overview")})}
  async function uploadImage(e){

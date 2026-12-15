@@ -19,7 +19,7 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
  const status=!packs.length?(p.showPrice?"Sold out":"Enquire"):null;
  return <article className="sv-tile">
   <div className="tile-media">
-   <a className="tile-picture" href={productPath(p.code)} onClick={follow} aria-label={"View "+p.name}>{children}</a>
+   <a className="tile-picture" href={productPath(p.code)} onClick={follow} ><span className="sv-screen-reader">View {p.name}</span>{children}</a>
    {(status||p.featured)&&<span className="tile-badge">{status||"Featured"}</span>}
    <button className="tile-heart" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggle(e,p.code)}><Icon name="heart"/></button>
   </div>

@@ -19,9 +19,12 @@ export function availableForCOD(product) {
 }
 
 export function matchesSearch(product,query){
- const normalize=value=>String(value).toLocaleLowerCase().replace(/[-_]+/g," ").replace(/\s+/g," ").trim();
+ const normalize=value=>String(value).toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
  const searchable=normalize([product.name,product.notes,product.scentProfile,product.fragranceNotes,product.category,product.code].join(" "));
- return normalize(query).split(" ").every(token=>searchable.includes(token));
+ const term=normalize(query);
+ if(!term)return true;
+ const words=searchable.split(" ");
+ return term.split(" ").every(token=>words.some(word=>token.length===1&&term.includes(" ")?word===token:word.startsWith(token)));
 }
 
 export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
