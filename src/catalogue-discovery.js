@@ -1,3 +1,4 @@
+import {inspiration} from "./scent-inspiration.js";
 // Pure storefront discovery rules. Keep prices hidden when the merchant disables them.
 export function visibleStartingPrice(product) {
   if (product?.showPrice !== true) return null;
@@ -20,7 +21,7 @@ export function availableForCOD(product) {
 
 export function matchesSearch(product,query){
  const normalize=value=>String(value).toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
- const searchable=normalize([product.name,product.notes,product.scentProfile,product.fragranceNotes,product.category,product.code].join(" "));
+ const searchable=normalize([product.name,product.notes,inspiration(product),product.scentProfile,product.fragranceNotes,product.category,product.code].join(" "));
  const term=normalize(query);
  if(!term)return true;
  const words=searchable.split(" ");

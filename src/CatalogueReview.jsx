@@ -1,3 +1,4 @@
+import {searchThumbnail} from "./catalogue-media.js";
 import React from "react";
 import {checks,packReview,photosOf,missingDetails} from "./catalogue-review.js";
 import "./catalogue-review.css";
@@ -38,6 +39,8 @@ export function ProductPhotos({draft,setDraft,upload,disabled}){
  return <fieldset className="pack-photos" disabled={disabled}>
   <legend>Packaging photos · {images.length}/6</legend>
   <p>The first image is the cover. Upload JPG, PNG or WebP files up to 5 MB each, or use HTTPS links. Save the product to publish.</p>
+  <p>Start with the front of the pack, then add the back label and a view of the contents. Use photos of this exact product.</p>
+  {images.some(searchThumbnail)&&<p role="alert">Search thumbnails are hidden from the shop. Remove them and upload original photos before saving.</p>}
   <label>Upload photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={images.length>=6} onChange={upload}/></label>
   <div className="pack-gallery">{images.map((url,i)=><div key={url}>
    {/^https:\/\//i.test(url)&&<img src={url} alt={"Packaging view "+(i+1)} referrerPolicy="no-referrer"/>}

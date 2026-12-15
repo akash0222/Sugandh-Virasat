@@ -1,3 +1,4 @@
+import {inspiration} from "./scent-inspiration.js";
 import {productPath} from "./shop-routing.js";
 import React,{useEffect,useRef,useState} from "react";
 import {Icon} from "./ShopTools.jsx";
@@ -26,7 +27,7 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
   <div className="tile-info">
    <div className="tile-meta">{p.category}{quantity>0&&<a href="#cart" aria-live="polite">{quantity} in bag</a>}</div>
    <h3><a href={productPath(p.code)} onClick={follow}>{p.name}</a></h3>
-   <p>{p.notes}</p>
+   <p>{inspiration(p)||p.notes}</p>
    <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}</>}</div>
    <small className="sv-pack-hint">{!packs.length?"Availability":selected?selected+" selected":"Select a pack"}</small>
    <div className="tile-packs" role="group" aria-label={"Pack size for "+p.name}>

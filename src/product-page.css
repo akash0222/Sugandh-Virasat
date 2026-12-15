@@ -180,3 +180,9 @@
  .site .site-header .sv-global-search{max-width:510px;border:1px solid #b8ad94;background:#fffdf8}
  .site .site-header #public-nav{column-gap:clamp(14px,2vw,32px)}
 }
+.site .sv-compare{margin:12px 0;border-block:1px solid #ded5c3;padding:12px 0;color:#294433}
+.site .sv-compare summary{cursor:pointer;font-weight:600;font-size:14px}
+.site .sv-compare table{width:100%;border-collapse:collapse;font-size:clamp(12px,2vw,14px);font-variant-numeric:tabular-nums;margin-top:10px}
+.site .sv-compare :is(td,th){padding:8px 3px;text-align:right;overflow-wrap:anywhere}
+.site .sv-compare th:first-child{text-align:left}
+.site .sv-compare thead,.site .sv-compare tbody tr:nth-child(even){background:#faf6ed}

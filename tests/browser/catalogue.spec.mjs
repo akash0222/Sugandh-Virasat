@@ -68,3 +68,17 @@ test('footer has one destination per support action',async({page})=>{
   await expect(page.locator('footer a[href="'+hash+'"]')).toHaveCount(1);
  }
 });
+
+test('rose water uses labelled artwork and compares available packs',async({page})=>{
+ const rose={...base,code:'SV-RW-001',name:'Gulab Jal — Rose Water',category:'Rose Water',
+  imageUrl:'https://encrypted-tbn0.gstatic.com/images?q=sample',gallery:[],
+  sizes:['100 ml','200 ml'],prices:{'100 ml':200,'200 ml':390},
+  availability:{'100 ml':true,'200 ml':true},maxOrderQuantity:{'100 ml':4,'200 ml':4}};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[rose]}}));
+ await page.goto('/product/SV-RW-001');
+ const gallery=page.getByRole('region',{name:'Product gallery'});
+ await expect(gallery.getByRole('img')).toHaveAttribute('src','/products/SV-RW-001.webp');
+ await expect(gallery.getByText(/Illustrative product concept/)).toBeVisible();
+ await page.getByText('Compare available packs',{exact:true}).click();
+ await expect(page.getByRole('table',{name:'Available pack prices'})).toContainText('₹1.95 / ml');
+});
