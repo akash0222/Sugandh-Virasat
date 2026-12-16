@@ -410,3 +410,17 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-detail .sv-photo-tools{flex-wrap:wrap;gap:8px}
 .site .sv-detail .sv-photo-tools button{min-height:44px}
 @media(max-width:600px){.site .sv-detail .sv-product-purchase-actions{display:grid;grid-template-columns:1fr;gap:8px}.site .sv-detail .sv-product-purchase-actions button{width:100%;min-height:48px}.site .sv-detail .sv-compare :is(th,td){padding:6px;font-size:12px}}
+
+/* Phase 42D: checkout readability and narrow-screen resilience. */
+.site .sv-cart-page :is(.sv-cart-list,.sv-cart-checkout,.bag-item,.sv-cart-fields,.sv-checkout-fields){min-width:0}
+.site .sv-cart-page .bag-item strong,.site .sv-cart-page .sv-checkout-identity{overflow-wrap:anywhere}
+.site .sv-cart-page .sv-quantity-stepper button{min-width:44px;min-height:44px}
+.site .sv-cart-page .sv-cart-total{gap:12px;align-items:baseline}
+.site .sv-cart-page .sv-cart-total strong{white-space:nowrap}
+.site .sv-cart-page .sv-payable{background:#f3ecdf;border:1px solid #ded3bf;padding:12px;border-radius:6px}
+.site .sv-cart-page .sv-cart-checkout form>button[type=submit]{width:100%;min-height:48px}
+.site .sv-cart-page .sv-coupon-box input{min-width:0;max-width:100%}
+.site .sv-cart-page .sv-coupon-box button{min-height:44px}
+.site .sv-cart-page .sv-cart-success{overflow-wrap:anywhere}
+.site .sv-cart-page :is(button,a,input,textarea):focus-visible{outline:2px solid #98702d;outline-offset:2px}
+@media(max-width:600px){.site .sv-cart-page .sv-cart-fields{grid-template-columns:minmax(0,1fr)}.site .sv-cart-page .sv-cart-fields label{grid-column:1/-1}.site .sv-cart-page .sv-checkout-progress{flex-wrap:wrap}.site .sv-cart-page .sv-cart-total{flex-wrap:wrap}}
