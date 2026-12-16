@@ -365,3 +365,13 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 @media(min-width:1100px){.site:not(.sv-admin-site) .site-header{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;gap:0 24px;padding:12px 3vw 0}.site .site-header #public-nav{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;background:#092e23;margin:10px -3vw 0;padding:4px 3vw;gap:clamp(8px,1.2vw,20px)}.site .site-header #public-nav>a,.site .site-header #public-nav>details>summary{color:#fff8e9;min-height:36px}.site .site-header #public-nav>a.active{color:#f3d79a;box-shadow:inset 0 -2px #c6a367}.site .site-header .sv-customer-menu{color:#102d23;background:#fffdf8}}
 @media(max-width:1099px){.site .sv-header-shortcuts .sv-header-label{display:none}}
 @media(max-width:600px){.site .sv-home-service-strip a{gap:5px;flex-direction:column;text-align:center}.site .sv-home-service-strip a span{text-align:center}.site .sv-home-service-strip svg{width:22px;height:22px}.site .sv-home-service-strip small{display:none}}
+
+/* Phase 42A: navigation resilience and keyboard visibility. */
+.site .site-header .sv-header-shortcuts{min-width:0;flex-shrink:0}
+.site .site-header #public-nav>a:focus-visible,.site .site-header #public-nav>details>summary:focus-visible{outline:2px solid #b99551;outline-offset:2px}
+.site .site-header .sv-customer-menu a:focus-visible{outline:2px solid #79551f;outline-offset:-2px}
+.site .sv-retail-category{min-width:0}
+.site .sv-retail-category strong{overflow-wrap:anywhere}
+@media(min-width:701px) and (max-width:999px){.site .sv-retail-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.site .site-header #public-nav>a[aria-current=page]{color:#f3d79a;box-shadow:inset 0 -2px #c6a367}}
+@media(max-width:420px){.site .site-header .sv-header-shortcuts{gap:4px}.site .site-header .sv-header-shortcuts a{gap:2px}.site .sv-home-campaign .hero-copy{padding-inline:16px}}
