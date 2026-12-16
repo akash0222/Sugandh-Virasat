@@ -77,3 +77,16 @@ test('public pages fit supported mobile, tablet and desktop widths',async ({page
   }
  }
 });
+
+test('public route WCAG accessibility audit',async({page},testInfo)=>{
+ test.setTimeout(120000);
+ const findings=[];
+ for(const route of ['/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order','/#shipping-policy','/#return-policy','/#privacy-policy']){
+  await page.goto(route);
+  await expect(page.locator('#sv-main h1').first()).toBeVisible();
+  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  findings.push({route,violations:result.violations});
+ }
+ await testInfo.attach('public-wcag-audit',{body:JSON.stringify(findings,null,2),contentType:'application/json'});
+ expect(findings.flatMap(({route,violations})=>violations.filter(v=>v.impact==='critical').map(v=>({route,id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
+});
