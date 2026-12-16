@@ -210,3 +210,23 @@ test('keyboard navigation opens dropdowns and Escape restores trigger focus',asy
   }
  }
 });
+
+test('product SEO metadata and private route cleanup',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ await expect(page.getByRole('heading',{level:1,name:'Fixture Rose'})).toBeVisible();
+ await expect(page).toHaveTitle('Fixture Rose | Sugandh Virasat');
+ await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://sugandhvirasat.vercel.app/product/TEST-ROSE');
+ await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content','product');
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','index,follow');
+ const product=JSON.parse(await page.locator('#sv-schema').textContent());
+ expect(product['@type']).toBe('Product');
+ expect(product.sku).toBe('TEST-ROSE');
+ const breadcrumb=JSON.parse(await page.locator('#sv-navigation-schema').textContent());
+ expect(breadcrumb['@type']).toBe('BreadcrumbList');
+ await page.goto('/#account');
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex,nofollow');
+ await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+ await expect(page.locator('#sv-schema')).toHaveCount(0);
+ await expect(page.locator('#sv-navigation-schema')).toHaveCount(0);
+});
