@@ -44,12 +44,7 @@ async function card(code,name,id=code){
   .toFile('dist/share/'+id+'.jpg');
 }
 async function build(){
- // The compact first screen has its own styles. Download the app CSS immediately,
- // then apply it before React mounts without blocking the initial HTML paint.
- const html=(await readFile('dist/index.html','utf8')).replace(
-  /<link rel="stylesheet"([^>]*href="[^"]+\.css"[^>]*)>/g,
-  '<link rel="preload" as="style" data-app-style $1>');
- await writeFile('dist/index.html',html);
+ const html=await readFile('dist/index.html','utf8');
  await mkdir('dist/share',{recursive:true});
  await mkdir('dist/catalogue',{recursive:true});
  await card('SV-001','Indian attars — and incense','store');

@@ -318,11 +318,4 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>सुगंध विरासत</small></span></a><p>Explore Indian attars, Gulab Jal and incense. Verified-account Cash on Delivery ordering, subject to available stock and PIN code coverage.</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#wishlist">My wishlist</a><a href="#my-orders">My orders</a><a href="#account">My account</a><a href="#gallery">Our collections</a><a href="#about">Our story</a><a href="#privacy-policy">Privacy policy</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href="#shipping-policy">Delivery coverage and shipping</a><a href="#return-policy">Returns and cancellations</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span><a href="#home">Back to top ↑</a></div></footer>}
 
 </div>}
-const appStyles=[...document.querySelectorAll("link[data-app-style]")];
-function mount(){createRoot(document.getElementById("root")).render(<App/>)}
-if(!appStyles.length)mount();
-else Promise.all(appStyles.map(link=>new Promise(resolve=>{
- const timer=setTimeout(resolve,8000);
- link.onload=link.onerror=()=>{clearTimeout(timer);resolve()};
- link.rel="stylesheet";
-}))).then(mount);
+createRoot(document.getElementById("root")).render(<App/>);
