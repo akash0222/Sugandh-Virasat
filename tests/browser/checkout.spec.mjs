@@ -144,6 +144,8 @@ test('product PIN validation, retry and delivery quote through checkout',async({
  await expect(page.getByLabel('PIN code')).toHaveValue('110001');
  await expect(page.locator('.pin-result')).toContainText('Add ₹300 more for free delivery');
  await expect(payable(page)).toHaveText('₹260');
+});
+
 test('expanded gallery and published scent profile',async({page})=>{
  await setup(page,{seed:false});
  const photos=['https://fixture.invalid/one.svg','https://fixture.invalid/two.svg'];
