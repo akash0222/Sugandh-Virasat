@@ -44,7 +44,7 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
 export function Categories({categories,open}){
  const ref=useRef(null);
  useEffect(()=>{
-  function dismiss(e){if(!ref.current?.contains(e.target))ref.current.open=false}
+  function dismiss(e){if(!ref.current||ref.current.contains(e.target))return;if(e.target.closest?.("#public-nav"))return;ref.current.open=false}
   document.addEventListener("pointerdown",dismiss);
   document.addEventListener("focusin",dismiss);
   return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("focusin",dismiss)};
