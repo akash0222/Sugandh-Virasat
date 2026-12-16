@@ -82,3 +82,34 @@ test('rose water uses labelled artwork and compares available packs',async({page
  await page.getByText('Compare available packs',{exact:true}).click();
  await expect(page.getByRole('table',{name:'Available pack prices'})).toContainText('₹1.95 / ml');
 });
+
+test('verified reviews recover, load older ratings and keep submissions pending',async({page})=>{
+ let requests=0,submission;
+ await page.route('**/api/reviews/product/TEST-ROSE*',route=>{
+  if(!requests++)return route.fulfill({status:503,json:{}});
+  const offset=Number(new URL(route.request().url()).searchParams.get('offset'));
+  const items=Array.from({length:offset?1:10},(_,i)=>({id:String(offset+i),rating:offset?1:5,date:'2026-01-01T00:00:00Z',text:'Review number '+(offset+i+1)}));
+  return route.fulfill({json:{summary:{count:11,average:4.6,distribution:[1,0,0,0,10]},items}});
+ });
+ await page.route('**/api/customer/reviews',route=>{
+  submission=route.request().postDataJSON();
+  return route.fulfill({status:201,json:{ok:true}});
+ });
+ await page.goto('/product/TEST-ROSE');
+ await page.locator('.detail-layout .modal-info > div').last().scrollIntoViewIfNeeded();
+ const panel=page.getByRole('region',{name:'Verified purchase reviews'});
+ await panel.getByRole('button',{name:'Retry reviews'}).click();
+ await expect(panel.locator('.sv-review-summary')).toContainText('4.6 / 5');
+ await expect(panel.locator('progress')).toHaveCount(5);
+ await panel.getByText('Show more reviews').click();
+ await expect(panel.locator('blockquote')).toHaveCount(11);
+ await panel.getByText('Write a review of a delivered order').click();
+ await panel.getByLabel('Your review').fill('A lovely floral fragrance.');
+ const submit=panel.getByRole('button',{name:'Submit review'});
+ await expect(submit).toBeDisabled();
+ await panel.getByRole('combobox').selectOption('4');
+ await submit.click();
+ await expect(panel.getByText(/awaiting moderation/)).toBeVisible();
+ expect(submission).toEqual({code:'TEST-ROSE',rating:4,text:'A lovely floral fragrance.'});
+ await expect(panel.locator('blockquote')).toHaveCount(11);
+});

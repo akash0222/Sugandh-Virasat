@@ -28,7 +28,7 @@ import {orderCsv} from "./order-export.js";
 import {inventoryAudit,orderStatusAudit} from "./admin-audit.js";
 import {customerDirectoryQuery} from "./customer-directory.js";
 import {defaultStorefrontContent,validateStorefrontContent,publicContent} from "./storefront-content.js";
-import {reviewInput,publicReview,reviewAverage} from "./customer-reviews.js";
+import {reviewInput,publicReview,reviewPipeline,ratingSummary} from "./customer-reviews.js";
 import {STAFF_ROLES,roleSections,staffAllowed,validStaffUsername,validStaffPassword} from "./staff-access.js";
 import {couponCode,validateCoupon,couponDiscount} from "./coupons.js";
 import {returnRequestInput,returnActionInput,publicReturn} from "./returns.js";
@@ -52,7 +52,7 @@ app.use((req,res,next)=>{
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
- if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("coupon_redemptions").createIndex({code:1,customerEmail:1},{unique:true});await db.collection("return_requests").createIndex({orderId:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
+ if(!dbPromise){dbPromise=(async()=>{const client=new MongoClient(process.env.MONGODB_URI,{maxPoolSize:5,serverSelectionTimeoutMS:5000});await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||"sugandh_virasat");await db.collection("login_attempts").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("enquiry_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("order_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("tracking_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_otp_limits").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("customer_email_codes").createIndex({expiresAt:1},{expireAfterSeconds:0});await db.collection("products").createIndex({code:1},{unique:true});await db.collection("staff_accounts").createIndex({username:1},{unique:true});await db.collection("coupon_redemptions").createIndex({code:1,customerEmail:1},{unique:true});await db.collection("return_requests").createIndex({orderId:1},{unique:true});await db.collection("product_reviews").createIndex({customerEmail:1,code:1},{unique:true});await db.collection("product_reviews").createIndex({code:1,status:1,createdAt:-1,_id:-1});await db.collection("orders").createIndex({checkoutRequestId:1},{unique:true,partialFilterExpression:{checkoutRequestId:{$type:"string"}}});const seed=await seedStarterCatalogue(db);if(seed.added)console.info("Starter catalogue populated",{added:seed.added});const expansion=await seedExpandedCatalogue(db);if(expansion.added)console.info("Expanded catalogue populated",{added:expansion.added});const lifestyle=await seedLifestyleCatalogue(db);if(lifestyle.added)console.info("Lifestyle catalogue populated",{added:lifestyle.added});return db})().catch(e=>{dbPromise=null;throw e})}
  return dbPromise;
 }
 const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)throw Object.assign(new Error("Authentication not configured"),{status:503});return new TextEncoder().encode(process.env.SESSION_SECRET)};
@@ -632,10 +632,12 @@ app.get("/api/reviews/product/:code",async(req,res,next)=>{
   const code=String(req.params.code||"");
   if(!/^[A-Z0-9_-]{3,40}$/.test(code))return bad(res,"Invalid product code");
   const db=await database();
-  const reviews=await db.collection("product_reviews").find({code,status:"approved"},{projection:{code:1,rating:1,text:1,createdAt:1}})
-   .sort({createdAt:-1}).limit(50).toArray();
+  const offset=Number(req.query.offset??0);
+  if(!Number.isSafeInteger(offset)||offset<0)return bad(res,"Invalid review offset");
+  const [page]=await db.collection("product_reviews").aggregate(reviewPipeline(code,offset)).toArray();
+  const summary=ratingSummary(page.counts);
   res.set("Cache-Control","public, max-age=60");
-  res.json({summary:reviewAverage(reviews),items:reviews.map(publicReview)});
+  res.json({summary,items:page.items.map(publicReview)});
  }catch(e){next(e)}
 });
 app.post("/api/customer/reviews",customerAuth,async(req,res,next)=>{
