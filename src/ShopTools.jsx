@@ -37,7 +37,7 @@ export function Search({products,query,setQuery,choose,submit}){
  if(e.key==="Escape"){e.preventDefault();setOpen(false);setIndex(-1)}
  if(matches.length&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();setOpen(true);setIndex(i=>e.key==="ArrowDown"?(i+1)%matches.length:i<=0?matches.length-1:i-1)}
  }}/><button type="submit" aria-label="Search products">Search</button>
- <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}<small>{p.category}</small></div>)}</div></form>
+ <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}{p.category&&!p.name.toLowerCase().endsWith(p.category.toLowerCase())&&<small>{p.category}</small>}</div>)}</div></form>
 }
 export function Details({product}){
  const label=inspiration(product);
