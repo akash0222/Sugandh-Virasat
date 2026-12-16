@@ -308,3 +308,29 @@
 .site .sv-retail-categories .sv-retail-category :is(strong,small){padding-inline:8px}
 .site :is(.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section,.sv-scent-discovery) .section-intro{justify-content:center;text-align:center;flex-direction:column;align-items:center}
 @media(max-width:800px){.site .sv-home-campaign .hero-actions{width:100%;max-width:380px}.site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.site .sv-home-service-strip a{font-size:11px}}
+
+/* Luxury storefront refinement — scoped to public site. */
+.site .sv-home-campaign .hero-copy{background:radial-gradient(ellipse at 50% 0%,#28533e,#123426 75%);padding:clamp(32px,5vw,72px) 20px}
+.site .sv-home-campaign .hero-copy h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.045em;line-height:1.06}
+.site .sv-home-campaign .eyebrow{letter-spacing:.2em;font-size:11px;font-weight:600}
+.site .sv-home-campaign .hero-actions .btn{border-radius:2px;padding-inline:28px;letter-spacing:.04em}
+.site .sv-home-campaign .hero-actions .btn:hover{background:#f3dfb4;color:#123426}
+.site .sv-home-campaign .hero-actions .text-link{border-radius:2px;padding-inline:22px}
+.site .sv-home-service-strip{background:#f6efe2}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section,.sv-scent-discovery) .section-intro h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(30px,3.6vw,48px);font-weight:400;line-height:1.12}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section,.sv-scent-discovery) .section-intro .eyebrow{letter-spacing:.18em;font-size:11px;color:#795a2b}
+.site .sv-retail-categories .sv-retail-category{border-radius:2px;border-color:#e6ddce;background:#fffdf8;box-shadow:none}
+.site .sv-retail-categories .sv-retail-category:hover{box-shadow:0 8px 24px #203b2d12}
+.site .sv-tile{border-radius:3px;box-shadow:none;background:#fffdf9}
+.site .sv-tile .tile-picture{background:#f4eee3}
+.site .sv-tile h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(18px,1.6vw,24px)}
+.site .sv-tile .tile-action{border-radius:2px;letter-spacing:.025em}
+.site .sv-scent-grid button{border-radius:2px;background:#fffdf8}
+.site .sv-scent-grid button>strong{font-weight:400}
+.site .sv-retail-editorial{background:#123426;color:#fff8e9}
+.site .sv-retail-editorial h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.12}
+.site .site-header .brand{letter-spacing:.045em}
+.site .site-header .sv-global-search{border-radius:3px}
+.site .site-header nav>a{font-weight:500}
+@media(min-width:801px){.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section,.sv-scent-discovery){padding-block:clamp(36px,4.5vw,68px)}}
+@media(max-width:700px){.site .sv-home-campaign .hero-copy{padding:32px 16px}.site .sv-tile h3{font-size:18px}.site .sv-home-campaign .eyebrow{letter-spacing:.12em}}
