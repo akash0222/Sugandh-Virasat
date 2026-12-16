@@ -28,3 +28,38 @@ test('homepage accessibility scan',async ({page},testInfo)=>{
  await testInfo.attach('axe-results',{body:JSON.stringify(result.violations,null,2),contentType:'application/json'});
  expect(result.violations.filter(v=>v.impact==='critical').map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
 });
+
+test('performance sharing is opt-in and skips private pages',async({page})=>{
+ const sent=[];
+ await page.route('**/api/field-performance',route=>{
+  sent.push(route.request().postDataJSON());
+  return route.fulfill({status:204});
+ });
+ await page.goto('/');
+ await expect(page.locator('#sv-navigation-schema')).toHaveCount(1);
+ await page.getByRole('button',{name:'Skip to main content'}).click();
+ await page.goto('/#privacy-policy');
+ const pref=page.getByRole('checkbox',{name:/Share performance measurements/});
+ await expect(pref).not.toBeChecked();
+ await pref.check();
+ await page.goto('/#cart');
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
+ await expect(page.locator('#sv-navigation-schema')).toHaveCount(0);
+ await page.reload();
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
+ await page.getByRole('button',{name:'Skip to main content'}).click();
+ expect(sent).toEqual([]);
+ await page.goto('/');
+ await page.reload();
+ await expect(page.locator('#sv-navigation-schema')).toHaveCount(1);
+ await page.waitForLoadState('networkidle');
+ await page.getByRole('button',{name:'Skip to main content'}).click();
+ await expect.poll(()=>sent.length).toBeGreaterThan(0);
+ for(const reading of sent){
+  expect(Object.keys(reading).sort()).toEqual(['band','metric','page']);
+  expect(reading.page).toBe('home');
+ }
+ await page.goto('/#privacy-policy');
+ await pref.uncheck();
+ await expect(pref).not.toBeChecked();
+});

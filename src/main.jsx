@@ -1,3 +1,4 @@
+import {MeasurementChoice,observeVisit} from "./field-performance.jsx";
 import {lifestyleConcept,storefrontMedia,searchThumbnail} from "./catalogue-media.js";
 import {localImageProps} from "./responsive-images.js";
 import photoManifest from "../public/products/manifest.json";
@@ -115,6 +116,12 @@ function ShareProduct({code}){
 function App(){
 const [route,setRoute]=useState(()=>readRoute(location));
 const page=route.page;
+const measured=useRef(false);
+useEffect(()=>{
+ if(measured.current)return;
+ measured.current=true;
+ return observeVisit(page);
+},[page,route.code]);
 const [productQty,setProductQty]=useState(1);
 const customerMenuRef=useRef(null);
 const [photoCodes]=useState(()=>photoManifest.codes.filter(code=>/^SV-(?:00[1-9]|01[0-9]|020)$/.test(code)));
@@ -268,7 +275,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 }}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Collections"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} aria-current={page===key?"page":undefined} className={page===key?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>My orders</a><a href="#wishlist" className={page==="wishlist"?"active":""}>Wishlist <span>{wishlist.length}</span></a><a href="#track-order" className={page==="track-order"?"active":""}>Track order</a></div></details></nav></header></>}
 <main id="sv-main" tabIndex={-1}>
 <RouteBoundary key={page}><React.Suspense fallback={<p role="status" className="section-block">Loading page…</p>}>
-{["shipping-policy","return-policy","privacy-policy"].includes(page)&&<section className="section-block sv-public-policy"><div className="page-heading"><p className="eyebrow">CUSTOMER INFORMATION</p><h1>{page==="shipping-policy"?"Shipping & Delivery":page==="return-policy"?"Returns & Cancellations":"Privacy"} <em>Policy</em></h1></div><article>{policy&&!isPlaceholder(policy)?<p>{policy}</p>:<p>{storeConfigState==="loading"?"Loading policy details…":storeConfigState==="offline"?"Policy details are temporarily unavailable. Please contact us for current terms.":"This policy has not yet been published."}</p>}{(!policy||isPlaceholder(policy))&&storeConfigState!=="loading"&&<p>{page==="shipping-policy"?"Check your PIN on the product page for delivery coverage and charges. Contact us for dispatch timing.":page==="return-policy"?"Before ordering, ask us about cancellation deadlines, return eligibility and refunds.":"Contact us about how your information is used before sharing personal details."}</p>}</article><a className="outline" href="#contact">Contact us ↗</a></section>}
+{["shipping-policy","return-policy","privacy-policy"].includes(page)&&<section className="section-block sv-public-policy"><div className="page-heading"><p className="eyebrow">CUSTOMER INFORMATION</p><h1>{page==="shipping-policy"?"Shipping & Delivery":page==="return-policy"?"Returns & Cancellations":"Privacy"} <em>Policy</em></h1></div><article>{policy&&!isPlaceholder(policy)?<p>{policy}</p>:<p>{storeConfigState==="loading"?"Loading policy details…":storeConfigState==="offline"?"Policy details are temporarily unavailable. Please contact us for current terms.":"This policy has not yet been published."}</p>}{(!policy||isPlaceholder(policy))&&storeConfigState!=="loading"&&<p>{page==="shipping-policy"?"Check your PIN on the product page for delivery coverage and charges. Contact us for dispatch timing.":page==="return-policy"?"Before ordering, ask us about cancellation deadlines, return eligibility and refunds.":"Contact us about how your information is used before sharing personal details."}</p>}</article>{page==="privacy-policy"&&<MeasurementChoice/>}<a className="outline" href="#contact">Contact us ↗</a></section>}
 {page==="admin"&&<Admin/>}
 {page==="track-order"&&<OrderTracking/>}
 {page==="my-orders"&&<MyOrders/>}

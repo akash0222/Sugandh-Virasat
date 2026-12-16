@@ -37,3 +37,12 @@ test("private screens do not advertise a public canonical URL",()=>{
   assert.equal(pageMeta(page).robots,"noindex,nofollow");
  }
 });
+
+test("navigation schema uses canonical public URLs and clears on private routes",()=>{
+ assert.equal(pageMeta("home").navigation["@type"],"WebSite");
+ const product=pageMeta("product",{...item,category:"Floral"},"ready");
+ assert.equal(product.schema.category,"Floral");
+ assert.equal(product.schema.brand.name,"Sugandh Virasat");
+ assert.equal(product.navigation.itemListElement[1].item,product.url);
+ for(const page of ["cart","admin","account","wishlist","product"])assert.equal(pageMeta(page,null,"ready").navigation,null);
+});
