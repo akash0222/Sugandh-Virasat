@@ -122,3 +122,18 @@ test('catalogue photo filters distinguish search thumbnails from merchant images
  }
  expect(writes).toEqual([]);
 });
+
+test('authenticated fixture admin layouts fit mobile tablet and desktop',async({page})=>{
+ test.setTimeout(120000);
+ await setup(page);
+ for(const width of [375,768,1366]){
+  await page.setViewportSize({width,height:900});
+  for(const section of ['Products','Orders','Inventory & Delivery']){
+   await page.goto('/#admin');
+   await page.reload();
+   await nav(page,section);
+   await expect(page.getByRole('heading',{name:section==='Orders'?'COD order management':section==='Inventory & Delivery'?'Inventory & delivery':'Products',exact:true})).toBeVisible();
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth),{message:section+' at '+width+'px'}).toBeLessThanOrEqual(1);
+  }
+ }
+});
