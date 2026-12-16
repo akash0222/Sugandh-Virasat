@@ -7,6 +7,14 @@ for(const file of await walk('dist')){if(!/\.(js|css|webp|avif|png|jpe?g)$/i.tes
 const sum=ext=>assets.filter(a=>a.file.endsWith(ext)).reduce((n,a)=>n+a.gzipBytes,0);
 const metrics={javascriptGzip:sum('.js'),cssGzip:sum('.css'),largestImage:Math.max(0,...assets.filter(a=>a.gzipBytes===null).map(a=>a.bytes))};
 const limits={javascriptGzip:350*1024,cssGzip:100*1024,largestImage:250*1024};
+// Protect the initial storefront separately from lazy-loaded admin/customer modules.
+const entryAssets=ext=>assets.filter(a=>/^dist[\\/]assets[\\/]index-[^\\/]+\.(js|css)$/.test(a.file)&&a.file.endsWith(ext));
+const entryJs=entryAssets('.js'),entryCss=entryAssets('.css');
+metrics.entryJavascriptGzip=entryJs.reduce((n,a)=>n+a.gzipBytes,0);
+metrics.entryCssGzip=entryCss.reduce((n,a)=>n+a.gzipBytes,0);
+metrics.entryCombinedGzip=metrics.entryJavascriptGzip+metrics.entryCssGzip;
+Object.assign(limits,{entryJavascriptGzip:40*1024,entryCssGzip:40*1024,entryCombinedGzip:76*1024});
 const failures=Object.keys(limits).filter(k=>metrics[k]>limits[k]);
+if(!entryJs.length||!entryCss.length)failures.push('missing storefront entry assets');
 await mkdir('performance-report',{recursive:true});await writeFile('performance-report/budgets.json',JSON.stringify({metrics,limits,failures,assets},null,2));
 console.log({metrics,limits,failures});if(!assets.some(a=>a.file.endsWith('.js'))||failures.length)process.exitCode=1;
