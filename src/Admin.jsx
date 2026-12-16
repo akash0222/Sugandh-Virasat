@@ -1,3 +1,4 @@
+import "./admin-workspace.css";
 import {PriceReview,PricingPreview,ProductPhotos,ReviewFilters} from "./CatalogueReview.jsx";
 import {photosOf,commonSizes,checks} from "./catalogue-review.js";
 import {attributes} from "../api/merchandising.js";

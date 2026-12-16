@@ -22,6 +22,8 @@ jobs:
         id: budgets
       - run: npm install --no-save --package-lock=false @lhci/cli@0.15.1
       - run: npx lhci collect
+      - name: Report median mobile metrics for each route
+        run: node tests/performance/medians.mjs
       - run: npx lhci assert
       - run: npx lhci upload
         if: success() || failure()

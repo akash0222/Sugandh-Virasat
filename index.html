@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Start the public request during parsing. React consumes it once, then revalidates normally.
+    if (!location.hash || location.hash === "#home" || location.hash === "#shop") {
+      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store"}).catch(()=>null);
+    }
+  </script>
   <meta name="theme-color" content="#293d31" />
   <meta name="description" content="Shop attars, Gulab Jal, Dhoop Batti and Agarbatti at Sugandh Virasat. Explore available packs and prices, sign in to order with Cash on Delivery, and track your purchase." />
   <meta name="robots" content="index,follow" />
@@ -23,7 +29,15 @@
   <title>Sugandh Virasat | Shop Attars, Gulab Jal & Incense</title>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div style="background:#fcf8ef;color:#254333;min-height:100vh">
+      <div style="padding:20px 5%;font:500 20px Georgia,serif;letter-spacing:1px;border-bottom:1px solid #e5dccb">
+        <a href="#home" style="color:inherit;text-decoration:none">❦ SUGANDH VIRASAT</a>
+      </div>
+      <div style="padding:32px 5%;font:16px system-ui" role="status">Loading your selection…</div>
+      <noscript>Enable JavaScript to browse the collection and check delivery.</noscript>
+    </div>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
