@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {deliveryDetails,defaultCommerce,shippingQuote,stockInput} from "../api/commerce.js";
+import {deliveryDetails,defaultCommerce,validateCommerce,shippingQuote,stockInput} from "../api/commerce.js";
 const valid=()=>({
  shipping:{enabled:true,flatRate:75,freeShippingThreshold:500,pincodes:["209725","110001"]},
  policies:{shipping:"Dispatch and delivery details",returns:"Return and cancellation terms",privacy:"Information usage terms"}
