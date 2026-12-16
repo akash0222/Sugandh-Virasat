@@ -154,6 +154,13 @@ test('populated catalogue and product gallery fit supported widths',async({page}
   await expect(gallery).toBeVisible();
   await page.getByRole('button',{name:'Show photo 2'}).click();
   await expect(page.getByRole('button',{name:'Show photo 2'})).toHaveAttribute('aria-pressed','true');
+  const image=gallery.getByRole('img').first();
+  await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  const imageBounds=await image.boundingBox();
+  expect(imageBounds.width).toBeGreaterThan(0);
+  expect(imageBounds.x).toBeGreaterThanOrEqual(-1);
+  expect(imageBounds.x+imageBounds.width).toBeLessThanOrEqual(width+1);
   const bounds=await gallery.boundingBox();
   expect(bounds.x).toBeGreaterThanOrEqual(-1);
   expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
