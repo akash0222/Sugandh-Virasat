@@ -840,7 +840,7 @@ app.patch("/api/admin/orders/:id/dispatch",auth,async(req,res,next)=>{
  }catch(e){next(e)}
 });
 app.post("/api/admin/login",async(req,res,next)=>{try{const hash=process.env.ADMIN_PASSWORD_HASH,user=process.env.ADMIN_USERNAME;if(!hash||!user)return res.status(503).json({error:"Admin login not configured"});secret();
-const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
+const db=await database();const ip=req.ip||"unknown";const {createHash}=await import("node:crypto");const id=createHash("sha256").update("login"+ip).digest("hex");await db.collection("login_attempts").deleteOne({_id:id,expiresAt:{$lte:new Date()}});const previous=await db.collection("login_attempts").findOne({_id:id});if(previous?.count>=5)return res.status(429).json({error:"Too many sign-in attempts. Try again later"});
 const username=clean(req.body?.username,100),password=typeof req.body?.password==="string"?req.body.password:"";
 const ownerMatch=username===user&&await bcrypt.compare(password,hash);
 const staff=ownerMatch?null:await db.collection("staff_accounts").findOne({username,active:true});
