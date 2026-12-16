@@ -66,28 +66,32 @@ function CollectionVisual({variant,photoCodes,priority=false}){
 function EnquiryForm({items=[],onSuccess}){const [state,setState]=useState({busy:false,error:"",success:""});async function submit(e){e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const name=String(data.get("name")||"").trim(),message=String(data.get("message")||"").trim(),phone=String(data.get("phone")||"").trim(),type=String(data.get("type")||"Retail");if(!name||message.length<5){setState({busy:false,error:"Please enter your name and a message of at least 5 characters.",success:""});return}setState({busy:true,error:"",success:""});try{const response=await fetch("/api/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,type,message,items,website:data.get("website")})});const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||"Unable to send enquiry");form.reset();setState({busy:false,error:"",success:"Thank you. Your enquiry has been received."});onSuccess?.()}catch(err){setState({busy:false,error:err.message||"We couldn't send your enquiry. Please try again or use WhatsApp.",success:""})}}
 return <form className="enquiry-form" onSubmit={submit}><div className="form-columns"><label>Your name <span>*</span><input name="name" autoComplete="name" placeholder="Full name" maxLength={100} required/></label><label>WhatsApp number <small>(optional)</small><input type="tel" name="phone" autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" maxLength={24}/></label></div><label>Enquiry type<select name="type"><option>Retail</option><option>Wholesale</option><option>Gifting</option></select></label><label>Your message <span>*</span><textarea name="message" minLength={5} maxLength={1000} placeholder="Tell us which fragrances or bottle sizes interest you..." required/></label><label className="hidden-honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label><button className="btn submit-btn" type="submit" disabled={state.busy}>{state.busy?"Sending enquiry…":"Send enquiry"} <span aria-hidden="true">↗</span></button>{state.error&&<p className="form-error" role="alert">{state.error}</p>}{state.success&&<p className="form-success" role="status">{state.success}</p>}<small>We use your details only to respond to your enquiry. Enquiries are free to submit. No online payment is collected.</small></form>}
 function ProductDeliveryCheck({subtotal}){
- const request=useRef(0), checkedPin=useRef(null);
+ const request=useRef(0), checkedPin=useRef(null),activeCheck=useRef(null);
  const [pin,setPin]=useState(getPin),[result,setResult]=useState(null),[pending,setPending]=useState(false);
  useEffect(()=>{
   setPending(false);
   setResult(null);
   if(checkedPin.current===pin)check();
-  return ()=>{request.current++};
+  return ()=>{request.current++;activeCheck.current?.abort()};
  },[subtotal,pin]);
  async function check(e){
   e?.preventDefault();
-  if(!/^[0-9]{6}$/.test(pin)){setResult({error:"Enter a valid six-digit PIN code"});return}
+  if(!/^[1-9][0-9]{5}$/.test(pin)){setResult({error:"Enter a valid six-digit PIN code"});return}
   checkedPin.current=pin;
+  activeCheck.current?.abort();
+  const controller=new AbortController();
+  activeCheck.current=controller;
+  const timeout=setTimeout(()=>controller.abort(),12000);
   const id=++request.current;setPending(true);setResult(null);
   try{
-   const response=await fetch("/api/shipping/check?pincode="+encodeURIComponent(pin)+"&subtotal="+encodeURIComponent(subtotal),{cache:"no-store"});
+   const response=await fetch("/api/shipping/check?pincode="+encodeURIComponent(pin)+"&subtotal="+encodeURIComponent(subtotal.toFixed(2)),{cache:"no-store",signal:controller.signal});
    const data=await response.json();
-   if(!response.ok)throw Error(data.error||"Could not check delivery");
+   if(!response.ok||typeof data?.available!=="boolean"||(data.available&&(!Number.isFinite(data.shipping)||data.shipping<0)))throw Error();
    if(id===request.current)setResult(data);
-  }catch(e){if(id===request.current)setResult({error:e.message||"Delivery check unavailable"})}
-  finally{if(id===request.current)setPending(false)}
+  }catch(e){if(id===request.current)setResult({error:"Delivery check failed. Please try again."})}
+  finally{clearTimeout(timeout);if(id===request.current)setPending(false)}
  }
- return <form className="sv-product-delivery" onSubmit={check}><label htmlFor="sv-product-delivery-pin">Check delivery to your PIN code</label><div><input id="sv-product-delivery-pin" inputMode="numeric" maxLength={6} pattern="[0-9]{6}" value={pin} placeholder="6-digit PIN" onChange={e=>{checkedPin.current=null;keepPin(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setResult(null)}}/><button type="submit" className="outline" disabled={pending||pin.length!==6}>{pending?"Checking…":"Check"}</button></div>{result&&<p role="status" className={result.available?"sv-delivery-success":"sv-delivery-unavailable"}>{result.error||(!result.available?"Delivery is not available for this PIN code.":"Delivery available. "+(result.shipping===0?"No shipping charge.":"Shipping: "+currency(result.shipping)+".") )} {deliveryTiming(result)}</p>}</form>
+ return <form className="sv-product-delivery" onSubmit={check}><label htmlFor="sv-product-delivery-pin">Check delivery to your PIN code</label><div><input id="sv-product-delivery-pin" inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" autoComplete="postal-code" value={pin} placeholder="6-digit PIN" onChange={e=>{checkedPin.current=null;keepPin(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setResult(null)}}/><button type="submit" className="outline" disabled={pending||pin.length!==6||pin.startsWith("0")}>{pending?"Checking…":result?.error?"Retry":"Check"}</button></div>{pin.startsWith("0")&&<p role="status">Enter six digits starting with 1–9.</p>}{result&&<p role="status" className={result.available?"sv-delivery-success":"sv-delivery-unavailable"}>{result.error||(!result.available?(result.reason||"Delivery is not available for this PIN code."):"Delivery available. "+[result.city,result.state].filter(Boolean).join(", ")+(result.city||result.state?". ":"")+(result.shipping===0?"No shipping charge.":"Shipping: "+currency(result.shipping)+".") )} {deliveryTiming(result)} {result.available&&result.freeShippingRemaining>0&&<>Add {currency(result.freeShippingRemaining)} more for free delivery.</>} {result.available&&result.minDays==null&&<a href="#contact">Ask about delivery timing</a>}</p>}</form>
 }
 function ShareProduct({code}){
  const [message,setMessage]=useState("");

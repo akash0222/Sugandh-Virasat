@@ -123,6 +123,27 @@ test('expired customer session at submission requires sign-in and preserves the 
  expect(attempts).toBe(1);
 });
 
+test('product PIN validation, retry and delivery quote through checkout',async({page})=>{
+ await setup(page,{seed:false});
+ let calls=0;
+ await page.route('**/api/shipping/check?*',route=>route.fulfill({json:++calls===1?{available:true}:{available:true,shipping:60,city:'New Delhi',state:'Delhi',minDays:2,maxDays:5,freeShippingRemaining:300}}));
+ await page.goto('/product/TEST-ROSE');
+ const pin=page.getByPlaceholder('6-digit PIN');
+ await pin.fill('010001');
+ await expect(page.getByText('Enter six digits starting with 1–9.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Check',exact:true})).toBeDisabled();
+ await pin.clear();
+ await expect(pin).toHaveValue('');
+ await pin.pressSequentially('110001');
+ await expect(pin).toHaveValue('110001');
+ await page.getByRole('button',{name:'Check',exact:true}).click();
+ await page.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(page.locator('.sv-product-delivery')).toContainText('Estimated delivery');
+ await expect(page.locator('.sv-product-delivery')).toContainText('New Delhi');
+ await page.getByRole('button',{name:/Buy now/i}).click();
+ await expect(page.getByLabel('PIN code')).toHaveValue('110001');
+ await expect(page.locator('.pin-result')).toContainText('Add ₹300 more for free delivery');
+ await expect(payable(page)).toHaveText('₹260');
 test('expanded gallery and published scent profile',async({page})=>{
  await setup(page,{seed:false});
  const photos=['https://fixture.invalid/one.svg','https://fixture.invalid/two.svg'];

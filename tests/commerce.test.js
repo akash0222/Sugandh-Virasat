@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "../api/commerce.js";
+import {deliveryDetails,defaultCommerce,validateCommerce,shippingQuote,stockInput} from "../api/commerce.js";
 const valid=()=>({
  shipping:{enabled:true,flatRate:75,freeShippingThreshold:500,pincodes:["209725","110001"]},
  policies:{shipping:"Dispatch and delivery details",returns:"Return and cancellation terms",privacy:"Information usage terms"}
@@ -43,4 +43,20 @@ test("stock tracking requires nonnegative whole-number quantities",()=>{
  assert.equal(stockInput({trackInventory:true,stock:{"3 ml":2.5}},["3 ml"]),null);
  assert.equal(stockInput({trackInventory:true,stock:{}},["3 ml"]),null);
  assert.deepEqual(stockInput({},["3 ml"]),{trackInventory:false,stock:{}});
+});
+
+test("delivery windows respect coverage, zero days, overrides and free delivery",()=>{
+ const input=valid();
+ Object.assign(input.shipping,{defaultMinDays:"2",defaultMaxDays:"5",zoneText:"209725,Kannauj,UP,0,1\n110001,New Delhi,Delhi"});
+ const settings=validateCommerce(input).settings;
+ const local=deliveryDetails(settings,"209725",499.95);
+ assert.deepEqual([local.minDays,local.maxDays,local.freeShippingRemaining],[0,1,0.05]);
+ const other=deliveryDetails(settings,"110001",500);
+ assert.deepEqual([other.city,other.minDays,other.maxDays,other.shipping,other.freeShippingRemaining],["New Delhi",2,5,0,undefined]);
+ assert.equal(deliveryDetails(settings,"999999",500).minDays,undefined);
+ assert.equal(deliveryDetails(valid(),"110001",500).minDays,undefined);
+ for(const pair of [[1,""],[2,1],[0,100],[1.5,2]]){
+  [input.shipping.defaultMinDays,input.shipping.defaultMaxDays]=pair;
+  assert.ok(validateCommerce(input).error);
+ }
 });

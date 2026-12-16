@@ -1,7 +1,7 @@
 import {orderOptions,cancellable} from "./order-options.js";
 import {testConfig,startTest,verifyTest} from "./payment-test.js";
 import {matchesReview} from "./checkout-review.js";
-import {productExtras,parseZones} from "./merchandising.js";
+import {productExtras} from "./merchandising.js";
 import express from "express";
 import helmet from "helmet";
 import bcrypt from "bcryptjs";
@@ -17,7 +17,7 @@ import { normalizeOrder,orderStates } from "./orders.js";
 import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
 import {validateDispatch} from "./order-detail.js";
-import {defaultCommerce,validateCommerce,shippingQuote,stockInput} from "./commerce.js";
+import {defaultCommerce,validateCommerce,shippingQuote,deliveryDetails,stockInput} from "./commerce.js";
 import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googleEnabled,codeDigest,otpMatches,generateEmailCode,sendEmailCode,verifyGoogleIdToken} from "./customer-accounts.js";
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
 import {CATEGORIES,ALL_SIZES,validVariant} from "./product-variants.js";
@@ -221,12 +221,7 @@ app.get("/api/shipping/check",async(req,res,next)=>{
   const subtotal=Number(req.query.subtotal);
   if(!Number.isFinite(subtotal)||subtotal<0||subtotal>10000000)return bad(res,"Invalid subtotal");
   res.set("Cache-Control","no-store");
-  const result=shippingQuote(settings,String(req.query.pincode||""),subtotal);
-  if(result.available){
-   const zones=parseZones(settings.shipping.zoneText||"",settings.shipping.pincodes);
-   Object.assign(result,zones?.[req.query.pincode]||{});
-  }
-  res.json(result);
+  res.json(deliveryDetails(settings,String(req.query.pincode||""),subtotal));
  }catch(e){next(e)}
 });
 app.get("/api/admin/store-settings",auth,async(req,res,next)=>{
