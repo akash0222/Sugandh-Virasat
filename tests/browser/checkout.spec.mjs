@@ -131,7 +131,11 @@ test('product PIN validation, retry and delivery quote through checkout',async({
  const pin=page.getByPlaceholder('6-digit PIN');
  await pin.fill('010001');
  await expect(page.getByText('Enter six digits starting with 1–9.')).toBeVisible();
- await pin.fill('110001');
+ await expect(page.getByRole('button',{name:'Check',exact:true})).toBeDisabled();
+ await pin.clear();
+ await expect(pin).toHaveValue('');
+ await pin.pressSequentially('110001');
+ await expect(pin).toHaveValue('110001');
  await page.getByRole('button',{name:'Check',exact:true}).click();
  await page.getByRole('button',{name:'Retry',exact:true}).click();
  await expect(page.locator('.sv-product-delivery')).toContainText('Estimated delivery');
