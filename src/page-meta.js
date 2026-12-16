@@ -30,7 +30,7 @@ export function pageMeta(page,product,state){
    {"@type":"ListItem",position:1,name:"Home",item:origin+"/"},
    {"@type":"ListItem",position:2,name:item.name,item:url}
   ]}:null;
- return {navigation,title,description,url,image:preview,imageAlt:preview?imageAlt:null,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
+ return {navigation,title,description,url,image:preview,imageAlt:preview?imageAlt:null,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":detail&&!item?"noindex,follow":"index,follow"};
 }
 
 export function updateHead(meta){
