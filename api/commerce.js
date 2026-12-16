@@ -18,6 +18,13 @@ export function validateCommerce(value){
  if(pincodes.some(x=>!/^[1-9]\d{5}$/.test(x)))return {error:"All delivery PIN codes must have six digits"};
  const zoneText=ship.zoneText??"";
  if(!parseZones(zoneText,pincodes))return {error:"Use one row per serviceable PIN with city, state and optional minimum and maximum days (0–99)."};
+ const days=[ship.defaultMinDays,ship.defaultMaxDays];
+ const range={};
+ if(days.some(v=>v!=null&&v!=="")){
+  if(!days.every(v=>["number","string"].includes(typeof v)&&/^\d{1,2}$/.test(String(v)))||Number(days[0])>Number(days[1]))return {error:"Enter both default delivery days (0–99), minimum first, or leave both blank."};
+  range.defaultMinDays=Number(days[0]);
+  range.defaultMaxDays=Number(days[1]);
+ }
  const flat=ship.flatRate===null||ship.flatRate===""?null:Number(ship.flatRate);
  const threshold=ship.freeShippingThreshold===null||ship.freeShippingThreshold===""?null:Number(ship.freeShippingThreshold);
  if(flat!==null&&!price(flat))return {error:"Enter a valid shipping fee"};
@@ -30,7 +37,7 @@ export function validateCommerce(value){
   policies[field]=pol[field].trim();
  }
  if(ship.enabled===true&&Object.values(policies).some(value=>!value))return {error:"Publish shipping, returns and privacy policies before enabling COD checkout"};
- return {settings:{shipping:{enabled:ship.enabled===true,flatRate:flat,freeShippingThreshold:threshold,pincodes,...(zoneText?{zoneText}:{})},policies}};
+ return {settings:{shipping:{enabled:ship.enabled===true,flatRate:flat,freeShippingThreshold:threshold,pincodes,...range,...(zoneText?{zoneText}:{})},policies}};
 }
 export function shippingQuote(settings,pincode,subtotal){
  const ship=settings?.shipping||defaultCommerce().shipping;
@@ -51,4 +58,15 @@ export function stockInput(value,sizes){
   result[size]=n;
  }
  return {trackInventory:true,stock:result};
+}
+
+export function deliveryDetails(settings,pin,subtotal){
+ const quote=shippingQuote(settings,pin,subtotal);
+ if(!quote.available)return quote;
+ const ship=settings.shipping;
+ const zone=parseZones(ship.zoneText||"",ship.pincodes)?.[pin];
+ const {defaultMinDays:minDays,defaultMaxDays:maxDays}=ship;
+ const fallback=Number.isInteger(minDays)&&Number.isInteger(maxDays)&&minDays>=0&&minDays<=maxDays&&maxDays<=99;
+ const remaining=quote.shipping>0&&price(ship.freeShippingThreshold)?cents(ship.freeShippingThreshold)-cents(subtotal):0;
+ return {...quote,...(fallback?{minDays,maxDays}:{}),...zone,...(remaining>0?{freeShippingRemaining:remaining/100}:{})};
 }
