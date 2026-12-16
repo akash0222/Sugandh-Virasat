@@ -195,7 +195,7 @@ useEffect(()=>{
 const filtersActive=category!=="All"||search.trim()!==""||sort!=="default"||codOnly||minPrice!==""||maxPrice!=="";
 function resetCatalogueFilters(){setCategory("All");setSearch("");setSort("default");setCodOnly(false);setMinPrice("");setMaxPrice("")}
 useEffect(()=>{try{sessionStorage.setItem("sv_cart",JSON.stringify(validateCart(cart)))}catch{}},[cart]);
-useEffect(()=>{const dismiss=(event)=>{if(event.key==="Escape"){if(customerMenuRef.current?.open){customerMenuRef.current.open=false;customerMenuRef.current.querySelector("summary")?.focus()}}else if(event.type==="pointerdown"&&!event.target.closest?.("#public-nav")&&!customerMenuRef.current?.contains(event.target)&&customerMenuRef.current?.open){customerMenuRef.current.open=false}};document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",dismiss);return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",dismiss)}},[]);
+
 const selected=page==="product"?products.find(p=>p.code===route.code):null;
 const size=selected?(packChoice?.code===selected.code&&selected.sizes?.includes(packChoice.size)?packChoice.size:sellableSizes(selected)[0]||selected.sizes?.[0]||""):"";
 const setSize=value=>setPackChoice({code:selected?.code,size:value});
@@ -228,6 +228,10 @@ useEffect(()=>{
 useEffect(()=>{updateHead(pageMeta(page,selected,catalogueState))},[page,selected,catalogueState]);
 useEffect(()=>{
  function close(e){
+  if(e.key==="Escape"){
+   const dropdown=e.target.closest?.("#public-nav details[open]");
+   if(dropdown){dropdown.open=false;dropdown.querySelector("summary")?.focus();return}
+  }
   if(e.key==="Escape"&&e.target.closest?.("#public-nav")&&document.querySelector(".menu-trigger[aria-expanded=true]"))document.querySelector(".menu-trigger").focus({preventScroll:true});
   if(e.key==="Escape"||e.type==="pointerdown"&&!e.target.closest(".site-header")){
    setMenu(false);
