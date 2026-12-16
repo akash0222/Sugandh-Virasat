@@ -283,3 +283,28 @@
 .site .sv-scent-grid button:focus-visible{outline:3px solid #795a2b;outline-offset:3px}
 .site .site-header .sv-header-shortcuts a{min-width:44px;min-height:44px}
 @media(max-width:700px){.site .sv-scent-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site .sv-scent-grid button{min-height:136px;padding:12px 8px}}
+
+/* Reference-led homepage: panoramic campaign, centered editorial copy and image-first categories. */
+.site .sv-home-campaign{display:flex;flex-direction:column;gap:0;padding:0;background:#153d2c;color:#fff;overflow:hidden}
+.site .sv-home-campaign .hero-visual{position:relative;width:100%;padding:0;min-height:0;overflow:hidden}
+.site .sv-home-campaign .hero-visual .collection-visual{width:100%;height:clamp(220px,32vw,460px);min-height:0;border-radius:0}
+.site .sv-home-campaign .hero-visual img{width:100%;height:100%;object-fit:cover}
+.site .sv-campaign-disclosure{position:absolute;bottom:8px;right:12px;background:#153d2c;color:#fff;padding:5px 9px;font-size:11px}
+.site .sv-home-campaign .hero-copy{width:100%;box-sizing:border-box;text-align:center;padding:clamp(24px,4vw,48px) 18px;display:flex;flex-direction:column;align-items:center}
+.site .sv-home-campaign .hero-copy h1{color:#fff8e9;font-size:clamp(34px,4.4vw,62px);margin-block:10px}
+.site .sv-home-campaign .hero-copy h1 em,.site .sv-home-campaign .eyebrow{color:#e6cc91}
+.site .sv-home-campaign .hero-lead{color:#f5eddf;margin-inline:auto}
+.site .sv-home-campaign .hero-actions{justify-content:center}
+.site .sv-home-campaign .hero-actions .btn{background:#e6cc91;color:#153d2c;border-color:#e6cc91}
+.site .sv-home-campaign .hero-actions .text-link{color:#fff8e9;border-color:#e6cc91}
+.site .sv-home-service-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#faf5e9;border-bottom:1px solid #ded3bf;text-align:center}
+.site .sv-home-service-strip a{padding:14px 8px;color:#153d2c;font-size:13px;font-weight:600;min-height:44px;display:grid;place-items:center;box-sizing:border-box}
+.site .sv-home-service-strip a+a{border-left:1px solid #ded3bf}
+.site .sv-retail-categories .section-intro{justify-content:center;text-align:center;flex-direction:column;align-items:center}
+.site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.site .sv-retail-categories .sv-retail-category{padding:0 0 14px;gap:8px;overflow:hidden}
+.site .sv-retail-categories .sv-retail-category-photo{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;border-radius:0;background:#efe4d1}
+.site .sv-retail-categories .sv-retail-category-symbol{margin:24px auto}
+.site .sv-retail-categories .sv-retail-category :is(strong,small){padding-inline:8px}
+.site :is(.sv-verified-bestsellers,.sv-new-arrivals,.sv-retail-ready-section,.sv-scent-discovery) .section-intro{justify-content:center;text-align:center;flex-direction:column;align-items:center}
+@media(max-width:800px){.site .sv-home-campaign .hero-actions{width:100%;max-width:380px}.site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.site .sv-home-service-strip a{font-size:11px}}
