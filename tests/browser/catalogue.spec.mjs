@@ -192,3 +192,21 @@ test('mobile navigation opens, switches dropdowns and closes after selection',as
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
  }
 });
+
+test('keyboard navigation opens dropdowns and Escape restores trigger focus',async({page})=>{
+ for(const width of [375,1366]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const toggle=page.locator('button.menu-trigger');
+  if(await toggle.isVisible())await toggle.press('Enter');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  for(const trigger of [nav.locator('summary').filter({hasText:'Categories'}),nav.getByLabel('Customer menu',{exact:true})]){
+   await trigger.focus();
+   await trigger.press('Enter');
+   await expect(trigger.locator('..')).toHaveAttribute('open','');
+   await trigger.press('Escape');
+   await expect(trigger.locator('..')).not.toHaveAttribute('open','');
+   await expect(trigger).toBeFocused();
+  }
+ }
+});
