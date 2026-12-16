@@ -32,6 +32,15 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const owner=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",admin);
  await owner("get","session").expect(200).expect(r=>assert.equal(r.body.role,"owner"));
  await api.get("/api/admin/field-performance").expect(401);
+ // Private error responses must not be cached, including parser failures.
+ for(const endpoint of ["/api/admin/login","/api/customer/email/check","/api/orders"]){
+  await api.post(endpoint).set("Content-Type","application/json").send("{").expect(400)
+   .expect("Cache-Control",/no-store/).expect("X-Robots-Tag","noindex, nofollow");
+ }
+ await api.post("/api/admin/login").set("Origin","https://untrusted.example").send({}).expect(403);
+ await api.get("/api/admin/session").set("Cookie",admin+"invalid").expect(401);
+ assert.match(login.headers["set-cookie"][0],/HttpOnly; Secure; SameSite=Strict/);
+
  const reading={page:"product",metric:"LCP",band:"good"};
  await api.post("/api/field-performance").send({...reading,email}).expect(400);
  await api.post("/api/field-performance").send({...reading,page:"account"}).expect(400);
