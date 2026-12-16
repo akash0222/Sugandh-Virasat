@@ -96,6 +96,7 @@ test('verified reviews recover, load older ratings and keep submissions pending'
   return route.fulfill({status:201,json:{ok:true}});
  });
  await page.goto('/product/TEST-ROSE');
+ await expect(page.locator('#product-title')).toHaveText('Fixture Rose');
  await page.locator('.detail-layout .modal-info > div').last().scrollIntoViewIfNeeded();
  const panel=page.getByRole('region',{name:'Verified purchase reviews'});
  await panel.getByRole('button',{name:'Retry reviews'}).click();
