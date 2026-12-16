@@ -114,3 +114,30 @@ test('verified reviews recover, load older ratings and keep submissions pending'
  expect(submission).toEqual({code:'TEST-ROSE',rating:4,text:'A lovely floral fragrance.'});
  await expect(panel.locator('blockquote')).toHaveCount(11);
 });
+
+test('compact catalogue keeps product actions accessible at phone and tablet widths',async({page})=>{
+ await shop(page);
+ for(const width of [320,768]){
+  await page.setViewportSize({width,height:720});
+  await expect(page.locator('.sv-tile .tile-heart').first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  const small=await page.locator('.sv-tile :is(.tile-heart,.tile-packs button,.tile-action)').evaluateAll(nodes=>nodes.filter(n=>n.offsetWidth<44||n.offsetHeight<44).map(n=>[n.className,n.offsetWidth,n.offsetHeight]));
+  expect(small).toEqual([]);
+ }
+});
+test('keyboard search scrolls the selected suggestion into view and resets on Escape',async({page})=>{
+ await page.setViewportSize({width:390,height:480});
+ await page.route('**/api/products',route=>route.fulfill({json:{items:Array.from({length:6},(_,i)=>({...items[0],code:'TEST-'+i,name:'Fixture fragrance '+i}))}}));
+ await page.goto('/');
+ const input=page.getByRole('combobox',{name:'Search all products'});
+ await input.fill('Fixture');
+ await expect(page.getByRole('option')).toHaveCount(6);
+ await input.press('ArrowUp');
+ await expect(input).toHaveAttribute('aria-activedescendant','result-5');
+ await expect.poll(()=>page.locator('#result-5').evaluate(node=>node.getBoundingClientRect().bottom<=node.parentElement.getBoundingClientRect().bottom+1)).toBe(true);
+ await input.press('Escape');
+ await expect(input).toHaveAttribute('aria-expanded','false');
+ await expect(input).toBeFocused();
+ await input.press('ArrowDown');
+ await expect(input).toHaveAttribute('aria-activedescendant','result-0');
+});
