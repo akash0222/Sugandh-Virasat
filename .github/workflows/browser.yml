@@ -16,7 +16,12 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1 @axe-core/playwright@4.10.2
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium and check runner libraries
+        run: |
+          npx playwright install chromium
+          if ! node -e "require('@playwright/test').chromium.launch().then(browser=>browser.close())"; then
+            npx playwright install-deps chromium
+          fi
       - run: npm run build
       - run: npx playwright test
       - uses: actions/upload-artifact@v7

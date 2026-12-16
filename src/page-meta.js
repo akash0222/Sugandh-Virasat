@@ -23,9 +23,14 @@ export function pageMeta(page,product,state){
  const offers=sellableSizes(item).map(size=>({
   "@type":"Offer",name:item.name+" · "+size,url,priceCurrency:"INR",price:item.prices[size].toFixed(2),availability:"https://schema.org/InStock"
  }));
- const schema=item?{"@context":"https://schema.org","@type":"Product",name:item.name,sku:item.code,url,description,
+ const schema=item?{"@context":"https://schema.org","@type":"Product",name:item.name,sku:item.code,url,description,category:item.category,brand:{"@type":"Brand",name:brand},
   ...(image?{image}:{}),...(offers.length?{offers}:{})}:null;
- return {title,description,url,image:preview,imageAlt:preview?imageAlt:null,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
+ const navigation=page==="home"?{"@context":"https://schema.org","@type":"WebSite",name:brand,url:origin+"/"}:
+  item?{"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[
+   {"@type":"ListItem",position:1,name:"Home",item:origin+"/"},
+   {"@type":"ListItem",position:2,name:item.name,item:url}
+  ]}:null;
+ return {navigation,title,description,url,image:preview,imageAlt:preview?imageAlt:null,schema,robots:privatePages.has(page)||missing?"noindex,nofollow":"index,follow"};
 }
 
 export function updateHead(meta){
@@ -55,6 +60,14 @@ export function updateHead(meta){
   if(!canonical){canonical=document.createElement("link");canonical.rel="canonical";document.head.append(canonical)}
   canonical.href=meta.url;
  }else canonical?.remove();
+ document.getElementById("sv-navigation-schema")?.remove();
+ if(meta.navigation){
+  const tag=document.createElement("script");
+  tag.type="application/ld+json";
+  tag.id="sv-navigation-schema";
+  tag.textContent=JSON.stringify(meta.navigation).replaceAll("<","\\u003c");
+  document.head.append(tag);
+ }
  document.getElementById("sv-schema")?.remove();
  if(meta.schema){
   const tag=document.createElement("script");

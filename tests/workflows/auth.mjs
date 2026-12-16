@@ -31,6 +31,13 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const admin=cookie(login);
  const owner=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",admin);
  await owner("get","session").expect(200).expect(r=>assert.equal(r.body.role,"owner"));
+ await api.get("/api/admin/field-performance").expect(401);
+ const reading={page:"product",metric:"LCP",band:"good"};
+ await api.post("/api/field-performance").send({...reading,email}).expect(400);
+ await api.post("/api/field-performance").send({...reading,page:"account"}).expect(400);
+ for(const band of ["good","good","needs-improvement","poor"])
+  await api.post("/api/field-performance").send({...reading,band}).expect(204);
+ await owner("get","field-performance").expect(200,{items:[{page:"product",metric:"LCP",good:2,fair:1,poor:1}]});
  await api.post("/api/customer/email/send").send({email}).expect(200);
  assert.ok(code);
  const buyer=cookie(await api.post("/api/customer/email/check").send({email,code}).expect(200));
@@ -140,7 +147,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   const staff=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",token);
   await staff("get","session").expect(200).expect(r=>{assert.equal(r.body.role,role);assert.deepEqual(r.body.sections,sections)});
   for(const path of Object.values(allowed).flat())await staff("get",path).expect(allowed[role].includes(path)?200:403);
-  for(const [method,path] of [["get","reviews"],["patch","reviews/"+pending.body.items[0].id],["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
+  for(const [method,path] of [["get","field-performance"],["get","reviews"],["patch","reviews/"+pending.body.items[0].id],["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
    await staff(method,path).expect(403);
   }
   const directory=await owner("get","staff").expect(200);
