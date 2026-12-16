@@ -141,3 +141,22 @@ test('keyboard search scrolls the selected suggestion into view and resets on Es
  await input.press('ArrowDown');
  await expect(input).toHaveAttribute('aria-activedescendant','result-0');
 });
+
+test('populated catalogue and product gallery fit supported widths',async({page})=>{
+ test.setTimeout(120000);
+ for(const width of [320,375,430,768,1024,1366,1920]){
+  await page.setViewportSize({width,height:900});
+  await shop(page);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+  await expect(page.getByRole('heading',{level:1,name:'Fixture Rose'})).toBeVisible();
+  const gallery=page.getByRole('region',{name:'Product gallery'});
+  await expect(gallery).toBeVisible();
+  await page.getByRole('button',{name:'Show photo 2'}).click();
+  await expect(page.getByRole('button',{name:'Show photo 2'})).toHaveAttribute('aria-pressed','true');
+  const bounds=await gallery.boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+ }
+});
