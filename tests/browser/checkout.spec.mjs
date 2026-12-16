@@ -168,3 +168,23 @@ test('expanded gallery and published scent profile',async({page})=>{
  await expect(dialog).toBeHidden();
  await expect(open).toBeFocused();
 });
+
+test('populated checkout and removal dialog fit supported widths',async({page})=>{
+ test.setTimeout(120000);
+ const orders=await setup(page);
+ await cart(page);await address(page);await coupon(page,'SAVE50');
+ await expect(payable(page)).toHaveText('₹210');
+ for(const width of [320,375,430,768,1024,1366,1920]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('button',{name:'Remove',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Remove item from bag'});
+  await expect(dialog).toBeVisible();
+  const bounds=await dialog.boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+  await dialog.getByRole('button',{name:'Keep in bag'}).click();
+  await expect(dialog).toBeHidden();
+ }
+ expect(orders).toHaveLength(0);
+});
