@@ -167,3 +167,28 @@ test('populated catalogue and product gallery fit supported widths',async({page}
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
  }
 });
+
+test('mobile navigation opens, switches dropdowns and closes after selection',async({page})=>{
+ test.setTimeout(60000);
+ for(const width of [320,375,430]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  const toggle=page.locator('button.menu-trigger');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  const categories=nav.locator('summary').filter({hasText:'Categories'});
+  await categories.click();
+  await expect(categories.locator('..')).toHaveAttribute('open','');
+  const account=nav.getByLabel('Customer menu',{exact:true});
+  await account.click();
+  await expect(categories.locator('..')).not.toHaveAttribute('open','');
+  await expect(account.locator('..')).toHaveAttribute('open','');
+  await nav.getByRole('link',{name:'My orders',exact:true}).click();
+  await expect(page).toHaveURL(/#my-orders$/);
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+ }
+});
