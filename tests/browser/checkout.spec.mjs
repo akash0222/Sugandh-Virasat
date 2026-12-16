@@ -144,4 +144,25 @@ test('product PIN validation, retry and delivery quote through checkout',async({
  await expect(page.getByLabel('PIN code')).toHaveValue('110001');
  await expect(page.locator('.pin-result')).toContainText('Add ₹300 more for free delivery');
  await expect(payable(page)).toHaveText('₹260');
+test('expanded gallery and published scent profile',async({page})=>{
+ await setup(page,{seed:false});
+ const photos=['https://fixture.invalid/one.svg','https://fixture.invalid/two.svg'];
+ await page.route('https://fixture.invalid/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="green"/></svg>'}));
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[{...product,imageUrl:photos[0],gallery:photos,scentProfile:'Soft floral'},{...product,code:'TEST-TWO',name:'Second Rose',scentProfile:'Fresh floral'}]}}));
+ await page.goto('/product/TEST-ROSE');
+ await expect(page.locator('.sv-facts')).toContainText('Soft floral');
+ await expect(page.locator('.sv-profile-preview')).toContainText('Fresh floral');
+ const open=page.getByRole('button',{name:'Full screen'});
+ await open.click();
+ const dialog=page.getByRole('dialog',{name:'Fixture Rose gallery'});
+ await expect(dialog).toContainText('1 / 2');
+ await dialog.getByRole('button',{name:'Next image'}).click();
+ await expect(dialog.locator('img')).toHaveAttribute('src',photos[1]);
+ await dialog.getByRole('button',{name:'Zoom in'}).click();
+ await expect(dialog.getByRole('button',{name:'Reset zoom'})).toBeVisible();
+ await page.keyboard.press('ArrowLeft');
+ await expect(dialog.locator('img')).toHaveAttribute('src',photos[0]);
+ await page.keyboard.press('Escape');
+ await expect(dialog).toBeHidden();
+ await expect(open).toBeFocused();
 });

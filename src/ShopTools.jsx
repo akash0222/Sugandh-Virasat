@@ -39,22 +39,27 @@ export function Search({products,query,setQuery,choose,submit}){
  }}/><button type="submit" aria-label="Search products">Search</button>
  <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}{p.category&&!p.name.toLowerCase().endsWith(p.category.toLowerCase())&&<small>{p.category}</small>}</div>)}</div></form>
 }
+export function ProfilePreview({product}){
+ const profile=product.scentProfile?.trim()||product.fragranceNotes?.trim()||inspiration(product);
+ return profile?<small className="sv-profile-preview">{profile}</small>:null;
+}
 export function Details({product}){
  const label=inspiration(product);
  return <dl className="sv-facts">{label&&<div><dt>Scent inspiration</dt><dd>{label}</dd></div>}{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
 }
 export function Photos({product,children,concept}){
  const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
- const swipe=useRef(null),viewer=useRef(null);
+ const [expanded,setExpanded]=useState(false);
+ const swipe=useRef(null),viewer=useRef(null),dialog=useRef(null),large=useRef(null);
  const photos=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
  const links=photos.length?photos:concept&&!broken.includes(concept)?[concept]:[];
  const current=links[index]||links[0];
  function show(i){setZoom(false);setIndex((i+links.length)%links.length)}
- useEffect(()=>{viewer.current?.scrollTo(0,0)},[zoom,current]);
+ useEffect(()=>{viewer.current?.scrollTo(0,0);large.current?.scrollTo(0,0)},[zoom,current]);
  if(!current)return children;
  return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
   if(e.key==="Escape")setZoom(false);
-  if(!zoom&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
+  if((!zoom||dialog.current?.open)&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
    e.preventDefault();show(index+(e.key==="ArrowRight"?1:-1));
   }
  }}>
@@ -69,7 +74,22 @@ export function Photos({product,children,concept}){
    onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
    <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
   </button>
-  <small aria-live="polite">{!photos.length&&"Illustrative product concept · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
+  <div className="sv-photo-tools"><small aria-live="polite">{links.length>1&&`${index+1} / ${links.length} · `}{!photos.length&&"Illustrative product concept · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
+   <button type="button" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}>Full screen</button>
+  </div>
+  <dialog className="sv-gallery-dialog" ref={dialog} aria-label={product.name+" gallery"} onClose={()=>{setZoom(false);setExpanded(false)}}>
+   {expanded&&<><div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
+   <div ref={large} className="sv-large-view" data-zoom={zoom}>
+    { /* Use the original asset only when the viewer opens. */ }
+    <img src={current} alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} referrerPolicy="no-referrer" onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+   </div>
+   <div className="sv-view-foot">
+    {links.length>1&&<button type="button" aria-label="Previous image" onClick={()=>show(index-1)}>‹</button>}
+    <span aria-live="polite">{photos.length?`${index+1} / ${links.length}`:"Illustrative product concept"}</span>
+    <button type="button" aria-pressed={zoom} onClick={()=>setZoom(v=>!v)}>{zoom?"Reset zoom":"Zoom in"}</button>
+    {links.length>1&&<button type="button" aria-label="Next image" onClick={()=>show(index+1)}>›</button>}
+   </div></>}
+  </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(index-1)}>‹</button>
    {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt=""/></button>)}
