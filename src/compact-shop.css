@@ -350,3 +350,23 @@
 .site .sv-retail-editorial .sv-cloud-campaign{border:1px solid #b99755}
 .site .sv-cloud-campaign video:focus-visible{outline:3px solid #b99755;outline-offset:-3px}
 @media(max-width:700px){.site .sv-home-campaign .sv-cloud-campaign>img,.site .sv-home-campaign .sv-cloud-campaign>video{height:auto;aspect-ratio:4/3}}
+
+/* Phase 39A: luxury storefront surfaces; preserve commerce behavior. */
+.site{--heritage-green:#102d23;--heritage-gold:#c6a367;--heritage-cream:#faf6ee;--heritage-ink:#201d19}
+.site .site-header{background:#faf6ee;border-bottom:1px solid #d8c7a5}
+.site .sv-home-campaign{background:#102d23}
+.site .sv-home-campaign .sv-cloud-campaign{width:100%;overflow:hidden}
+.site .sv-home-campaign .sv-cloud-campaign> :is(img,video){display:block;width:100%;height:clamp(220px,36vw,520px);object-fit:cover}
+.site .sv-home-campaign .hero-copy h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em}
+.site .sv-home-campaign .hero-actions .btn:hover{background:#f1dbad;color:#102d23}
+.site .sv-retail-editorial .sv-cloud-campaign> :is(img,video){display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#102d23}
+.site .sv-tile{border-radius:4px;background:#fffdf8;border:1px solid #e0d6c5;box-shadow:none}
+.site .sv-tile .tile-picture{background:#f4eee3}
+.site .sv-tile h3{font-family:Georgia,serif;font-weight:500;color:#102d23}
+.site .sv-tile .tile-action{background:#102d23;color:#fff;border-radius:3px}
+.site .sv-tile .tile-action.secondary{background:transparent;color:#102d23}
+.site .sv-retail-category{border-radius:4px}
+.site .sv-scent-grid button{border-radius:4px;background:#fffdf8}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-new-arrivals,.sv-scent-discovery) h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.site .sv-tile .tile-picture img{transition:transform .35s ease}.site .sv-tile:hover .tile-picture img{transform:scale(1.035)}}
+@media(max-width:700px){.site .sv-home-campaign .sv-cloud-campaign> :is(img,video){height:auto;aspect-ratio:16/10}.site .sv-tile .tile-action{min-height:44px}}
