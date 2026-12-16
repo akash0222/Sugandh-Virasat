@@ -63,3 +63,17 @@ test('performance sharing is opt-in and skips private pages',async({page})=>{
  await pref.uncheck();
  await expect(pref).not.toBeChecked();
 });
+
+test('public pages fit supported mobile, tablet and desktop widths',async ({page})=>{
+ test.setTimeout(120000);
+ const widths=[320,375,430,768,1024,1366,1920];
+ const routes=['/','/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order'];
+ for(const width of widths){
+  await page.setViewportSize({width,height:900});
+  for(const route of routes){
+   await page.goto(route);
+   await expect(page.locator('#sv-main')).toBeVisible();
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth),{message:route+' at '+width+'px'}).toBeLessThanOrEqual(1);
+  }
+ }
+});
