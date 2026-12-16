@@ -11,10 +11,9 @@
       window.svInitialCatalogue.then(data=>{
         if(!Array.isArray(data?.items))return;
         const route=location.pathname.match(/^\/product\/([A-Z0-9_-]+)$/);
-        const home=location.hash==="#home"||(!location.hash&&location.pathname==="/");
-        if(!route&&!home)return;
-        const candidates=data.items.filter(p=>p.showPrice&&p.trackInventory&&p.sizes?.some(size=>p.availability?.[size]&&p.prices?.[size]>0));
-        const item=route?data.items.find(p=>p.code===route[1]):candidates.find(p=>p.featured&&p.imageUrl)||candidates.find(p=>p.imageUrl)||candidates.find(p=>p.featured)||candidates[0];
+        // The editorial homepage no longer uses the first catalogue item as its hero.
+        if(!route)return;
+        const item=data.items.find(p=>p.code===route[1]);
         if(!item)return;
         const src=item.imageUrl||item.gallery?.[0]||("/products/"+item.code+".webp");
         const local=/^\/products\/(SV-(?:00[1-9]|01[0-9]|020|AG-00[12]|DB-001|RW-001))\.webp$/.exec(src);
@@ -23,7 +22,7 @@
         link.rel="preload";link.as="image";link.referrerPolicy="no-referrer";
         const base="/products/responsive/"+local[1];
         link.imageSrcset=base+"-240.webp 240w, "+base+"-480.webp 480w";
-        link.imageSizes=route?"(max-width: 760px) 92vw, 520px":"(max-width: 800px) 90vw, 560px";
+        link.imageSizes="(max-width: 760px) 92vw, 520px";
         document.head.append(link);
       });
     }
