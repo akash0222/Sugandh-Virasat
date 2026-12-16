@@ -64,19 +64,6 @@ function CollectionVisual({variant,photoCodes,priority=false}){
  <div className="gift-lid"><span>❦</span><strong>SUGANDH VIRASAT</strong><small>HERITAGE FRAGRANCES</small></div><div className="gift-tray">{["SV-001","SV-002","SV-003","SV-006","SV-009"].map(code=><div className="gift-vial" key={code}>{photo(code,code+" gift bottle concept")||<span className="vial-fallback">❦</span>}</div>)}</div>
  </div>;
 }
-// Editorial hero reuses the project's labelled AI concept photographs.
-function LuxuryHeroArt(){
- return <div className="sv-luxury-art" role="img" aria-label="Illustrative collection of Sugandh Virasat attar bottles with botanical accents">
-  <div className="sv-luxury-halo" aria-hidden="true"/>
-  <div className="sv-luxury-ornament" aria-hidden="true">❦</div>
-  <div className="sv-luxury-bottles" aria-hidden="true">
-   <img className="sv-luxury-bottle sv-luxury-left" src="/products/SV-001.webp" {...localImageProps("/products/SV-001.webp","(max-width: 800px) 40vw, 22vw")} alt="" loading="eager" decoding="async"/>
-   <img className="sv-luxury-bottle sv-luxury-middle" src="/products/SV-006.webp" {...localImageProps("/products/SV-006.webp","(max-width: 800px) 40vw, 22vw")} alt="" loading="eager" fetchPriority="high" decoding="async"/>
-   <img className="sv-luxury-bottle sv-luxury-right" src="/products/SV-005.webp" {...localImageProps("/products/SV-005.webp","(max-width: 800px) 40vw, 22vw")} alt="" loading="eager" decoding="async"/>
-  </div>
-  <span className="sv-luxury-art-caption">ATTAR · ROSE · OUD · SANDALWOOD</span>
- </div>
-}
 const categoryConceptImage={
  "Floral":"/campaign/attar.webp",
  "Earthy":"/products/SV-003.webp",
