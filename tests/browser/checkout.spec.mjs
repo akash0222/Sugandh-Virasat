@@ -36,28 +36,35 @@ test('product add, stock cap and removal',async({page})=>{
  await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
  const plus=page.getByRole('button',{name:'Increase quantity for Fixture Rose 3 ml'});
  await plus.click();await plus.click();await expect(plus).toBeDisabled();
- await expect(page.locator('.sv-line-total')).toHaveText('₹600.00');
+ await expect(page.locator('.sv-line-total')).toHaveText('₹600');
  await page.getByRole('button',{name:'Decrease quantity for Fixture Rose 3 ml'}).click();
- await expect(page.locator('.sv-line-total')).toHaveText('₹400.00');
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Remove',exact:true}).click();
+ await expect(page.locator('.sv-line-total')).toHaveText('₹400');
+ const remove=page.getByRole('button',{name:'Remove',exact:true});
+ await remove.click();
+ const dialog=page.getByRole('dialog',{name:'Remove item from bag'});
+ await dialog.getByRole('button',{name:'Keep in bag'}).click();
+ await expect(dialog).toBeHidden();
+ await expect(page.locator('.sv-line-total')).toHaveText('₹400');
+ await remove.click();
+ await dialog.getByRole('button',{name:'Remove item'}).click();
  await expect(page.getByRole('heading',{name:'Your bag is empty'})).toBeVisible();
 });
 test('signed-out checkout blocked even with valid delivery',async({page})=>{
  const orders=await setup(page,{signedIn:false});await cart(page);await address(page);
- await expect(payable(page)).toHaveText('₹260.00');await expect(place(page)).toBeDisabled();expect(orders).toHaveLength(0);
+ await expect(payable(page)).toHaveText('₹260');await expect(place(page)).toBeDisabled();expect(orders).toHaveLength(0);
 });
 test('delivery rejection and coupon invalidation on quantity change',async({page})=>{
  await setup(page);await cart(page);
  await page.getByLabel('PIN code').fill('999999');await expect(page.getByText('Fixture PIN not serviceable')).toBeVisible();await expect(place(page)).toBeDisabled();
- await address(page);await expect(payable(page)).toHaveText('₹260.00');
+ await address(page);await expect(payable(page)).toHaveText('₹260');
  await coupon(page,'INVALID');await expect(page.getByText('Fixture coupon invalid')).toBeVisible();
- await coupon(page,'SAVE50');await expect(payable(page)).toHaveText('₹210.00');
+ await coupon(page,'SAVE50');await expect(payable(page)).toHaveText('₹210');
  await page.getByRole('button',{name:'Increase quantity for Fixture Rose 3 ml'}).click();
- await expect(payable(page)).toHaveText('₹460.00');await expect(page.getByText('Coupon SAVE50 applied:',{exact:false})).toHaveCount(0);
+ await expect(payable(page)).toHaveText('₹460');await expect(page.getByText('Coupon SAVE50 applied:',{exact:false})).toHaveCount(0);
 });
 for(const conflict of [false,true])test(conflict?'changed total blocks repeat checkout':'COD confirmation and exact reviewed payload',async({page})=>{
  const orders=await setup(page,{conflict});await cart(page);await address(page);await coupon(page,'SAVE50');
- await expect(payable(page)).toHaveText('₹210.00');await place(page).click();
+ await expect(payable(page)).toHaveText('₹210');await place(page).click();
  if(conflict){await expect(page.getByText('Order total changed')).toBeVisible();await expect(place(page)).toBeDisabled();await expect(page.getByRole('button',{name:'Refresh shopping bag'})).toBeVisible()}
  else{await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();await expect(page.getByText('FIXTURE-ORDER-1')).toBeVisible()}
  expect(orders).toHaveLength(1);expect(orders[0]).toMatchObject({items:[{code:'TEST-ROSE',size:'3 ml',quantity:1}],couponCode:'SAVE50',pincode:'110001',review:{subtotal:20000,shipping:6000,discount:5000,total:21000}});expect(orders[0].requestId).toMatch(/^[0-9a-f-]{36}$/i);
@@ -86,7 +93,7 @@ test('delivery retry recovers from an interrupted quote without placing an order
  await expect(retry).toBeVisible();
  await expect(place(page)).toBeDisabled();
  await retry.click();
- await expect(payable(page)).toHaveText('₹260.00');
+ await expect(payable(page)).toHaveText('₹260');
  await expect(page.locator('.pin-result')).toContainText('Delivery date unavailable');
  await expect(page.getByLabel('City',{exact:true})).toHaveValue('New Delhi');
  await expect(retry).toHaveCount(0);
@@ -98,7 +105,7 @@ test('checkout restores delivery draft and bag after reload without horizontal o
  await page.reload();
  await expect(page.getByLabel('Delivery address')).toHaveValue('Fixture test address only');
  await expect(page.getByLabel('PIN code')).toHaveValue('110001');
- await expect(payable(page)).toHaveText('₹260.00');
+ await expect(payable(page)).toHaveText('₹260');
  await expect(place(page)).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  expect(orders).toHaveLength(0);
