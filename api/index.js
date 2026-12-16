@@ -451,7 +451,7 @@ async function checkout(req,res,next){
     if(requestedCoupon){
      const now=new Date();
      const usage=await db.collection("coupons").updateOne(
-      {_id:requestedCoupon,active:true,startsAt:{$lte:now},expiresAt:{$gt:now},usedCount:{$lt:coupon.maxUses}},
+      {_id:requestedCoupon,active:true,startsAt:{$eq:coupon.startsAt,$lte:now},expiresAt:{$eq:coupon.expiresAt,$gt:now},type:coupon.type,value:coupon.value,minimumSubtotal:coupon.minimumSubtotal,maxUses:coupon.maxUses,usedCount:{$lt:coupon.maxUses}},
       {$inc:{usedCount:1}},{session});
      if(usage.modifiedCount!==1)throw Object.assign(new Error("Coupon is no longer available. Review your order."),{status:409});
      await db.collection("coupon_redemptions").insertOne({code:requestedCoupon,customerEmail:req.customerEmail,createdAt:now},{session});
