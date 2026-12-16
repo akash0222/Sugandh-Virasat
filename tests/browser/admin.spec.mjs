@@ -150,6 +150,7 @@ test('authenticated admin WCAG accessibility audit',async({page},testInfo)=>{
  }
  await scan('Dashboard');
  for(const [section,heading] of [['Products','Products'],['Orders','COD order management'],['Inventory & Delivery','Inventory & delivery']]){
+  await page.reload();
   await nav(page,section);
   await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
   await scan(section);
