@@ -97,10 +97,13 @@ function CloudCampaignMedia({kind,children,priority=false}){
  return <div className="sv-cloud-campaign">{clip&&!videoFailed?<video controls playsInline preload="none" poster={poster||(kind==="hero"?"/products/SV-006.webp":undefined)} aria-label={kind==="hero"?"Fragrance campaign film":"Fragrance heritage film"} onError={()=>setVideoFailed(true)}><source src={clip}/></video>:poster&&!imageFailed?<img src={poster} alt={kind==="hero"?"Illustrative luxury fragrance campaign":"Illustrative fragrance heritage scene"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async" onError={()=>setImageFailed(true)}/>:children}</div>;
 }
 const EnquiryForm=React.lazy(()=>import("./EnquiryForm.jsx"));
+let catalogueInFlight=null;
 function requestCatalogue(){
+ if(catalogueInFlight)return catalogueInFlight;
  const early=window.svInitialCatalogue;
  delete window.svInitialCatalogue;
- return early||fetch("/api/products",{cache:"no-store"}).then(r=>r.ok?r.json():null);
+ catalogueInFlight=(early||fetch("/api/products",{cache:"no-store"}).then(r=>r.ok?r.json():null)).finally(()=>{catalogueInFlight=null});
+ return catalogueInFlight;
 }
 function ProductDeliveryCheck({subtotal}){
  const request=useRef(0), checkedPin=useRef(null),activeCheck=useRef(null);
