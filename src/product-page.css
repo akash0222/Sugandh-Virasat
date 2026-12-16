@@ -298,3 +298,27 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-detail .sv-related-products h3{font:500 24px Georgia,serif;color:#102d23}
 @media(min-width:1100px){.site .sv-luxury-shop .sv-tile-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.site .sv-luxury-shop .sv-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site .sv-luxury-shop .tile-info{min-width:0}.site .sv-detail .sv-product-purchase-actions{flex-wrap:wrap}}
+
+/* Phase 40G: premium customer journey, scoped to customer pages. */
+.site :is(.sv-cart-page,.sv-customer-account,.sv-my-orders,.sv-tracking-page) .page-heading{background:#102d23;color:#fff8e9;padding:clamp(20px,4vw,44px);border:0;border-radius:6px}
+.site :is(.sv-cart-page,.sv-customer-account,.sv-my-orders,.sv-tracking-page) .page-heading h1{color:#fff8e9}
+.site :is(.sv-cart-page,.sv-customer-account,.sv-my-orders,.sv-tracking-page) .page-heading :is(em,.eyebrow){color:#e6cc91}
+.site :is(.sv-cart-page,.sv-customer-account,.sv-my-orders,.sv-tracking-page) .page-heading p:not(.eyebrow){color:#f5eddf}
+.site .sv-cart-layout{gap:clamp(16px,3vw,36px);align-items:start}
+.site .sv-cart-line{padding:clamp(12px,2vw,22px)}
+.site .sv-cart-line .bag-picture img{background:#ede3d3;border:1px solid #ded3bf}
+.site .sv-cart-checkout{padding:clamp(16px,3vw,30px)}
+.site .sv-checkout-summary-heading{font-family:Georgia,serif;color:#102d23}
+.site .sv-checkout-gate{background:#f3ecdf;border:1px solid #ded3bf;border-radius:6px}
+.site .sv-checkout-progress{border-bottom:1px solid #ded3bf;padding-bottom:14px}
+.site .sv-coupon-box{background:#faf7f0;border:1px solid #ded3bf;border-radius:4px;padding:12px}
+.site .sv-cart-page .sv-payable{font-size:clamp(18px,2vw,24px)}
+.site .sv-customer-account .sv-account-welcome{padding:clamp(18px,3vw,36px)}
+.site .sv-account-welcome .sv-account-avatar{background:#e6cc91;color:#102d23}
+.site .sv-account-stat{padding:clamp(12px,2vw,22px)}
+.site .sv-account-panel-header h2{font-family:Georgia,serif;color:#102d23}
+.site .sv-account-order{border-color:#ded3bf}
+.site .sv-account-quick-links a{min-height:44px}
+.site .sv-customer-account :is(.sv-google-login,.sv-email-login){background:#fffdf8;border:1px solid #ded3bf;border-radius:6px;padding:clamp(16px,3vw,28px)}
+.site :is(.sv-cart-page,.sv-customer-account) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select){min-height:44px}
+@media(max-width:700px){.site .sv-cart-layout{gap:14px}.site .sv-cart-checkout{padding:14px}.site .sv-account-welcome{overflow-wrap:anywhere}}
