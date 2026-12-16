@@ -78,14 +78,14 @@ function LuxuryHeroArt(){
  </div>
 }
 const categoryConceptImage={
- "Floral":"/products/SV-001.webp",
+ "Floral":"/campaign/attar.webp",
  "Earthy":"/products/SV-003.webp",
  "Woody":"/products/SV-005.webp",
  "Musk":"/products/SV-007.webp",
  "Spiced":"/products/SV-009.webp",
- "Rose Water":"/products/SV-RW-001.webp",
- "Dhoop Batti":"/products/SV-DB-001.webp",
- "Agarbatti":"/products/SV-AG-001.webp"
+ "Rose Water":"/campaign/gulab-jal.webp",
+ "Dhoop Batti":"/campaign/dhoop-batti.webp",
+ "Agarbatti":"/campaign/agarbatti.webp"
 };
 // Public campaign URLs only; never put storage credentials in VITE variables.
 function CloudCampaignMedia({kind,children,priority=false}){
@@ -316,7 +316,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page==="cart"&&<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
-<section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><LuxuryHeroArt/></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative collection</small></div><div className="hero-copy"><p className="eyebrow">SUGANDH VIRASAT · INDIAN AROMATICS</p><h1>Fragrance rooted<br/><em>in heritage.</em></h1><p className="hero-lead">Discover the timeless elegance of Indian attars, rose water and incense.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection ↗</a><a className="text-link" href="#shop" onClick={()=>{resetCatalogueFilters();setCodOnly(true)}}>Shop COD-available products ↗</a></div></div></section>}
+<section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><img className="sv-reference-hero-photo" src="/campaign/hero.webp" alt="Illustrative luxury attar bottles, roses and traditional copper distillation equipment" fetchPriority="high" loading="eager" decoding="async"/></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative collection</small></div><div className="hero-copy"><p className="eyebrow">SUGANDH VIRASAT · INDIAN AROMATICS</p><h1>Fragrance rooted<br/><em>in heritage.</em></h1><p className="hero-lead">Discover the timeless elegance of Indian attars, rose water and incense.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection ↗</a><a className="text-link" href="#shop" onClick={()=>{resetCatalogueFilters();setCodOnly(true)}}>Shop COD-available products ↗</a></div></div></section>}
 
 <div className="sv-home-service-strip" aria-label="Shopping information"><a href="#shop" onClick={resetCatalogueFilters}>Explore our collection</a><a href="#shipping-policy">Check delivery coverage</a><a href="#track-order">Track your order</a></div>
 <section className="section-block sv-retail-categories"><div className="section-intro"><div><p className="eyebrow">SHOP BY CATEGORY</p><h2>Shop by <em>Category</em></h2></div><a className="text-link" href="#shop" onClick={resetCatalogueFilters}>Browse everything ↗</a></div>{loadingCatalogue?<p className="sv-load-note" role="status">Loading categories…</p>:offlineCatalogue?<p role="alert">Categories are unavailable. <button className="outline" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry</button></p>:null}<div className="sv-retail-category-grid" aria-busy={loadingCatalogue}>{loadingCatalogue?Array.from({length:8},(_,i)=><div className="sv-category-skeleton" key={i} aria-hidden="true"><span/><span/><span/></div>):categoriesWithProducts.filter(c=>c.count>0&&c.display?.enabled!==false).map(item=><button type="button" className="sv-retail-category" key={item.name} onClick={()=>shopFamily(item.name)}>{(()=>{const customPhoto=(!searchThumbnail(item.display?.imageUrl)&&item.display?.imageUrl)||products.find(p=>p.category===item.name&&p.imageUrl?.startsWith("https://"))?.imageUrl;const photo=customPhoto||categoryConceptImage[item.name];return photo?<><img className="sv-retail-category-photo" src={photo} {...localImageProps(photo,"(max-width: 700px) 42vw, (max-width: 1100px) 22vw, 15vw")} alt={customPhoto?item.name+" category product photograph":item.name+" — illustrative category visual"} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";if(e.currentTarget.nextElementSibling)e.currentTarget.nextElementSibling.style.display="inline-block"}}/><span className="sv-retail-category-symbol" style={{display:"none"}} aria-hidden="true"><Icon name="leaf"/></span></>:<span className="sv-retail-category-symbol" aria-hidden="true"><Icon name="leaf"/></span>})()}<strong>{item.name}</strong>{item.sub?.toLowerCase()!==item.name.toLowerCase()&&<small>{item.sub}</small>}<span className="sv-retail-category-count">{item.count} {item.count===1?"product":"products"} <span aria-hidden="true">↗</span></span></button>)}</div></section>
