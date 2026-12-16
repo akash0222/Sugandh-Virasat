@@ -177,7 +177,7 @@ test('populated checkout and removal dialog fit supported widths',async({page})=
  for(const width of [320,375,430,768,1024,1366,1920]){
   await page.setViewportSize({width,height:900});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
-  await page.getByRole('button',{name:'Remove',exact:true}).click();
+  await page.locator('.sv-cart-line').getByRole('button',{name:'Remove',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Remove item from bag'});
   await expect(dialog).toBeVisible();
   const bounds=await dialog.boundingBox();
