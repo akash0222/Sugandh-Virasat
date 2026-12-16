@@ -11,7 +11,7 @@ test.beforeEach(async ({page})=>{
 });
 test('homepage renders and skip control focuses main',async ({page})=>{
  await page.goto('/');
- await expect(page.getByRole('heading',{name:/Find your next signature scent/i})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/Fragrance rooted in heritage/i})).toBeVisible();
  await page.getByRole('button',{name:'Skip to main content'}).focus();
  await page.keyboard.press('Enter');
  await expect(page.locator('#sv-main')).toBeFocused();
