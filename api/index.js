@@ -39,7 +39,6 @@ const app=express();
 app.disable("x-powered-by");
 app.set("trust proxy",1);
 app.use(helmet());
-app.use(express.json({limit:"64kb"}));
 // Never let browsers, proxies, or CDNs cache private sessions, order details,
 // admin responses, or write receipts. This applies to success and error paths.
 app.use((req,res,next)=>{
@@ -50,6 +49,7 @@ app.use((req,res,next)=>{
  }
  next();
 });
+app.use(express.json({limit:"64kb"}));
 let dbPromise;
 async function database(){
  if(!process.env.MONGODB_URI)throw Object.assign(new Error("Database not configured"),{status:503});
