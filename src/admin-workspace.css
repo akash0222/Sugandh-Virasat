@@ -369,3 +369,27 @@
 .sv-admin .sv-workspace :is(button,a):focus-visible{outline:2px solid #96713d;outline-offset:3px}
 @media(max-width:600px){.sv-admin .sv-action-dashboard{grid-template-columns:minmax(0,1fr)}.sv-admin .sv-action-dashboard .sv-panel-heading{flex-wrap:wrap}.sv-admin .sv-action-dashboard .sv-metric-grid{grid-template-columns:minmax(0,1fr)}}
 
+
+/* Phase 40H: isolated premium administration design system. */
+.site section.sv-admin{--admin-emerald:#102d23;--admin-gold:#c6a367;--admin-line:#ded9ce;background:#f6f4ee;color:#252e29}
+.sv-admin .sv-sidebar{background:#102d23}
+.sv-admin .sv-sidebar-brand>span{color:#e6cc91}
+.sv-admin .sv-sidebar nav button{border-radius:5px;min-height:44px}
+.sv-admin .sv-sidebar nav button:is(.selected,[aria-current=page]){background:#284b3b;box-shadow:inset 3px 0 #c6a367;color:#fff}
+.sv-admin .sv-workspace-header{background:#fffdf8;border-bottom-color:#ded9ce}
+.sv-admin .sv-page-title h1{font-family:Georgia,serif;font-weight:500;color:#102d23}
+.sv-admin .sv-page-title p{color:#526157}
+.sv-admin .sv-panel,.sv-admin .sv-metric{border-color:#ded9ce;border-radius:8px;box-shadow:0 3px 12px #102d2308}
+.sv-admin .sv-metric strong{font-variant-numeric:tabular-nums}
+.sv-admin .sv-metric-accent{background:#102d23;border-color:#102d23}
+.sv-admin .sv-metric-accent strong{color:#fff8e9}
+.sv-admin .sv-panel-heading h2{color:#102d23}
+.sv-admin .sv-primary{background:#102d23;border-color:#102d23;border-radius:5px}
+.sv-admin .sv-secondary{border-color:#b9b5a9;border-radius:5px;min-height:44px}
+.sv-admin .sv-table-wrap{border:1px solid #ded9ce;border-radius:6px;max-width:100%;overflow-x:auto}
+.sv-admin .sv-table-wrap thead{background:#f0ebe0;color:#102d23}
+.sv-admin .sv-table-wrap tbody tr:hover{background:#faf7f0}
+.sv-admin .sv-auth{background:#fffdf8;border-color:#ded9ce}
+.sv-admin :is(button,a,input,select,textarea):focus-visible{outline:2px solid #96713d;outline-offset:3px}
+.sv-admin .sv-sidebar :is(button,a):focus-visible{outline-color:#e6cc91}
+@media(max-width:800px){.sv-admin .sv-panel{padding:16px}.sv-admin .sv-page-title{flex-wrap:wrap;gap:12px}.sv-admin .sv-metric{padding:14px}.sv-admin .sv-metric strong{font-size:clamp(24px,6vw,36px)}}
