@@ -246,3 +246,27 @@
 .site .sv-remove-dialog>div button{flex:1 1 8rem;min-height:44px;padding:10px}
 .site .sv-retail-hero+.sv-retail-categories{padding-top:clamp(24px,4vw,54px)}
 .site .sv-retail-category .sv-retail-category-count{margin-top:auto}
+
+/* Keep keyboard focus and touch targets clear on compact screens. */
+.site .sv-tile .tile-action{margin-top:auto}
+.site .sv-tile :is(h3,.tile-meta,.tile-info){min-width:0;overflow-wrap:anywhere}
+.site .sv-tile .tile-packs button{min-width:44px;min-height:44px}
+.site .sv-tile .tile-heart{width:44px;height:44px}
+.site #sv-options{overscroll-behavior:contain;scroll-behavior:auto}
+.site #sv-options [role=option]{min-height:44px;box-sizing:border-box;overflow-wrap:anywhere}
+.site #sv-options [role=option][aria-selected=true]{background:#e6efdf;color:#18372b;box-shadow:inset 4px 0 #795a2b}
+.site :is(.tile-picture,.tile-info a,.menu-trigger,#public-nav a,#public-nav summary):focus-visible{outline:3px solid #946924;outline-offset:-3px}
+@media(max-width:800px){
+ .site .sv-global-search input[type=search]{font-size:16px}
+ .site .sv-tile .tile-packs button{flex:1 1 44px;padding:4px;white-space:normal}
+ .site .sv-tile .tile-info{gap:7px}
+ .site .sv-tile .tile-action{padding-inline:5px}
+ .site .menu-trigger{min-height:44px}
+}
+@media(max-width:360px){
+ .site .sv-tile-grid{gap:14px 8px}
+ .site .sv-tile .tile-info{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .site :is(.sv-tile,.tile-picture,.tile-picture img,.sv-retail-category,.sv-zoom img,.sv-product-skeleton,.sv-category-skeleton){animation:none!important;transition:none!important}
+}

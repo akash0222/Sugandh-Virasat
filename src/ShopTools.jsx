@@ -31,10 +31,21 @@ export function Search({products,query,setQuery,choose,submit}){
  const q=query.trim().toLowerCase();
  const matches=q?products.filter(p=>matchesSearch(p,q)).slice(0,6):[];
  const visible=open&&matches.length>0;
+ useEffect(()=>{
+  if(!visible)return;
+  const list=document.getElementById("sv-options");
+  if(!list)return;
+  if(index<0){list.scrollTop=0;return}
+  const option=list.children[index];
+  if(!option)return;
+  const top=option.offsetTop,bottom=top+option.offsetHeight;
+  if(top<list.scrollTop)list.scrollTop=top;
+  else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight;
+ },[visible,index,q]);
  function pick(product){setOpen(false);document.getElementById("sv-global-product-search")?.blur();setIndex(-1);choose(product)}
- return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);e.currentTarget.querySelector("input").blur();submit()}}}>
+ return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setIndex(-1)}}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);e.currentTarget.querySelector("input").blur();submit()}}}>
  <Icon name="search"/><input id="sv-global-product-search" type="search" autoComplete="off" aria-label="Search all products" role="combobox" aria-expanded={visible} aria-controls="sv-options" aria-autocomplete="list" aria-activedescendant={visible&&matches[index]?"result-"+index:undefined} placeholder="Search products and scents" value={query} onChange={e=>{setQuery(e.target.value);setOpen(true);setIndex(-1)}} onFocus={()=>{setOpen(true);setIndex(-1)}} onKeyDown={e=>{
- if(e.key==="Escape"){e.preventDefault();setOpen(false);setIndex(-1)}
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setOpen(false);setIndex(-1);return}
  if(matches.length&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();setOpen(true);setIndex(i=>e.key==="ArrowDown"?(i+1)%matches.length:i<=0?matches.length-1:i-1)}
  }}/><button type="submit" aria-label="Search products">Search</button>
  <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}{p.category&&!p.name.toLowerCase().endsWith(p.category.toLowerCase())&&<small>{p.category}</small>}</div>)}</div></form>
@@ -92,7 +103,7 @@ export function Photos({product,children,concept}){
   </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(index-1)}>‹</button>
-   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt=""/></button>)}
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===index} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt=""/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(index+1)}>›</button>
   </div>}
  </section>
