@@ -23,6 +23,7 @@
         const base="/products/responsive/"+local[1];
         link.imageSrcset=base+"-240.webp 240w, "+base+"-480.webp 480w";
         link.imageSizes="(max-width: 760px) 92vw, 520px";
+        link.fetchPriority="high";
         document.head.append(link);
       });
     }
