@@ -270,3 +270,16 @@
 @media(prefers-reduced-motion:reduce){
  .site :is(.sv-tile,.tile-picture,.tile-picture img,.sv-retail-category,.sv-zoom img,.sv-product-skeleton,.sv-category-skeleton){animation:none!important;transition:none!important}
 }
+
+/* Heritage scent discovery — public storefront only. */
+.site .sv-scent-discovery{background:#f8f4e9;border-block:1px solid #ded3bf;padding-block:clamp(28px,4vw,56px)}
+.site .sv-scent-discovery h2{color:var(--heritage-green,#153d2c);text-wrap:balance}
+.site .sv-scent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.site .sv-scent-grid button{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:150px;padding:18px 10px;border:1px solid #d8c7a5;border-radius:8px;background:#fffdf8;color:#153d2c;cursor:pointer;text-align:center;overflow-wrap:anywhere}
+.site .sv-scent-grid button>span{font:32px/1 Georgia,serif;color:#795a2b}
+.site .sv-scent-grid button>strong{font:600 23px/1.2 Georgia,serif}
+.site .sv-scent-grid button>small{color:#526253;font-size:12px}
+.site .sv-scent-grid button:hover{border-color:#795a2b;background:#f3eadb}
+.site .sv-scent-grid button:focus-visible{outline:3px solid #795a2b;outline-offset:3px}
+.site .site-header .sv-header-shortcuts a{min-width:44px;min-height:44px}
+@media(max-width:700px){.site .sv-scent-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site .sv-scent-grid button{min-height:136px;padding:12px 8px}}
