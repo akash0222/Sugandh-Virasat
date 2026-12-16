@@ -424,3 +424,13 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-cart-page .sv-cart-success{overflow-wrap:anywhere}
 .site .sv-cart-page :is(button,a,input,textarea):focus-visible{outline:2px solid #98702d;outline-offset:2px}
 @media(max-width:600px){.site .sv-cart-page .sv-cart-fields{grid-template-columns:minmax(0,1fr)}.site .sv-cart-page .sv-cart-fields label{grid-column:1/-1}.site .sv-cart-page .sv-checkout-progress{flex-wrap:wrap}.site .sv-cart-page .sv-cart-total{flex-wrap:wrap}}
+
+/* Phase 42E: customer account and order self-service resilience. */
+.site :is(.sv-account-welcome-copy,.sv-account-panel,.sv-account-order,.sv-my-orders-card,.sv-tracking-result){min-width:0;overflow-wrap:anywhere}
+.site :is(.sv-customer-account,.sv-my-orders,.sv-tracking-page) :is(button,a,input,textarea):focus-visible{outline:2px solid #98702d;outline-offset:2px}
+.site :is(.sv-account-actions,.sv-my-orders-actions){display:flex;flex-wrap:wrap;gap:8px}
+.site :is(.sv-account-actions,.sv-my-orders-actions) :is(button,a){min-height:44px}
+.site .sv-tracking-status{background:#f3ecdf;color:#102d23;border:1px solid #ded3bf;padding:6px 12px;border-radius:20px}
+.site .sv-tracking-totals{background:#faf5e9;border:1px solid #ded3bf;border-radius:6px;padding:12px}
+.site .sv-account-return-form textarea{width:100%;max-width:100%}
+@media(max-width:600px){.site .sv-account-dashboard-grid{grid-template-columns:minmax(0,1fr)}.site .sv-account-welcome{flex-wrap:wrap}.site .sv-my-orders-card{flex-wrap:wrap}.site .sv-tracking-panel form{grid-template-columns:minmax(0,1fr)}.site .sv-tracking-summary{flex-wrap:wrap}}
