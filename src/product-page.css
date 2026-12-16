@@ -322,3 +322,22 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-customer-account :is(.sv-google-login,.sv-email-login){background:#fffdf8;border:1px solid #ded3bf;border-radius:6px;padding:clamp(16px,3vw,28px)}
 .site :is(.sv-cart-page,.sv-customer-account) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select){min-height:44px}
 @media(max-width:700px){.site .sv-cart-layout{gap:14px}.site .sv-cart-checkout{padding:14px}.site .sv-account-welcome{overflow-wrap:anywhere}}
+
+/* Approved heritage homepage reference: compact photographic merchandising. */
+.site .sv-home-campaign{background:#092e23;min-height:0}
+.site .sv-home-campaign .hero-copy{padding:clamp(20px,3vw,48px);text-align:center}
+.site .sv-home-campaign .hero-copy h1{font-size:clamp(32px,4vw,64px);line-height:1.05}
+.site .sv-home-campaign .sv-luxury-art{height:clamp(260px,28vw,420px);min-height:0}
+.site .sv-home-campaign .hero-actions{justify-content:center}
+.site .sv-home-service-strip{background:#f4ead8;color:#62451d}
+.site .sv-retail-categories{background:#faf5e9}
+.site .sv-retail-categories .section-intro{justify-content:center;text-align:center;flex-wrap:wrap}
+.site .sv-retail-category{border-radius:14px;overflow:hidden;background:#f1dfbd;border:1px solid #e4d1aa;padding:0 0 10px}
+.site .sv-retail-category-photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:0}
+.site .sv-retail-category strong{font-family:Georgia,serif;color:#392b18;font-size:clamp(15px,1.4vw,22px)}
+.site .sv-verified-bestsellers{background:#092e23;color:#fff7e7}
+.site .sv-verified-bestsellers .section-intro{justify-content:center;text-align:center}
+.site .sv-verified-bestsellers .section-intro :is(h2,em,.eyebrow,p){color:#f3d79a}
+.site .sv-verified-bestsellers .sv-tile{background:#fff9ed;color:#201d19}
+@media(min-width:1000px){.site .sv-retail-category-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.site .sv-home-campaign{grid-template-columns:1.2fr 1fr}}
+@media(max-width:700px){.site .sv-retail-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site .sv-home-campaign .sv-luxury-art{height:260px}}
