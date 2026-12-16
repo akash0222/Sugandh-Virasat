@@ -78,17 +78,17 @@ export function Photos({product,children,concept}){
    <button type="button" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}>Full screen</button>
   </div>
   <dialog className="sv-gallery-dialog" ref={dialog} aria-label={product.name+" gallery"} onClose={()=>{setZoom(false);setExpanded(false)}}>
-   <div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
+   {expanded&&<><div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
    <div ref={large} className="sv-large-view" data-zoom={zoom}>
     { /* Use the original asset only when the viewer opens. */ }
-    <img src={expanded?current:undefined} alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} referrerPolicy="no-referrer" onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+    <img src={current} alt={product.name+(photos.length?" view "+(index+1):" — illustrative product concept")} referrerPolicy="no-referrer" onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
    </div>
    <div className="sv-view-foot">
     {links.length>1&&<button type="button" aria-label="Previous image" onClick={()=>show(index-1)}>‹</button>}
     <span aria-live="polite">{photos.length?`${index+1} / ${links.length}`:"Illustrative product concept"}</span>
     <button type="button" aria-pressed={zoom} onClick={()=>setZoom(v=>!v)}>{zoom?"Reset zoom":"Zoom in"}</button>
     {links.length>1&&<button type="button" aria-label="Next image" onClick={()=>show(index+1)}>›</button>}
-   </div>
+   </div></>}
   </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(index-1)}>‹</button>
