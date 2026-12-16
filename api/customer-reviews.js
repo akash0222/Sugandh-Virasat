@@ -17,3 +17,22 @@ export function reviewAverage(items){
  if(!items.length)return {count:0,average:null};
  return {count:items.length,average:Math.round(items.reduce((n,r)=>n+r.rating,0)/items.length*10)/10};
 }
+
+export function reviewPipeline(code,offset){
+ return [
+  {$match:{code,status:"approved",rating:{$in:[1,2,3,4,5]}}},
+  {$sort:{createdAt:-1,_id:-1}},
+  {$project:{code:1,rating:1,text:1,createdAt:1}},
+  {$facet:{
+   counts:[{$group:{_id:"$rating",count:{$sum:1}}}],
+   items:[{$skip:offset},{$limit:10}]
+  }}
+ ];
+}
+export function ratingSummary(rows){
+ const distribution=[0,0,0,0,0];
+ for(const row of rows)distribution[row._id-1]=row.count;
+ const count=distribution.reduce((a,b)=>a+b,0);
+ const total=distribution.reduce((sum,n,i)=>sum+n*(i+1),0);
+ return {count,average:count?Math.round(total*10/count)/10:null,distribution};
+}
