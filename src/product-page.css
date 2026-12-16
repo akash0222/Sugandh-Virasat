@@ -200,3 +200,47 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-large-view img{display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none}
 .site .sv-large-view[data-zoom=true] img{width:200%;height:200%}
 .site .sv-gallery-dialog button:focus-visible,.sv-photo-tools button:focus-visible{outline:3px solid #966323;outline-offset:2px}
+
+/* Luxury cross-page design system — commerce behavior unchanged. */
+.site:not(.sv-admin-site){--lux-ink:#201d19;--lux-green:#102d23;--lux-gold:#c6a367;--lux-paper:#faf7f0;--lux-line:#ded3bf;background:var(--lux-paper);color:var(--lux-ink)}
+.site:not(.sv-admin-site) .site-header{background:#fffdf8;border-bottom:1px solid var(--lux-line)}
+.site .site-header .brand{font-family:Georgia,serif;letter-spacing:.065em;color:#102d23}
+.site .site-header #public-nav{font-weight:600;letter-spacing:.025em}
+.site .site-header .sv-global-search{background:#faf7f0;border:1px solid #c8baa2;border-radius:4px}
+.site .page-heading{border-bottom:1px solid var(--lux-line);padding-bottom:clamp(16px,3vw,32px);margin-bottom:clamp(20px,3vw,36px)}
+.site .page-heading h1,.site .sv-detail h1,.site .section-intro h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;color:#102d23;line-height:1.12}
+.site .page-heading h1,.site .sv-detail h1{font-size:clamp(32px,4vw,56px)}
+.site .eyebrow{letter-spacing:.14em}
+.site :is(.collection-page,.sv-detail,.sv-cart-page,.sv-customer-account,.sv-tracking-page,.sv-my-orders,.contact-page,.enquiry-page,.sv-public-policy){padding-block:clamp(24px,4vw,56px)}
+.site .collection-page .collection-tools{background:#fffdf8;border-color:var(--lux-line);border-radius:6px}
+.site .sv-tile{border-radius:6px;border-color:var(--lux-line);background:#fffdf8}
+.site .sv-tile .tile-picture{aspect-ratio:4/3;background:#ede3d3}
+.site .sv-tile .tile-info{padding:clamp(10px,1.4vw,18px)}
+.site .sv-tile .tile-action{background:#102d23;border-radius:4px}
+.site .sv-tile .tile-action.secondary{background:transparent;color:#102d23}
+.site .sv-detail .detail-layout{gap:clamp(20px,4vw,60px)}
+.site .sv-detail .modal-info{background:#fffdf8;border:1px solid var(--lux-line);padding:clamp(16px,3vw,36px);border-radius:6px;min-width:0}
+.site .sv-detail .modal-price{color:#102d23;font-variant-numeric:tabular-nums}
+.site .sv-detail .sv-pack-picker button{min-height:44px;border-radius:4px}
+.site .sv-detail .sv-pack-picker button.is-active{background:#102d23;color:#fff;border-color:#102d23}
+.site :is(.sv-cart-checkout,.sv-cart-line,.sv-account-panel,.sv-account-stat,.sv-tracking-panel,.sv-tracking-result,.sv-my-orders-card,.sv-my-orders-add,.sv-my-orders-verify){background:#fffdf8;border:1px solid var(--lux-line);border-radius:6px;box-shadow:0 4px 18px #201d1908;min-width:0}
+.site .sv-account-welcome{background:#102d23;color:#fff8e9;border-radius:6px}
+.site .sv-account-welcome h1,.site .sv-account-welcome h2,.site .sv-account-welcome p{color:inherit}
+.site .sv-account-welcome .outline{color:#fff8e9;border-color:#c6a367}
+.site .sv-cart-total.sv-payable{border-top:2px solid #c6a367;color:#102d23;font-weight:700}
+.site :is(.sv-cart-page,.sv-customer-account,.sv-tracking-page,.sv-my-orders,.contact-page,.enquiry-page) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border:1px solid #b9ad98;border-radius:4px;background:#fff;color:#201d19;min-width:0}
+.site :is(.sv-cart-page,.sv-customer-account,.sv-tracking-page,.sv-my-orders,.contact-page,.enquiry-page,.sv-detail) .btn{background:#102d23;color:#fff;border-color:#102d23;border-radius:4px;min-height:44px}
+.site .public-footer{background:#102d23;color:#f8f0df;border-top:3px solid #c6a367}
+.site .public-footer :is(a,p,span){color:#f8f0df}
+.site .public-footer :is(h3,.brand,.brand-icon){color:#e6cc91}
+.site .public-footer .footer-bottom{border-color:#c6a36766}
+.site .public-footer a:hover{text-decoration:underline;text-underline-offset:4px}
+.site:not(.sv-admin-site) :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #946924;outline-offset:3px}
+.site .public-footer a:focus-visible{outline-color:#e6cc91}
+@media(max-width:800px){
+ .site .sv-detail .modal-info{padding:16px}
+ .site .sv-tile .tile-picture{aspect-ratio:1}
+ .site :is(.sv-cart-page,.sv-customer-account,.sv-tracking-page,.sv-my-orders) :is(input,select,textarea){font-size:16px}
+ .site .page-heading h1{font-size:clamp(30px,8vw,42px)}
+}
+@media(prefers-reduced-motion:reduce){.site .sv-tile,.site .sv-tile img{transition:none}}
