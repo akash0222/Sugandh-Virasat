@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import {test,expect} from '@playwright/test';
 const revision='2026-01-01T10:00:00Z';
 async function setup(page,{signedIn=true,photoReview=false}={}){
@@ -136,4 +137,23 @@ test('authenticated fixture admin layouts fit mobile tablet and desktop',async({
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth),{message:section+' at '+width+'px'}).toBeLessThanOrEqual(1);
   }
  }
+});
+
+test('authenticated admin WCAG accessibility audit',async({page},testInfo)=>{
+ test.setTimeout(120000);
+ await setup(page);
+ await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
+ const findings=[];
+ async function scan(section){
+  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  findings.push({section,violations:result.violations});
+ }
+ await scan('Dashboard');
+ for(const [section,heading] of [['Products','Products'],['Orders','COD order management'],['Inventory & Delivery','Inventory & delivery']]){
+  await nav(page,section);
+  await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  await scan(section);
+ }
+ await testInfo.attach('admin-wcag-audit',{body:JSON.stringify(findings,null,2),contentType:'application/json'});
+ expect(findings.flatMap(({section,violations})=>violations.filter(v=>v.impact==='critical').map(v=>({section,id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
 });
