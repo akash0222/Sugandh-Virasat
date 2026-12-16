@@ -348,3 +348,20 @@ body:has(.sv-gallery-dialog[open]){overflow:hidden}
 .site .sv-home-campaign .sv-campaign-disclosure{position:absolute;bottom:6px;left:8px;background:#092e23;color:#fff8e9;padding:3px 8px;border-radius:3px;font-size:11px}
 @media(min-width:1000px){.site .sv-home-campaign .sv-reference-hero-photo{height:clamp(260px,24vw,380px);aspect-ratio:auto}}
 @media(max-width:700px){.site .sv-home-campaign .sv-reference-hero-photo{aspect-ratio:2.5/1;object-fit:contain}}
+
+/* Reference-inspired two-tier header and heritage service details. */
+.site:not(.sv-admin-site) .site-header{background:#faf5e9;color:#102d23}
+.site .site-header .brand{color:#79551f}
+.site .site-header .sv-global-search{border-radius:30px;background:#fffdf8;min-width:0}
+.site .sv-header-shortcuts a{display:inline-flex;align-items:center;gap:5px;color:#102d23}
+.site .sv-header-shortcuts .sv-header-label{font-size:12px;font-weight:500;background:none;color:inherit;min-width:0;padding:0}
+.site .sv-home-service-strip a{display:flex;align-items:center;justify-content:center;gap:12px;color:#62451d;text-decoration:none}
+.site .sv-home-service-strip svg{width:30px;height:30px;flex-shrink:0;color:#98702d}
+.site .sv-home-service-strip a span{display:grid;gap:3px;text-align:left}
+.site .sv-home-service-strip small{font-size:11px;color:#62451d}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2::before,.site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2::after{content:"";width:clamp(18px,5vw,70px);height:1px;background:#b99551}
+.site .sv-promo .promo-controls button{min-width:32px;min-height:32px}
+@media(min-width:1100px){.site:not(.sv-admin-site) .site-header{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;gap:0 24px;padding:12px 3vw 0}.site .site-header #public-nav{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;background:#092e23;margin:10px -3vw 0;padding:4px 3vw;gap:clamp(8px,1.2vw,20px)}.site .site-header #public-nav>a,.site .site-header #public-nav>details>summary{color:#fff8e9;min-height:36px}.site .site-header #public-nav>a.active{color:#f3d79a;box-shadow:inset 0 -2px #c6a367}.site .site-header .sv-customer-menu{color:#102d23;background:#fffdf8}}
+@media(max-width:1099px){.site .sv-header-shortcuts .sv-header-label{display:none}}
+@media(max-width:600px){.site .sv-home-service-strip a{gap:5px;flex-direction:column;text-align:center}.site .sv-home-service-strip a span{text-align:center}.site .sv-home-service-strip svg{width:22px;height:22px}.site .sv-home-service-strip small{display:none}}
