@@ -48,6 +48,12 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await api.get("/api/shipping/check").query({pincode,subtotal:150}).expect(200).expect(r=>assert.equal(r.body.minDays,2));
  const payload={name:"Test Buyer",phone:"9999999999",address:"Test Street 123",city:"Kannauj",state:"Uttar Pradesh",
   pincode,items:[{code:sku,size,quantity:1}],requestId:randomUUID(),review:{subtotal:15000,shipping:4500,discount:0,total:19500}};
+ const productId=String((await db.collection("products").findOne({code:sku}))._id);
+ const editStock=qty=>owner("patch","products/"+productId+"/stock").send({trackInventory:true,stock:{[size]:qty},expectedUpdatedAt:null});
+ await editStock(3).expect(200);
+ await editStock(99).expect(409);
+ assert.equal(await stock(),3);
+ await customer("post","customer/reviews").send({code:sku,rating:5,text:"Before delivery fixture review"}).expect(403);
  const order=await customer("post","orders").send(payload).expect(201);
  const {orderId,total}=order.body;
  assert.equal(total,195);
@@ -69,12 +75,26 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   statusHistory:[{status:"Delivered",at:new Date(Date.now()-8*86400000)}]});
  await customer("post","customer/returns").send({orderId:String(legacy.insertedId),reason:"Outside the return period"}).expect(409);
  await customer("post","customer/reviews").send({code:sku,rating:4,text:"Isolated test review for moderation."}).expect(201);
+ await customer("post","customer/reviews").send({code:sku,rating:2,text:"Duplicate fixture review"}).expect(409);
  const pending=await owner("get","reviews").expect(200);
  assert.equal(pending.body.items[0].status,"pending");
+ assert.equal("customerEmail" in pending.body.items[0],false);
+ assert.equal("orderId" in pending.body.items[0],false);
+ await owner("get","reviews?offset=-1").expect(400);
  await api.get("/api/reviews/product/"+sku).expect(200).expect(r=>assert.equal(r.body.items.length,0));
  await owner("patch","reviews/"+pending.body.items[0].id).send({status:"approved"}).expect(200);
  await api.get("/api/reviews/product/"+sku).expect(200).expect(r=>assert.equal(r.body.items.length,1));
- await customer("post","customer/returns").send({orderId,reason:"Packaging damaged on arrival"}).expect(201);
+ await owner("patch","reviews/"+pending.body.items[0].id).send({status:"rejected"}).expect(409);
+ await owner("get","reviews?status=pending").expect(200).expect(r=>assert.equal(r.body.items.length,0));
+ await db.collection("product_reviews").insertMany(Array.from({length:101},(_,i)=>({customerEmail:"fixture"+i+"@example.test",code:"FIXTURE",status:"pending",createdAt:new Date(),rating:4,text:"Pagination fixture"})));
+ const first=await owner("get","reviews?status=pending").expect(200);
+ const last=await owner("get","reviews?status=pending&offset=100").expect(200);
+ assert.equal(first.body.hasMore,true);
+ assert.equal(last.body.hasMore,false);
+ assert.equal(new Set([...first.body.items,...last.body.items].map(x=>x.id)).size,101);
+ const requestReturn=()=>customer("post","customer/returns").send({orderId,reason:"Packaging damaged on arrival"});
+ await requestReturn().expect(201);
+ await requestReturn().expect(409);
  const returns=await customer("get","customer/returns").expect(200);
  const id=returns.body.items[0].id;
  for(const body of [{status:"Approved"},{status:"Received",restock:true},
@@ -89,6 +109,23 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await owner("patch","orders/"+cancel.body.orderId).send({action:"approveCancellation"}).expect(409);
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items.find(o=>o.id===cancel.body.orderId).cancellation,"Approved"));
  assert.equal(await stock(),3);
+ const coupon={code:"SAVE25",active:true,type:"fixed",value:25,minimumSubtotal:150,maxUses:5,startsAt:new Date(Date.now()-86400000).toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()};
+ await owner("post","coupons").send(coupon).expect(201);
+ await owner("post","coupons").send(coupon).expect(409);
+ const preview=subtotal=>customer("post","customer/coupon/preview").send({code:coupon.code,subtotal});
+ await preview(149).expect(422);
+ await preview(150).expect(200).expect(r=>assert.equal(r.body.discount,25));
+ const discounted={...payload,requestId:randomUUID(),couponCode:coupon.code};
+ await customer("post","orders").send(discounted).expect(409);
+ assert.equal(await stock(),3);
+ assert.equal(await db.collection("coupon_redemptions").countDocuments({code:coupon.code}),0);
+ discounted.review={...payload.review,discount:2500,total:17000};
+ const paid=await customer("post","orders").send(discounted).expect(201);
+ assert.equal(paid.body.total,170);
+ await customer("post","orders").send(discounted).expect(200);
+ assert.equal(await stock(),2);
+ assert.equal((await db.collection("coupons").findOne({_id:coupon.code})).usedCount,1);
+ await preview(150).expect(422);
  await customer("post","customer/logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
  // Exercise real staff cookies and authorization middleware against the disposable database.
  const roles={catalog:["overview","products","commerce"],fulfillment:["overview","orders"],support:["overview","enquiries","customers"],analyst:["overview","sales"]};
@@ -103,7 +140,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   const staff=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",token);
   await staff("get","session").expect(200).expect(r=>{assert.equal(r.body.role,role);assert.deepEqual(r.body.sections,sections)});
   for(const path of Object.values(allowed).flat())await staff("get",path).expect(allowed[role].includes(path)?200:403);
-  for(const [method,path] of [["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
+  for(const [method,path] of [["get","reviews"],["patch","reviews/"+pending.body.items[0].id],["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
    await staff(method,path).expect(403);
   }
   const directory=await owner("get","staff").expect(200);

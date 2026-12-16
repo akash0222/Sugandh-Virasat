@@ -655,10 +655,13 @@ app.post("/api/customer/reviews",customerAuth,async(req,res,next)=>{
 app.get("/api/admin/reviews",auth,async(req,res,next)=>{
  try{
   const db=await database();
-  const items=await db.collection("product_reviews").find({},{
-   projection:{customerEmail:0,orderId:0}
-  }).sort({createdAt:-1}).limit(100).toArray();
-  res.json({items:items.map(({_id,...item})=>({...item,id:String(_id)}))});
+  const status=req.query.status??"",offset=Number(req.query.offset??0);
+  if(!["","pending","approved","rejected"].includes(status)||!Number.isSafeInteger(offset)||offset<0)return bad(res,"Invalid review filter or offset");
+  const items=await db.collection("product_reviews").find(status?{status}:{},{
+   projection:{code:1,rating:1,text:1,status:1,createdAt:1,moderatedAt:1}
+  }).sort({createdAt:-1,_id:-1}).skip(offset).limit(101).toArray();
+  res.set("Cache-Control","private, no-store");
+  res.json({hasMore:items.length>100,items:items.slice(0,100).map(({_id,...item})=>({...item,id:String(_id)}))});
  }catch(e){next(e)}
 });
 app.patch("/api/admin/reviews/:id",auth,async(req,res,next)=>{
