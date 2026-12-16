@@ -370,3 +370,31 @@
 .site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-new-arrivals,.sv-scent-discovery) h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.site .sv-tile .tile-picture img{transition:transform .35s ease}.site .sv-tile:hover .tile-picture img{transform:scale(1.035)}}
 @media(max-width:700px){.site .sv-home-campaign .sv-cloud-campaign> :is(img,video){height:auto;aspect-ratio:16/10}.site .sv-tile .tile-action{min-height:44px}}
+
+/* AI concept editorial campaign: true local assets, no embedded mockup text. */
+.site .sv-home-campaign .sv-luxury-art{
+ position:relative;isolation:isolate;width:100%;height:clamp(260px,37vw,500px);
+ overflow:hidden;background:radial-gradient(circle at 52% 50%,#567650 0%,#254633 27%,#102d23 68%,#061a13 100%);
+}
+.site .sv-luxury-halo{position:absolute;inset:7% 22%;border:1px solid #d2b27466;border-radius:50%;box-shadow:0 0 0 28px #d1a7610a,0 0 100px #d0ab6445}
+.site .sv-luxury-ornament{position:absolute;top:14px;left:50%;transform:translateX(-50%);color:#e2c17b;font-size:36px}
+.site .sv-luxury-bottles{position:absolute;inset:8% 12% 13%;display:flex;justify-content:center;align-items:end}
+.site .sv-luxury-bottle{position:relative;display:block;width:32%;max-width:260px;height:90%;object-fit:contain;filter:drop-shadow(0 24px 18px #07150f78)}
+.site .sv-luxury-middle{z-index:2;transform:scale(1.15);height:100%}
+.site .sv-luxury-left{z-index:1;transform:translateX(12%) rotate(-7deg)}
+.site .sv-luxury-right{z-index:1;transform:translateX(-12%) rotate(7deg)}
+.site .sv-luxury-art-caption{position:absolute;left:0;right:0;bottom:15px;color:#f2dca7;text-align:center;letter-spacing:.23em;font:600 11px/1.5 system-ui}
+.site .sv-retail-categories .sv-retail-category{background:#fffaf2}
+.site .sv-retail-categories .sv-retail-category-photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;box-sizing:border-box;background:#f2e8d8;padding:10px}
+.site .sv-retail-categories .sv-retail-category strong{font-family:Georgia,serif;font-size:clamp(17px,1.7vw,24px);color:#102d23}
+.site .sv-retail-categories .sv-retail-category:hover .sv-retail-category-photo{background:#eee0c7}
+@media(max-width:700px){
+ .site .sv-home-campaign .sv-luxury-art{height:clamp(230px,62vw,390px)}
+ .site .sv-luxury-bottles{inset:12% 2% 15%}
+ .site .sv-luxury-bottle{width:36%}
+ .site .sv-luxury-art-caption{letter-spacing:.09em;font-size:9px}
+ .site .sv-retail-categories .sv-retail-category-photo{padding:5px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .site .sv-home-campaign .sv-luxury-art:hover .sv-luxury-middle{transform:scale(1.19);transition:transform .45s ease}
+}
