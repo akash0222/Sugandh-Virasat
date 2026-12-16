@@ -6,7 +6,26 @@
   <script>
     // Start the public request during parsing. React consumes it once, then revalidates normally.
     if (!location.hash || location.hash === "#home" || location.hash === "#shop") {
-      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store"}).catch(()=>null);
+      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store"})
+        .then(response=>response.ok?response.json():null).catch(()=>null);
+      window.svInitialCatalogue.then(data=>{
+        if(!Array.isArray(data?.items))return;
+        const route=location.pathname.match(/^\/product\/([A-Z0-9_-]+)$/);
+        const home=location.hash==="#home"||(!location.hash&&location.pathname==="/");
+        if(!route&&!home)return;
+        const candidates=data.items.filter(p=>p.showPrice&&p.trackInventory&&p.sizes?.some(size=>p.availability?.[size]&&p.prices?.[size]>0));
+        const item=route?data.items.find(p=>p.code===route[1]):candidates.find(p=>p.featured&&p.imageUrl)||candidates.find(p=>p.imageUrl)||candidates.find(p=>p.featured)||candidates[0];
+        if(!item)return;
+        const src=item.imageUrl||item.gallery?.[0]||("/products/"+item.code+".webp");
+        const local=/^\/products\/(SV-(?:00[1-9]|01[0-9]|020|AG-00[12]|DB-001|RW-001))\.webp$/.exec(src);
+        if(!local)return;
+        const link=document.createElement("link");
+        link.rel="preload";link.as="image";link.referrerPolicy="no-referrer";
+        const base="/products/responsive/"+local[1];
+        link.imageSrcset=base+"-240.webp 240w, "+base+"-480.webp 480w";
+        link.imageSizes=route?"(max-width: 760px) 92vw, 520px":"(max-width: 800px) 90vw, 560px";
+        document.head.append(link);
+      });
     }
   </script>
   <meta name="theme-color" content="#293d31" />
@@ -30,11 +49,16 @@
 </head>
 <body>
   <div id="root">
-    <div style="background:#fcf8ef;color:#254333;min-height:100vh">
+    <div style="background:#fcf8ef;color:#254333;min-height:100vh;position:absolute;inset:0">
       <div style="padding:20px 5%;font:500 20px Georgia,serif;letter-spacing:1px;border-bottom:1px solid #e5dccb">
         <a href="#home" style="color:inherit;text-decoration:none">❦ SUGANDH VIRASAT</a>
       </div>
-      <div style="padding:32px 5%;font:16px system-ui" role="status">Loading your selection…</div>
+      <nav aria-label="Shop shortcuts" style="display:flex;flex-wrap:wrap;gap:18px;padding:16px 5%;font:15px system-ui">
+        <a style="color:inherit" href="#shop">Shop all products</a>
+        <a style="color:inherit" href="#cart">Shopping bag</a>
+        <a style="color:inherit" href="#account">My account</a>
+      </nav>
+      <div style="padding:24px 5%;font:16px system-ui" role="status">Loading your selection…</div>
       <noscript>Enable JavaScript to browse the collection and check delivery.</noscript>
     </div>
   </div>

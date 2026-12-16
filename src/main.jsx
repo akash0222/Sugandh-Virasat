@@ -67,7 +67,7 @@ const EnquiryForm=React.lazy(()=>import("./EnquiryForm.jsx"));
 function requestCatalogue(){
  const early=window.svInitialCatalogue;
  delete window.svInitialCatalogue;
- return early||fetch("/api/products",{cache:"no-store"});
+ return early||fetch("/api/products",{cache:"no-store"}).then(r=>r.ok?r.json():null);
 }
 function ProductDeliveryCheck({subtotal}){
  const request=useRef(0), checkedPin=useRef(null),activeCheck=useRef(null);
@@ -199,7 +199,7 @@ useEffect(()=>{
  document.addEventListener("pointerdown",close);
  return()=>{document.removeEventListener("keydown",close);document.removeEventListener("pointerdown",close)};
 },[]);
-useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(r=>{if(!r?.ok)throw Error("Unavailable");return r.json()}).then(json=>{if(active&&Array.isArray(json.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState("offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
+useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState("offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
 useEffect(()=>{let alive=true;fetch("/api/storefront-config").then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
 useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
 const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
@@ -318,4 +318,11 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>सुगंध विरासत</small></span></a><p>Explore Indian attars, Gulab Jal and incense. Verified-account Cash on Delivery ordering, subject to available stock and PIN code coverage.</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#wishlist">My wishlist</a><a href="#my-orders">My orders</a><a href="#account">My account</a><a href="#gallery">Our collections</a><a href="#about">Our story</a><a href="#privacy-policy">Privacy policy</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href="#shipping-policy">Delivery coverage and shipping</a><a href="#return-policy">Returns and cancellations</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span><a href="#home">Back to top ↑</a></div></footer>}
 
 </div>}
-createRoot(document.getElementById("root")).render(<App/>);
+const appStyles=[...document.querySelectorAll("link[data-app-style]")];
+function mount(){createRoot(document.getElementById("root")).render(<App/>)}
+if(!appStyles.length)mount();
+else Promise.all(appStyles.map(link=>new Promise(resolve=>{
+ const timer=setTimeout(resolve,8000);
+ link.onload=link.onerror=()=>{clearTimeout(timer);resolve()};
+ link.rel="stylesheet";
+}))).then(mount);
