@@ -50,7 +50,7 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
    <section><h3>Fragrance selection</h3>
     {(order.items||[]).map((line,i)=><div className="sv-order-line" key={i}><span>{line.quantity} × {line.name} · {line.size}</span><strong>{money(line.lineTotal)}</strong></div>)}
     <div className="sv-order-line"><span>Product subtotal</span><strong>{money(order.subtotal??order.total)}</strong></div>
-    <div className="sv-order-line"><span>COD shipping</span><strong>{money(order.shipping)}</strong></div>
+    {Number(order.discount)>0&&<div className="sv-order-line"><span>Coupon discount</span><strong>−{money(order.discount)}</strong></div>}<div className="sv-order-line"><span>COD shipping</span><strong>{money(order.shipping)}</strong></div>
     <div className="sv-order-total"><span>Total to collect on delivery</span><strong>{money(order.total)}</strong></div>
    </section>
    <section><h3>Status history</h3><ol className="sv-admin-history">{history.map((entry,i)=><li key={i}><span>{entry.status}</span><time>{dateTime(entry.at)}</time></li>)}</ol>
@@ -58,11 +58,11 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
    </section>
    <section><div className="sv-order-section-head"><h3>Dispatch information</h3>{canEdit&&!editing&&<button type="button" className="sv-secondary" onClick={()=>{setDraft(draftFrom(order));setEditing(true)}}>Edit dispatch</button>}</div>
     {editing?<form className="sv-dispatch-form" onSubmit={save}>
-      <label>Estimated dispatch date (optional)<input type="date" value={draft.estimatedDispatchDate} onChange={e=>setDraft(v=>({...v,estimatedDispatchDate:e.target.value}))}/></label>
-      <label>Courier (optional)<input maxLength={100} value={draft.courier} onChange={e=>setDraft(v=>({...v,courier:e.target.value}))} placeholder="Courier name"/></label>
+      <label>Estimated dispatch date (optional)<input type="date" disabled={disabled} value={draft.estimatedDispatchDate} onChange={e=>setDraft(v=>({...v,estimatedDispatchDate:e.target.value}))}/></label>
+      <label>Courier (optional)<input maxLength={100} disabled={disabled} value={draft.courier} onChange={e=>setDraft(v=>({...v,courier:e.target.value}))} placeholder="Courier name"/></label>
       <label>Tracking number (optional)<input maxLength={100} value={draft.trackingNumber} onChange={e=>setDraft(v=>({...v,trackingNumber:e.target.value}))}/></label>
-      <label>Courier tracking URL (optional)<input type="url" maxLength={500} value={draft.trackingUrl} onChange={e=>setDraft(v=>({...v,trackingUrl:e.target.value}))} placeholder="https://..."/></label>
-      <div className="sv-form-actions"><button className="sv-primary" disabled={disabled}>Save dispatch details</button><button type="button" className="sv-secondary" onClick={()=>setEditing(false)}>Cancel</button></div>
+      <label>Courier tracking URL (optional)<input type="url" maxLength={500} disabled={disabled} value={draft.trackingUrl} onChange={e=>setDraft(v=>({...v,trackingUrl:e.target.value}))} placeholder="https://..."/></label>
+      <div className="sv-form-actions"><button className="sv-primary" disabled={disabled}>Save dispatch details</button><button type="button" className="sv-secondary" disabled={disabled} onClick={()=>setEditing(false)}>Cancel</button></div>
     </form>:<div className="sv-order-dispatch-values">
       <p>Expected dispatch: <strong>{order.dispatch?.estimatedDispatchDate||"Not provided"}</strong></p>
       <p>Courier: <strong>{order.dispatch?.courier||"Not provided"}</strong></p>
