@@ -186,7 +186,7 @@ test('mobile navigation opens, switches dropdowns and closes after selection',as
   await account.click();
   await expect(categories.locator('..')).not.toHaveAttribute('open','');
   await expect(account.locator('..')).toHaveAttribute('open','');
-  await nav.getByRole('link',{name:'My orders',exact:true}).click();
+  await nav.getByRole('link',{name:'Saved order references',exact:true}).click();
   await expect(page).toHaveURL(/#my-orders$/);
   await expect(toggle).toHaveAttribute('aria-expanded','false');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
@@ -293,4 +293,38 @@ test('Phase 43: price, purchase and delivery precede secondary product informati
  await expect(page.getByRole('button',{name:/Add 2 to bag/})).toBeEnabled();
  await expect(page.locator('.sv-product-total')).toContainText('400');
  await expect(details).toBeVisible();
+});
+
+test('Phase 44: PIN input and purchase controls fit phone, tablet and desktop; keyboard check works',async({page})=>{
+ await page.route('**/api/shipping/check?*',route=>route.fulfill({json:{available:true,shipping:0}}));
+ await page.goto('/product/TEST-ROSE');
+ const form=page.locator('.sv-product-delivery'), input=form.getByLabel('Check delivery to your PIN code');
+ const check=form.getByRole('button',{name:'Check',exact:true});
+ await expect(input).toBeVisible();
+ for(const width of [320,390,768,1024,1366]){
+  await page.setViewportSize({width,height:900});
+  const [field,button,panel]=await Promise.all([input.boundingBox(),check.boundingBox(),form.boundingBox()]);
+  expect(field.width).toBeGreaterThanOrEqual(140);
+  expect(field.height).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  for(const b of [field,button]){
+   expect(b.x).toBeGreaterThanOrEqual(panel.x-1);
+   expect(b.x+b.width).toBeLessThanOrEqual(panel.x+panel.width+1);
+  }
+  for(const action of await page.locator('.sv-product-purchase-actions button').all()){
+   const b=await action.boundingBox();expect(b.height).toBeGreaterThanOrEqual(44);expect(b.x+b.width).toBeLessThanOrEqual(width+1);
+  }
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ }
+ await expect(check).toBeDisabled();
+ await input.fill('201307');await input.press('Tab');await expect(check).toBeFocused();
+ await check.press('Enter');
+ await expect(form.getByRole('status')).toContainText('Delivery date unavailable');
+ await expect(form.getByRole('link',{name:'Ask about delivery timing'})).toBeVisible();
+ await page.route('**/api/shipping/check?*',route=>route.fulfill({json:{available:true,shipping:0,minDays:2,maxDays:4}}));
+ await input.fill('110001');await check.click();
+ await expect(form.getByRole('status')).toContainText('Estimated delivery');
+ await expect(form.getByRole('link',{name:'Ask about delivery timing'})).toHaveCount(0);
+ await input.fill('110');await expect(form.getByRole('status')).toHaveCount(0);
+ await expect(check).toBeDisabled();
 });

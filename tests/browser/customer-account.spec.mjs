@@ -106,3 +106,15 @@ test('signed-in order history clears on logout and stays private on reload',asyn
  await expect(page.locator('main')).not.toContainText('Fixture Rose');
  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
 });
+
+test('Phase 44: saved references and private account history have distinct navigation',async({page})=>{
+ await setup(page,{signedIn:false});
+ const links=page.getByRole('navigation',{name:'Order help without sign-in'});
+ await links.getByRole('link',{name:'Saved order references'}).click();
+ await expect(page.getByRole('heading',{name:'Saved order references.'})).toBeVisible();
+ const options=page.getByRole('navigation',{name:'Order history options'});
+ await expect(options.getByRole('link',{name:'Track by order reference'})).toHaveAttribute('href','#track-order');
+ await options.getByRole('link',{name:/Account purchase history/}).click();
+ await expect(page.getByRole('heading',{name:'Customer sign-in'})).toBeVisible();
+ await expect(page.locator('.sv-account-order')).toHaveCount(0);
+});

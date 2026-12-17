@@ -4,7 +4,7 @@ import {sellableSizes} from "./quick-add.js";
 export const origin="https://sugandhvirasat.vercel.app";
 const brand="Sugandh Virasat";
 const titles={shop:"Shop fragrances",gallery:"Collections",about:"Our story",contact:"Contact us",enquiry:"Product enquiries",
- wishlist:"Saved products",cart:"Shopping bag",account:"My account","my-orders":"My orders","track-order":"Track order",
+ wishlist:"Saved products",cart:"Shopping bag",account:"My account","my-orders":"Saved order references","track-order":"Track order",
  admin:"Administration","shipping-policy":"Shipping policy","return-policy":"Returns policy","privacy-policy":"Privacy policy"};
 const privatePages=new Set(["admin","account","my-orders","track-order","wishlist","cart"]);
 export function pageMeta(page,product,state){

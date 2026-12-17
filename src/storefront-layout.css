@@ -127,7 +127,15 @@
 .site .detail-layout .modal-info>button.outline {margin:0}
 .site .detail-layout .modal-info .sv-product-delivery {margin:0;padding:12px;gap:8px}
 .site .detail-layout .modal-info .sv-product-delivery label {margin:0}
-.site .detail-layout .modal-info .sv-product-delivery button {margin:0;min-height:44px}
+.site .detail-layout .modal-info .sv-product-delivery>div {display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.site .detail-layout .modal-info .sv-product-delivery input {flex:1 1 140px;width:0;min-width:min(100%,140px);min-height:44px;font-size:16px;box-sizing:border-box}
+.site .detail-layout .modal-info .sv-product-delivery button {flex:0 0 auto;width:auto;max-width:100%;margin:0;min-height:44px;padding-inline:14px}
+.site .detail-layout .modal-info .sv-product-delivery :is(input,button):focus-visible {outline:2px solid #795a2b;outline-offset:2px}
+.site .detail-layout .modal-info .sv-product-purchase-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+.site .detail-layout .modal-info .sv-product-purchase-actions button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px) {
+  .site .detail-layout .modal-info .sv-product-purchase-actions {grid-template-columns:minmax(0,1fr)}
+}
 .site .detail-layout .modal-info .sv-best-pack {margin:0}
 .site .detail-layout .sv-photos {top:132px}
 .site .detail-layout .sv-zoom {height:clamp(240px,46vh,440px)}
@@ -155,4 +163,12 @@
 .site .footer-top>div {min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px) {
   .site .sv-tracking-panel>form {grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* Separate private account history from device-saved order references. */
+.site .sv-order-navigation {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px}
+.site .sv-order-navigation :is(a,button) {min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:normal;text-align:center}
+@media(max-width:480px) {
+  .site .sv-order-navigation a {flex:1 1 100%}
 }

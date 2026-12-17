@@ -26,5 +26,13 @@ export function clearDraft(){try{sessionStorage.removeItem("sv_delivery")}catch{
 
 export function deliveryTiming(quote){
  if(!quote?.available)return "";
- return estimate(quote)||"Delivery date unavailable for this PIN. Contact us for timing.";
+ return estimate(quote)||"Delivery date unavailable for this PIN. Contact us for an estimate before ordering.";
+}
+
+
+// Admin fields may be strings while being edited; never coerce blanks to zero days.
+export function configuredDeliveryWindow(min,max){
+ if(![min,max].every(value=>/^[0-9]{1,2}$/.test(String(value??""))))return null;
+ const minDays=Number(min),maxDays=Number(max);
+ return minDays<=maxDays?{minDays,maxDays}:null;
 }

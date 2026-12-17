@@ -158,3 +158,20 @@ test('authenticated admin WCAG accessibility audit',async({page},testInfo)=>{
  await testInfo.attach('admin-wcag-audit',{body:JSON.stringify(findings,null,2),contentType:'application/json'});
  expect(findings.flatMap(({section,violations})=>violations.filter(v=>v.impact==='critical').map(v=>({section,id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
 });
+
+test('Phase 44: delivery editor counts default and PIN-specific estimates separately',async({page})=>{
+ await setup(page);
+ await page.route('**/api/admin/store-settings',route=>route.fulfill({json:{shipping:{enabled:true,flatRate:0,pincodes:['201307','110001'],zoneText:'110001,New Delhi,Delhi,0,1'},policies:{shipping:'Shipping terms',returns:'Return terms',privacy:'Privacy terms'}}}));
+ await nav(page,'Inventory & Delivery');
+ const editor=page.getByRole('group',{name:'Delivery area editor'});
+ await expect(editor).toContainText('1 of 2 PINs have delivery estimates');
+ await expect(editor).toContainText('201307 · Location missing · No estimate');
+ const defaults=page.locator('.sv-commerce-grid > label');
+ await defaults.filter({hasText:'Minimum calendar days'}).locator('input').fill('2');
+ await defaults.filter({hasText:'Maximum calendar days'}).locator('input').fill('4');
+ await expect(editor).toContainText('2 of 2 PINs have delivery estimates');
+ await expect(editor).toContainText('1 use a PIN-specific window; 1 use the default window.');
+ await expect(editor).toContainText('201307 · Location missing · Default estimate');
+ await defaults.filter({hasText:'Maximum calendar days'}).locator('input').fill('1');
+ await expect(editor).toContainText('1 of 2 PINs have delivery estimates');
+});

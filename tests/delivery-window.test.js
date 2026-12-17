@@ -10,3 +10,12 @@ test("hide estimates for invalid or missing windows",()=>{
  for(const [minDays,maxDays] of [[2,1],[-1,1],[1,100],[null,3],[1.2,2],[2,undefined]])
   assert.equal(estimate({available:true,minDays,maxDays}),"");
 });
+
+import {configuredDeliveryWindow,deliveryTiming} from "../src/delivery.js";
+test("delivery configuration preview never treats blank or invalid values as a promise",()=>{
+ assert.deepEqual(configuredDeliveryWindow("0","0"),{minDays:0,maxDays:0});
+ assert.deepEqual(configuredDeliveryWindow(2,"5"),{minDays:2,maxDays:5});
+ for(const pair of [["",""],[null,3],[0,""],[2,1],[1,100],[1.5,2]])assert.equal(configuredDeliveryWindow(...pair),null);
+ assert.match(deliveryTiming({available:true,shipping:0}),/Contact us for an estimate before ordering/);
+ assert.equal(deliveryTiming({available:false}),"");
+});
