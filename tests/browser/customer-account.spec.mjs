@@ -16,7 +16,7 @@ async function setup(page,{signedIn=true,empty=false,wishlistOffline=false}={}){
    if(path==='/api/storefront/bestsellers')return ok({codes:[]});
    if(verified&&path==='/api/customer/orders')return ok({items:orders});
    if(verified&&path==='/api/customer/returns')return ok({items:[]});
-   if(verified&&path==='/api/customer/wishlist')return wishlistOffline?fail(503,"Unavailable"):ok({codes});
+   if(verified&&path==='/api/customer/wishlist'){if(wishlistOffline){wishlistOffline=false;return fail(503,"Unavailable")}return ok({codes})}
   }
   if(method==='POST'&&path==='/api/customer/email/send'){calls.push({path,body:req.postDataJSON()});return ok({ok:true})}
   if(method==='POST'&&path==='/api/customer/email/check'){
@@ -81,10 +81,13 @@ test('wishlist outage preserves order history and prevents unsafe sync',async({p
   await expect(page.getByRole('button',{name})).toBeDisabled();
  }
  expect(calls).toEqual([]);
+ await page.getByRole('button',{name:'Retry wishlist'}).click();
+ await expect(page.getByText('1 fragrance saved in your account.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Load account wishlist'})).toBeEnabled();
 });
 test('wishlist merge and explicit device sync',async({page})=>{
  const calls=await setup(page);
- await expect(page.getByText('1 fragrances saved in your account.')).toBeVisible();
+ await expect(page.getByText('1 fragrance saved in your account.')).toBeVisible();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sv_wishlist')))).toEqual(['TEST-OUD']);
  await page.getByRole('button',{name:'Save device wishlist'}).click();
  await expect(page.getByText('Wishlist saved to your account.')).toBeVisible();
