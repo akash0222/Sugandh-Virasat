@@ -86,7 +86,7 @@ const homeCollections=[
 function ScentEditorial({category}){
  const mood=editorialScent[category];
  if(!mood)return null;
- return <figure className="sv-scent-editorial" aria-label="Illustrative scent inspiration"><div className="sv-scent-art"><img src={editorialPath(mood.image)} {...editorialImageProps(mood.image,"(max-width: 800px) 90vw, 46vw")} alt={category+" — illustrative fragrance mood"} loading="lazy" decoding="async"/></div><figcaption><h2>{category==="Rose Water"?"Rose-inspired":category} <em>inspiration.</em></h2><p>{mood.description}</p><small>AI-generated mood imagery, not a photograph of this product or its ingredients.</small></figcaption></figure>
+ return <figure className="sv-scent-editorial" aria-label="Illustrative scent inspiration"><div className="sv-scent-art"><img src={editorialPath(mood.image)} {...editorialImageProps(mood.image,"(max-width: 800px) 90vw, 46vw")} alt={category+" — illustrative fragrance mood"} loading="lazy" decoding="async"/></div><figcaption><h2>{category==="Rose Water"?"Rose water":category} <em>inspiration.</em></h2><p>{mood.description}</p><small>AI-generated mood imagery, not a photograph of this product or its ingredients.</small></figcaption></figure>
 }
 // Public campaign URLs only; never put storage credentials in VITE variables.
 function CloudCampaignMedia({kind,children,priority=false}){
@@ -334,7 +334,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page==="track-order"&&<OrderTracking/>}
 {page==="my-orders"&&<MyOrders/>}
 {page==="account"&&<CustomerAccount/>}
-{page==="wishlist"&&<section className="section-block collection-page"><div className="page-heading"><h1>Your <em>wishlist.</em></h1><p>Your favourites, saved on this device. Sign in to sync them across devices.</p></div>{wishlist.length>0&&waitingForProducts?catalogueNotice:savedProducts.length?<div className="sv-tile-grid">{savedProducts.map(card)}</div>:<div className="empty-feature"><h2>No saved products yet</h2><p>Save favourites while exploring our collection. Unavailable or removed fragrances are automatically omitted.</p><a className="btn" href="#shop">Explore fragrances ↗</a></div>}</section>}
+{page==="wishlist"&&<section className="section-block collection-page"><div className="page-heading"><h1>Your <em>wishlist.</em></h1><p>Your favourites, saved on this device. Use My Account to save or load your wishlist across devices.</p></div>{wishlist.length>0&&waitingForProducts?catalogueNotice:savedProducts.length?<div className="sv-tile-grid">{savedProducts.map(card)}</div>:<div className="empty-feature"><h2>No saved products yet</h2><p>Save favourites while exploring our collection. Unavailable or removed fragrances are automatically omitted.</p><a className="btn" href="#shop">Explore fragrances ↗</a></div>}</section>}
 {page==="cart"&&(cart.length>0&&waitingForProducts?catalogueNotice:<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>)}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
