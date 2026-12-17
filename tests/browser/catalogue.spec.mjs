@@ -230,3 +230,67 @@ test('product SEO metadata and private route cleanup',async({page})=>{
  await expect(page.locator('#sv-schema')).toHaveCount(0);
  await expect(page.locator('#sv-navigation-schema')).toHaveCount(0);
 });
+
+test('Phase 43: dropdown labels remain readable and menus stay inside desktop viewport',async({page})=>{
+ for(const width of [801,1024,1100,1366,1920]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  await expect(nav).toBeVisible();
+  if(width>=1100){
+   const bounds=await nav.boundingBox();
+   expect(Math.abs(bounds.x)).toBeLessThanOrEqual(1);
+   expect(Math.abs(bounds.width-width)).toBeLessThanOrEqual(2);
+  }
+  for(const trigger of [nav.locator('summary').filter({hasText:'Categories'}),nav.locator('summary').filter({hasText:'Customer Support'}),nav.getByLabel('Customer menu',{exact:true})]){
+   await trigger.hover();
+   await trigger.click();
+   const panel=trigger.locator('..').locator('.sv-customer-menu');
+   await expect(panel).toBeVisible();
+   const bounds=await panel.boundingBox();
+   expect(bounds.x).toBeGreaterThanOrEqual(-1);
+   expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+   expect(bounds.y+bounds.height).toBeLessThanOrEqual(901);
+   if(width>=1100){
+    const contrast=await trigger.evaluate(el=>{
+     const lum=c=>{const values=c.match(/\d+/g).slice(0,3).map(n=>{const v=Number(n)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return values[0]*.2126+values[1]*.7152+values[2]*.0722};
+     const style=getComputedStyle(el),a=lum(style.color),b=lum(style.backgroundColor);
+     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+   }
+   await trigger.press('Escape');
+   await expect(panel).not.toBeVisible();
+  }
+ }
+});
+
+test('Phase 43: hero artwork is not cropped and disclosure is compact',async({page})=>{
+ for(const width of [375,768,1366]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const image=page.locator('.sv-home-campaign .sv-cloud-campaign img');
+  await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+  await expect(image).toHaveCSS('object-fit','contain');
+  const label=await page.locator('.sv-home-campaign .sv-campaign-disclosure').boundingBox();
+  const art=await image.boundingBox();
+  expect(label.width).toBeLessThan(art.width*.8);
+  if(width===1366)expect((await page.locator('.sv-home-campaign').boundingBox()).height).toBeLessThanOrEqual(440);
+ }
+});
+
+test('Phase 43: price, purchase and delivery precede secondary product information',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const price=page.locator('.modal-price'),purchase=page.locator('.sv-product-purchase-actions'),delivery=page.locator('.sv-product-delivery'),details=page.locator('.sv-order-guide');
+ await expect(purchase).toBeVisible();
+ const precedes=(a,b)=>a.evaluate((el,selector)=>Boolean(el.compareDocumentPosition(document.querySelector(selector))&Node.DOCUMENT_POSITION_FOLLOWING),b);
+ expect(await precedes(price,'.sv-product-purchase-actions')).toBe(true);
+ expect(await precedes(purchase,'.sv-product-delivery')).toBe(true);
+ expect(await precedes(delivery,'.sv-order-guide')).toBe(true);
+ await page.getByRole('button',{name:'Increase product quantity'}).click();
+ await expect(page.getByRole('button',{name:/Add 2 to bag/})).toBeEnabled();
+ await expect(page.locator('.sv-product-total')).toContainText('400');
+ await expect(details).toBeVisible();
+});

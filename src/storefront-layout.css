@@ -1,0 +1,158 @@
+/* Phase 43: public storefront layout corrections. Loaded after the earlier
+   editorial styles; no admin layout or commerce eligibility rules are changed. */
+.site:not(.sv-admin-site) .site-header {
+  --nav-ink:#fff8e9;
+  --nav-bg:#092e23;
+  overflow:visible;
+}
+.site .site-header .sv-header-shortcuts a .sv-header-label {
+  display:inline; background:none; color:#102d23; padding:0;
+  min-width:0; height:auto; border-radius:0; font:600 12px/1.3 system-ui;
+}
+.site .site-header .sv-header-shortcuts a .sv-header-count {
+  display:grid; place-items:center; background:#244532; color:#fff;
+  min-width:18px; height:18px; padding:0 4px; border-radius:20px;
+}
+.site .site-header .sv-global-search {z-index:2; margin-inline:0; max-width:none}
+.site .site-header .sv-global-search input {padding-inline:3px; text-overflow:ellipsis}
+.site .site-header #public-nav details:not([open])>.sv-customer-menu {display:none}
+.site .site-header #public-nav>details[open] {z-index:1}
+.site .site-header #public-nav>details>summary {min-height:44px}
+.site .site-header #public-nav>details>summary svg:last-child {transition:transform .18s}
+.site .site-header #public-nav>details[open]>summary svg:last-child {transform:rotate(180deg)}
+.site .site-header #public-nav .sv-customer-menu {max-width:100%;overflow-wrap:anywhere}
+@media(min-width:801px) {
+  .site .site-header #public-nav {position:relative; overflow:visible; align-items:center; flex-wrap:wrap}
+  .site .site-header #public-nav>details {position:static}
+  .site .site-header #public-nav .sv-customer-menu {
+    position:absolute; top:100%; right:clamp(12px,3vw,40px);
+    width:240px; max-width:calc(100vw - 24px); max-height:min(54dvh,420px);
+    overflow:auto; overscroll-behavior:contain;
+  }
+  .site .site-header #public-nav .sv-categories .sv-luxury-mega {
+    left:50%; right:auto; transform:translateX(-50%);
+    width:min(560px,calc(100vw - 24px)); max-width:none;
+  }
+}
+@media(min-width:1100px) {
+  .site:not(.sv-admin-site) .site-header {
+    grid-template-columns:minmax(240px,auto) minmax(230px,1fr) auto;
+    padding:8px 3vw 0; column-gap:clamp(12px,2vw,24px);
+  }
+  .site .site-header #public-nav {
+    width:auto; justify-self:stretch; margin:8px -3vw 0;
+    padding:0 3vw; gap:clamp(6px,1.25vw,20px);
+  }
+  .site .site-header #public-nav>details:not(.sv-categories) {position:relative}
+  .site .site-header #public-nav>details:not(.sv-categories)>.sv-customer-menu {right:0}
+  .site .site-header #public-nav>a,
+  .site .site-header #public-nav>details>summary {
+    color:var(--nav-ink); background:transparent; border:1px solid transparent;
+    border-radius:3px; min-height:44px;
+  }
+  .site .site-header #public-nav>details>summary:hover,
+  .site .site-header #public-nav>details[open]>summary,
+  .site .site-header #public-nav>a:hover {
+    background:#234c3c; color:var(--nav-ink); border-color:#66806c;
+  }
+  .site .site-header #public-nav>a[aria-current=page],
+  .site .site-header #public-nav>.sv-customer-nav-current>summary {
+    color:#f3d79a; border-bottom-color:#c6a367;
+  }
+}
+@media(min-width:801px) and (max-width:1099px) {
+  .site .site-header .sv-header-shortcuts a .sv-header-label {display:none}
+  .site .site-header #public-nav {gap:8px 12px}
+}
+@media(max-width:800px) {
+  .site .site-header #public-nav.open {order:5; align-items:stretch; max-height:min(65dvh,calc(100dvh - 128px)); overflow:auto}
+  .site .site-header #public-nav .sv-customer-menu {max-height:none; overflow:visible}
+  .site .site-header #public-nav>details>summary {background:#faf5e9;color:#102d23;min-height:44px}
+  .site .site-header #public-nav>details[open]>summary {background:#efe4d1}
+}
+
+/* Keep the entire panoramic artwork / configured media visible. */
+.site .sv-home-campaign .hero-visual {align-items:center;justify-content:center;min-height:0;padding:0}
+.site .sv-home-campaign .sv-cloud-campaign {background:#092e23}
+.site .sv-home-campaign .sv-cloud-campaign> :is(img,video) {
+  width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-height:420px;
+}
+.site .sv-home-campaign .sv-campaign-disclosure {
+  inset:auto auto 8px 8px; width:max-content;max-width:calc(100% - 16px);
+  letter-spacing:.02em; font-size:11px; padding:3px 8px; line-height:1.4;
+}
+.site .sv-home-campaign .hero-copy {padding:24px clamp(16px,2.5vw,40px); text-align:center;align-items:center}
+.site .sv-home-campaign .hero-copy .eyebrow {margin-bottom:8px;line-height:1.5;text-align:center}
+.site .sv-home-campaign .hero-copy h1 {font-size:clamp(32px,3.6vw,54px);margin:6px 0 12px}
+.site .sv-home-campaign .hero-copy .hero-lead {margin:0 auto 18px;line-height:1.55}
+.site .sv-home-campaign .hero-actions {gap:10px;justify-content:center}
+.site .sv-home-campaign .hero-actions :is(.btn,.text-link) {padding:10px 14px;min-height:44px}
+@media(min-width:1000px) {
+  .site .sv-home-campaign {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); min-height:380px}
+  .site .sv-home-campaign .hero-visual {display:flex;align-self:stretch}
+  .site .sv-home-campaign .hero-copy {justify-content:center}
+}
+@media(max-width:999px) {
+  .site .sv-home-campaign .hero-visual {display:block}
+  .site .sv-home-campaign .sv-cloud-campaign> :is(img,video) {max-height:340px}
+}
+
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-scent-discovery,.sv-home-recent,.sv-retail-help) {padding-block:clamp(22px,3vw,40px)}
+.site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-scent-discovery,.sv-home-recent,.sv-retail-help) .section-intro {margin-bottom:clamp(14px,2vw,24px);gap:8px}
+.site .section-intro .eyebrow {margin-bottom:8px}
+.site .sv-tile-grid {gap:clamp(8px,1.25vw,18px)}
+.site :is(.sv-luxury-shop,.collection-page) .sv-tile .tile-picture,
+.site .sv-tile .tile-picture {aspect-ratio:1.2}
+.site .sv-tile .tile-info {padding:clamp(9px,1vw,14px);gap:6px}
+.site .sv-tile h3 {font-size:clamp(17px,1.45vw,22px);min-height:0;line-height:1.2}
+.site .sv-tile .tile-info p {min-height:0;font-size:12px;line-height:1.4}
+.site .sv-tile .tile-meta {min-height:0}
+.site .sv-tile .tile-packs {min-height:0}
+.site .sv-tile .tile-packs button {min-height:44px}
+.site .sv-tile .tile-action {min-height:44px}
+.site .sv-tile .tile-heart {width:44px;height:44px}
+.site .sv-tile .sv-pack-hint {letter-spacing:0}
+@media(max-width:700px) {
+  .site :is(.sv-luxury-shop,.collection-page) .sv-tile .tile-picture,
+  .site .sv-tile .tile-picture {aspect-ratio:1}
+}
+
+/* Purchase sequence: price, quantity, total, actions, delivery, then details. */
+.site .detail-layout .modal-info {gap:10px}
+.site .detail-layout .modal-info .sv-pack-picker {margin:2px 0}
+.site .detail-layout .modal-info .sv-product-quantity {margin:0}
+.site .detail-layout .modal-info .sv-product-total {margin:0}
+.site .detail-layout .modal-info .sv-product-purchase-actions {margin:0}
+.site .detail-layout .modal-info .sv-product-purchase-actions button,
+.site .detail-layout .modal-info>button.outline {margin:0}
+.site .detail-layout .modal-info .sv-product-delivery {margin:0;padding:12px;gap:8px}
+.site .detail-layout .modal-info .sv-product-delivery label {margin:0}
+.site .detail-layout .modal-info .sv-product-delivery button {margin:0;min-height:44px}
+.site .detail-layout .modal-info .sv-best-pack {margin:0}
+.site .detail-layout .sv-photos {top:132px}
+.site .detail-layout .sv-zoom {height:clamp(240px,46vh,440px)}
+@media(max-width:800px) {
+  .site .detail-layout .sv-photos {top:auto}
+  .site .detail-layout .sv-zoom {height:min(76vw,350px)}
+}
+
+/* Customer self-service and contact pages use common gutters and smaller headings. */
+.site :is(.sv-customer-account,.sv-my-orders,.sv-tracking-page,.collection-page,.enquiry-page) {padding-block:clamp(20px,3vw,40px)}
+.site :is(.sv-customer-account,.sv-my-orders,.sv-tracking-page,.sv-luxury-shop) .page-heading {
+  max-width:none; padding:clamp(18px,3vw,32px);margin-bottom:20px;
+}
+.site :is(.sv-customer-account,.sv-my-orders,.sv-tracking-page,.sv-luxury-shop) .page-heading h1 {font-size:clamp(30px,3.5vw,48px)}
+.site .sv-customer-account .page-heading>p:last-child {color:#f5eddf}
+.site .sv-account-dashboard .sv-account-panel {padding:clamp(14px,2vw,22px)}
+.site .sv-account-orders-panel {min-height:0}
+.site .sv-tracking-panel {margin-top:18px; padding:clamp(16px,3vw,28px)}
+.site .sv-tracking-panel>form {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.site .sv-my-orders-add label {min-width:min(100%,200px)}
+.site .contact-page {padding-block:clamp(24px,4vw,52px)!important;gap:clamp(20px,4vw,56px)}
+.site .contact-page>* {min-width:0;overflow-wrap:anywhere}
+.site .contact-page .contact-intro h1 {font-size:clamp(32px,4vw,54px)}
+.site .footer-top {padding-block:clamp(24px,4vw,48px);gap:clamp(18px,4vw,56px)}
+.site .footer-top>div {min-width:0;overflow-wrap:anywhere}
+@media(max-width:650px) {
+  .site .sv-tracking-panel>form {grid-template-columns:minmax(0,1fr)}
+}

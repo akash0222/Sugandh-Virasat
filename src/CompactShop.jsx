@@ -1,3 +1,4 @@
+import {localImageProps} from "./responsive-images.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productPath} from "./shop-routing.js";
 import React,{useEffect,useRef,useState} from "react";
@@ -51,7 +52,7 @@ export function Categories({categories,open}){
  },[]);
  return <details ref={ref} className="sv-customer-nav sv-categories" onKeyDown={e=>{if(e.key==="Escape"&&ref.current.open){e.stopPropagation();ref.current.open=false;ref.current.firstChild.focus()}}}>
   <summary>Categories<Icon name="down"/></summary>
-  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links"><strong>Discover our collection</strong>{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name}</a>)}</div><a className="sv-mega-editorial" href="#shop" onClick={()=>{ref.current.open=false;open("All")}}><img src="/products/SV-006.webp" alt="Illustrative oud attar concept" loading="lazy" decoding="async"/><span>Explore the fragrance collection ↗</span></a></div>
+  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links"><strong>Discover our collection</strong>{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name}</a>)}</div><a className="sv-mega-editorial" href="#shop" onClick={()=>{ref.current.open=false;open("All")}}><img src="/products/SV-006.webp" {...localImageProps("/products/SV-006.webp","240px")} alt="Illustrative oud attar concept" loading="eager" fetchPriority="low" decoding="async"/><span>Explore the fragrance collection ↗</span></a></div>
  </details>
 }
 export {Campaign} from "./Campaign.jsx";

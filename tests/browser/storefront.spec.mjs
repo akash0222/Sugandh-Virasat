@@ -67,7 +67,7 @@ test('performance sharing is opt-in and skips private pages',async({page})=>{
 test('public pages fit supported mobile, tablet and desktop widths',async ({page})=>{
  test.setTimeout(120000);
  const widths=[320,375,430,768,1024,1366,1920];
- const routes=['/','/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order'];
+ const routes=['/','/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order','/#contact','/#enquiry'];
  for(const width of widths){
   await page.setViewportSize({width,height:900});
   for(const route of routes){
@@ -81,7 +81,7 @@ test('public pages fit supported mobile, tablet and desktop widths',async ({page
 test('public route WCAG accessibility audit',async({page},testInfo)=>{
  test.setTimeout(120000);
  const findings=[];
- for(const route of ['/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order','/#shipping-policy','/#return-policy','/#privacy-policy']){
+ for(const route of ['/#shop','/#cart','/#account','/#wishlist','/#my-orders','/#track-order','/#contact','/#enquiry','/#shipping-policy','/#return-policy','/#privacy-policy']){
   await page.goto(route);
   await expect(page.locator('#sv-main h1').first()).toBeVisible();
   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
