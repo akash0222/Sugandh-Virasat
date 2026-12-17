@@ -25,7 +25,8 @@ export function sharePage(html,{name,code,category}){
   const i=start+marker.length;
   html=html.slice(0,i)+escape(value)+html.slice(html.indexOf('"',i));
  }
- return html.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>')
+ return html.replace('Loading your selection…',()=>escape(name)+' · '+escape(category)+' — Loading available packs and prices…')
+  .replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>')
   .replace('rel="canonical" href="'+origin+'/"','rel="canonical" href="'+url+'"');
 }
 async function card(code,name,id=code){

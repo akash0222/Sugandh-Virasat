@@ -104,7 +104,7 @@ function requestCatalogue(){
  if(catalogueInFlight)return catalogueInFlight;
  const early=window.svInitialCatalogue;
  delete window.svInitialCatalogue;
- catalogueInFlight=(early||fetch("/api/products",{cache:"no-store"}).then(r=>r.ok?r.json():null)).finally(()=>{catalogueInFlight=null});
+ catalogueInFlight=(early||fetch("/api/products",{cache:"no-store",signal:AbortSignal.timeout?.(45000)}).then(r=>r.ok?r.json():null)).finally(()=>{catalogueInFlight=null});
  return catalogueInFlight;
 }
 function ProductDeliveryCheck({subtotal}){
@@ -247,7 +247,7 @@ useEffect(()=>{
  document.addEventListener("pointerdown",close);
  return()=>{document.removeEventListener("keydown",close);document.removeEventListener("pointerdown",close)};
 },[]);
-useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState("offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
+useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json?.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState(previous=>previous==="ready"?"ready":"offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
 useEffect(()=>{let alive=true;fetch("/api/storefront-config").then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
 useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
 const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
@@ -279,6 +279,10 @@ function toggleSaved(e,code){e.stopPropagation();setWishlist(current=>toggleWish
 function clearRecent(){setRecent([])}
 const loadingCatalogue=catalogueState==="loading";
 const offlineCatalogue=catalogueState==="offline";
+const waitingForProducts=(loadingCatalogue||offlineCatalogue)&&!products.length;
+const catalogueNotice=loadingCatalogue?<p role="status" className="section-block">Checking latest prices and stock…</p>:
+ <div className="empty-feature" role="alert"><h2>Could not load products</h2><p>Your saved items are still here.</p>
+ <button type="button" className="btn" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry loading products</button></div>;
 function choose(p){
  setMenu(false);
  if(selected?.code===p.code){window.scrollTo(0,0);return}
@@ -325,8 +329,8 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page==="track-order"&&<OrderTracking/>}
 {page==="my-orders"&&<MyOrders/>}
 {page==="account"&&<CustomerAccount/>}
-{page==="wishlist"&&<section className="section-block collection-page"><div className="page-heading"><h1>Your <em>wishlist.</em></h1><p>Your favourites, saved on this device. Sign in to sync them across devices.</p></div>{savedProducts.length?<div className="sv-tile-grid">{savedProducts.map(card)}</div>:<div className="empty-feature"><h2>No saved products yet</h2><p>Save favourites while exploring our collection. Unavailable or removed fragrances are automatically omitted.</p><a className="btn" href="#shop">Explore fragrances ↗</a></div>}</section>}
-{page==="cart"&&<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>}
+{page==="wishlist"&&<section className="section-block collection-page"><div className="page-heading"><h1>Your <em>wishlist.</em></h1><p>Your favourites, saved on this device. Sign in to sync them across devices.</p></div>{wishlist.length>0&&waitingForProducts?catalogueNotice:savedProducts.length?<div className="sv-tile-grid">{savedProducts.map(card)}</div>:<div className="empty-feature"><h2>No saved products yet</h2><p>Save favourites while exploring our collection. Unavailable or removed fragrances are automatically omitted.</p><a className="btn" href="#shop">Explore fragrances ↗</a></div>}</section>}
+{page==="cart"&&(cart.length>0&&waitingForProducts?catalogueNotice:<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>)}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
 <section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><img className="sv-reference-hero-photo" src="/campaign/palace-hero.webp" srcSet="/campaign/palace-hero-mobile.webp 768w, /campaign/palace-hero.webp 1439w" sizes="100vw" width="1439" height="810" alt="Illustrative Indian palace garden with attar bottles, copper vessels and rose petals" fetchPriority="high" loading="eager" decoding="async"/></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative campaign</small></div><div className="hero-copy"><h1>Fragrance rooted <em>in heritage.</em></h1><p className="hero-lead">Discover the timeless beauty of Indian perfumery.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection <span aria-hidden="true">→</span></a></div></div></section>}
@@ -335,7 +339,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {loadingCatalogue?<p className="sv-load-note" role="status">Loading collections…</p>:offlineCatalogue?<p role="alert">Collections are unavailable. <button className="outline" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry</button></p>:null}
 <div className="sv-retail-category-grid" aria-busy={loadingCatalogue}>{loadingCatalogue?Array.from({length:4},(_,i)=><div className="sv-category-skeleton" key={i} aria-hidden="true"><span/><span/></div>):visibleHomeCollections.map(item=>{
 const merchantPhoto=!searchThumbnail(item.display?.imageUrl)&&item.display?.imageUrl;
-return <button type="button" className="sv-retail-category" key={item.name} onClick={()=>shopFamily(item.name)}><img className="sv-retail-category-photo" src={merchantPhoto||item.photo} width="600" height="750" alt={item.label+(merchantPhoto?" collection":" — illustrative collection imagery")} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{if(e.currentTarget.getAttribute("src")!==item.photo)e.currentTarget.src=item.photo;else e.currentTarget.style.visibility="hidden"}}/><strong>{item.label}</strong></button>;
+return <button type="button" className="sv-retail-category" key={item.name} onClick={()=>shopFamily(item.name)}><img className="sv-retail-category-photo" src={merchantPhoto||item.photo} width="600" height="750" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{if(e.currentTarget.getAttribute("src")!==item.photo)e.currentTarget.src=item.photo;else e.currentTarget.style.visibility="hidden"}}/><strong>{item.label}</strong></button>;
 })}</div></section>
 <section className="section-block sv-signature-section"><div className="section-intro"><h2>Signature Fragrances</h2></div>
 {loadingCatalogue?<div className="sv-signature-grid" role="status" aria-label="Loading fragrances">{Array.from({length:3},(_,i)=><div className="sv-product-skeleton" key={i}><div/><span/><span/></div>)}</div>:offlineCatalogue?<div className="sv-retail-stock-empty" role="status"><h3>Products are temporarily unavailable</h3><button className="outline" type="button" onClick={()=>setCatalogueAttempt(n=>n+1)}>Retry loading products ↻</button></div>:signaturePicks.length?<div className="sv-signature-grid">{signaturePicks.map(p=><article className="sv-signature-card" key={p.code}><a href={productPath(p.code)} onClick={e=>{if(e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();choose(p)}}}><div className="sv-signature-photo"><ProductVisual product={p} photoCodes={photoCodes} imageSizes="(max-width: 640px) 44vw, 31vw"/></div><h3>{p.name}</h3></a><div className="sv-signature-meta"><span>{p.category}</span>{startingPrice(p)!==null&&<span>From {currency(startingPrice(p))}</span>}</div></article>)}</div>:<div className="sv-retail-stock-empty"><p>Explore the fragrances when the catalogue is available.</p><a className="outline" href="#shop">Browse catalogue</a></div>}

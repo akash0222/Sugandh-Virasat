@@ -175,3 +175,13 @@ test('Phase 44: delivery editor counts default and PIN-specific estimates separa
  await defaults.filter({hasText:'Maximum calendar days'}).locator('input').fill('1');
  await expect(editor).toContainText('1 of 2 PINs have delivery estimates');
 });
+
+test('malformed inventory is recoverable without logging out',async({page})=>{
+ await setup(page);
+ await page.route('**/api/admin/products',route=>route.fulfill({json:{}}),{times:1});
+ await page.goto('/#admin');
+ await expect(page.getByText(/Incomplete list returned/)).toBeVisible();
+ await page.getByRole('button',{name:'Retry data loading'}).click();
+ await expect(page.getByText(/Incomplete list returned/)).toHaveCount(0);
+ await expect(page.getByRole('navigation',{name:'Admin sections'})).toBeVisible();
+});
