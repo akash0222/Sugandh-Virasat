@@ -71,32 +71,6 @@
   .site .site-header #public-nav>details[open]>summary {background:#efe4d1}
 }
 
-/* Keep the entire panoramic artwork / configured media visible. */
-.site .sv-home-campaign .hero-visual {align-items:center;justify-content:center;min-height:0;padding:0}
-.site .sv-home-campaign .sv-cloud-campaign {background:#092e23}
-.site .sv-home-campaign .sv-cloud-campaign> :is(img,video) {
-  width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-height:420px;
-}
-.site .sv-home-campaign .sv-campaign-disclosure {
-  inset:auto auto 8px 8px; width:max-content;max-width:calc(100% - 16px);
-  letter-spacing:.02em; font-size:11px; padding:3px 8px; line-height:1.4;
-}
-.site .sv-home-campaign .hero-copy {padding:24px clamp(16px,2.5vw,40px); text-align:center;align-items:center}
-.site .sv-home-campaign .hero-copy .eyebrow {margin-bottom:8px;line-height:1.5;text-align:center}
-.site .sv-home-campaign .hero-copy h1 {font-size:clamp(32px,3.6vw,54px);margin:6px 0 12px}
-.site .sv-home-campaign .hero-copy .hero-lead {margin:0 auto 18px;line-height:1.55}
-.site .sv-home-campaign .hero-actions {gap:10px;justify-content:center}
-.site .sv-home-campaign .hero-actions :is(.btn,.text-link) {padding:10px 14px;min-height:44px}
-@media(min-width:1000px) {
-  .site .sv-home-campaign {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); min-height:380px}
-  .site .sv-home-campaign .hero-visual {display:flex;align-self:stretch}
-  .site .sv-home-campaign .hero-copy {justify-content:center}
-}
-@media(max-width:999px) {
-  .site .sv-home-campaign .hero-visual {display:block}
-  .site .sv-home-campaign .sv-cloud-campaign> :is(img,video) {max-height:340px}
-}
-
 .site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-scent-discovery,.sv-home-recent,.sv-retail-help) {padding-block:clamp(22px,3vw,40px)}
 .site :is(.sv-retail-categories,.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals,.sv-scent-discovery,.sv-home-recent,.sv-retail-help) .section-intro {margin-bottom:clamp(14px,2vw,24px);gap:8px}
 .site .section-intro .eyebrow {margin-bottom:8px}
@@ -196,36 +170,6 @@
   .site .site-header #public-nav .sv-mega-links {grid-template-columns:minmax(0,1fr)}
 }
 
-/* The campaign remains uncropped; its frame is an intentional part of the composition. */
-.site .sv-home-campaign {
-  margin:clamp(10px,2vw,28px) auto 0;
-  width:min(calc(100% - clamp(20px,5vw,76px)),1500px);
-  border:1px solid #b79b69; background:#112e24;border-radius:6px;
-  overflow:hidden;
-}
-.site .sv-home-campaign .hero-visual {background:#112e24;padding:clamp(10px,1.5vw,22px)}
-.site .sv-home-campaign .sv-cloud-campaign {background:transparent;border:1px solid #ad915b}
-.site .sv-home-campaign .sv-campaign-disclosure {inset:auto auto 14px 20px;background:#132b22e8;color:#fff8e9}
-.site .sv-home-campaign .hero-copy {background:linear-gradient(130deg,#153b2d,#102d23);padding:clamp(22px,3vw,44px);align-items:flex-start;text-align:left}
-.site .sv-home-campaign .hero-copy .eyebrow {text-align:left;letter-spacing:.2em;color:#e4ca94}
-.site .sv-home-campaign .hero-copy h1 {font-size:clamp(34px,3.7vw,58px);text-align:left;margin:8px 0 14px;line-height:1.02}
-.site .sv-home-campaign .hero-lead {margin:0 0 22px;font-size:15px;max-width:35ch;color:#f6eddd}
-.site .sv-home-campaign .hero-actions {justify-content:flex-start}
-.site .sv-home-campaign .hero-actions .btn {padding-inline:24px;min-height:46px;background:#ecd29c;border-color:#ecd29c;color:#153b2d}
-@media(min-width:1000px){
-  .site .sv-home-campaign {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);min-height:0;align-items:stretch}
-  .site .sv-home-campaign .hero-visual {align-self:stretch}
-}
-@media(max-width:999px){
-  .site .sv-home-campaign .hero-visual {padding:12px 12px 0}
-  .site .sv-home-campaign .hero-copy {padding:24px;align-items:flex-start}
-  .site .sv-home-campaign .hero-copy h1 {font-size:clamp(34px,6vw,50px)}
-}
-@media(max-width:420px){
-  .site .sv-home-campaign .hero-copy {padding:20px}
-  .site .sv-home-campaign .sv-campaign-disclosure {bottom:5px;left:16px}
-}
-
 .site:not(.sv-admin-site) .section-block {padding-inline:clamp(16px,4vw,64px)}
 .site:not(.sv-admin-site) .section-intro {align-items:flex-end;text-align:left;justify-content:space-between}
 .site:not(.sv-admin-site) .section-intro h2 {font-size:clamp(30px,3vw,44px);line-height:1.1}
@@ -285,7 +229,6 @@
   .site:not(.sv-admin-site) .page-heading {margin-bottom:18px}
 }
 /* Keep section titles and shopping actions aligned; no ornamental rules. */
-.site .sv-home-campaign .hero-copy .hero-lead {margin-inline:0;text-align:left}
 .site:not(.sv-admin-site) .section-intro {flex-direction:row;flex-wrap:wrap;align-items:center}
 .site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2 {display:block}
 .site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2::before,
@@ -309,31 +252,6 @@
 .site .site-header .sv-global-search{border-radius:30px;background:#f7f4ed}
 .site .site-header #public-nav{background:#14382b}
 .site .site-header #public-nav>a,.site .site-header #public-nav>details>summary{font-size:13px;letter-spacing:.025em}
-.site:not(.sv-admin-site) .sv-home-campaign{
-  display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);width:100%;
-  max-width:1600px;margin:0 auto;border:none;border-radius:0;background:#152e24;
-}
-.site .sv-home-campaign .hero-copy{grid-column:1;grid-row:1;justify-content:center;padding:clamp(28px,5vw,82px);background:linear-gradient(125deg,#162f25,#1b3c2e);gap:5px}
-.site .sv-home-campaign .hero-copy h1{font-size:clamp(42px,4.6vw,70px);line-height:1.01;letter-spacing:-.055em;margin:10px 0 13px}
-.site .sv-home-campaign .hero-copy .hero-lead{font-size:clamp(15px,1.2vw,18px);line-height:1.65;max-width:33ch;margin:0 0 22px}
-.site .sv-home-campaign .hero-copy .eyebrow{font-size:10px;letter-spacing:.2em}
-.site .sv-home-campaign .hero-actions .btn{min-height:52px;border-radius:0;padding:12px 24px;font-size:13px;font-weight:650}
-.site .sv-home-campaign .hero-actions .btn span{font-size:20px;font-weight:400}
-.site .sv-home-campaign .hero-visual{grid-column:2;grid-row:1;padding:0;background:#1a2619;align-self:stretch}
-.site .sv-home-campaign .hero-visual .sv-cloud-campaign{border:none;height:100%;display:grid;place-items:center;background:#1a2619}
-.site .sv-home-campaign .sv-cloud-campaign> :is(img,video){height:auto;max-height:500px;width:100%;object-fit:contain}
-.site .sv-home-campaign .sv-campaign-disclosure{bottom:12px;left:12px;background:#142b23d9}
-@media(max-width:800px){
- .site:not(.sv-admin-site) .sv-home-campaign{grid-template-columns:minmax(0,1fr)}
- .site .sv-home-campaign .hero-visual,.site .sv-home-campaign .hero-copy{grid-column:1;grid-row:auto}
- .site .sv-home-campaign .hero-copy{padding:30px 24px 34px}
- .site .sv-home-campaign .hero-copy h1{font-size:clamp(38px,8vw,58px);margin:3px 0 8px}
- .site .sv-home-campaign .hero-copy .eyebrow{font-size:10px}
- .site .sv-home-campaign .hero-copy .hero-lead{margin-bottom:16px}
- .site .sv-home-campaign .hero-actions{width:100%;max-width:none}
- .site .sv-home-campaign .hero-actions .btn{width:100%}
- .site .sv-home-campaign .sv-cloud-campaign> :is(img,video){max-height:420px}
-}
 .site:not(.sv-admin-site) .section-block{padding-inline:clamp(20px,5vw,80px)}
 .site:not(.sv-admin-site) .section-intro h2{font-size:clamp(32px,3.4vw,48px);letter-spacing:-.05em}
 .site .sv-retail-categories{padding-block:clamp(26px,4vw,55px)}
@@ -500,3 +418,4 @@
  .site .sv-scent-art img{height:auto;max-height:none;aspect-ratio:3/2}
 }
 @media(prefers-reduced-motion:reduce){.site .sv-retail-categories .sv-retail-category-photo{transition:none}}
+

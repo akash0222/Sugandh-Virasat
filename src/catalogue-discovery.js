@@ -28,10 +28,15 @@ export function matchesSearch(product,query){
  return term.split(" ").every(token=>words.some(word=>token.length===1&&term.includes(" ")?word===token:word.startsWith(token)));
 }
 
+export const isAttarCategory=category=>["Floral","Earthy","Woody","Musk","Spiced","Attar"].includes(category);
+export function matchesCategory(product,category){
+ return category==="All"||(category==="Attar"?isAttarCategory(product.category):product.category===category);
+}
+
 export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
   const term = String(search).trim().toLocaleLowerCase();
   const filtered = products.filter(product =>
-    (category === "All" || product.category === category) &&
+    matchesCategory(product,category) &&
     (!codOnly || availableForCOD(product)) &&
     ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(visibleStartingPrice(product)))) &&
     matchesSearch(product,term)
@@ -49,3 +54,4 @@ export function discoverProducts(products, { category = "All", search = "", sort
     return products.indexOf(a) - products.indexOf(b);
   });
 }
+
