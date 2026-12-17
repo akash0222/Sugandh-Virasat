@@ -13,7 +13,7 @@ test('original atelier photographs are optimized local WebP files',()=>{
 test('storefront uses responsive, illustrative campaign photos without changing product source',()=>{
  const main=read('src/main.jsx').toString();
  assert.match(main,/import "\.\/atelier-storefront\.css"/);
- assert.match(main,/atelier-hero-mobile\.webp 768w/);
+ assert.match(main,/palace-hero-mobile\.webp 768w/);
  assert.match(main,/atelier-heritage\.webp/);
  assert.match(main,/atelier-collection\.webp/);
  assert.match(main,/Illustrative campaign/);
@@ -21,4 +21,14 @@ test('storefront uses responsive, illustrative campaign photos without changing 
  assert.match(main,/<ProductVisual product=\{p\} photoCodes=\{photoCodes\}/);
  assert.match(read('src/CustomerAccount.jsx').toString(),/atelier-collection\.webp/);
  assert.match(read('src/Campaign.jsx').toString(),/promo-atelier-art/);
+});
+
+
+test('reference-inspired photographs are local responsive WebP assets',()=>{
+ for(const name of ['hero','hero-mobile','attar','gulab','dhoop','agarbatti']){
+  const photo=read('public/campaign/palace-'+name+'.webp');
+  assert.equal(photo.toString('ascii',0,4),'RIFF');
+  assert.equal(photo.toString('ascii',8,12),'WEBP');
+  assert.ok(photo.length<(name==='hero'?220_000:100_000),name+' exceeds image budget');
+ }
 });

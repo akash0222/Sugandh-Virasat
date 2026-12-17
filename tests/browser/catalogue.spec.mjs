@@ -266,7 +266,7 @@ test('Phase 43: dropdown labels remain readable and menus stay inside desktop vi
  }
 });
 
-test('Phase 43: hero artwork is not cropped and disclosure is compact',async({page})=>{
+test('reference layout keeps hero artwork uncropped, with the centered copy underneath',async({page})=>{
  for(const width of [375,768,1366]){
   await page.setViewportSize({width,height:900});
   await page.goto('/');
@@ -277,7 +277,9 @@ test('Phase 43: hero artwork is not cropped and disclosure is compact',async({pa
   const label=await page.locator('.sv-home-campaign .sv-campaign-disclosure').boundingBox();
   const art=await image.boundingBox();
   expect(label.width).toBeLessThan(art.width*.8);
-  if(width===1366)expect((await page.locator('.sv-home-campaign').boundingBox()).height).toBeLessThanOrEqual(550);
+  const copy=await page.locator('.sv-home-campaign .hero-copy').boundingBox();
+  expect(copy.y).toBeGreaterThanOrEqual(art.y+art.height-1);
+  expect(art.width/art.height).toBeCloseTo(16/9,1);
  }
 });
 
@@ -367,13 +369,15 @@ test('editorial filters retain selected criteria when collapsed',async({page})=>
 
 test('original editorial imagery supports category discovery without replacing product images',async({page})=>{
  await page.goto('/');
- const floral=page.locator('.sv-retail-category').filter({hasText:'Floral'});
- await expect(floral).toBeVisible();
- const artwork=floral.locator('img');
+ const attar=page.locator('.sv-retail-category').filter({hasText:'Attar'});
+ await expect(attar).toBeVisible();
+ const artwork=attar.locator('img');
  await artwork.scrollIntoViewIfNeeded();
- await expect(artwork).toHaveAttribute('src','/campaign/editorial-floral.webp');
+ await expect(artwork).toHaveAttribute('src','/campaign/palace-attar.webp');
  await expect.poll(()=>artwork.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await floral.click();
+ await attar.click();
+ await expect(cards(page)).toHaveCount(3);
+ await page.getByRole('group',{name:'Filter by product category'}).getByRole('button',{name:'Floral',exact:true}).click();
  await expect(page.locator('.sv-collection-heading img')).toHaveAttribute('src','/campaign/editorial-floral.webp');
  await expect(cards(page)).toHaveText(['Fixture Rose']);
  await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
@@ -382,4 +386,19 @@ test('original editorial imagery supports category discovery without replacing p
  await editorial.scrollIntoViewIfNeeded();
  await expect.poll(()=>editorial.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
  await expect(page.locator('.sv-photos img').first()).toHaveAttribute('src',items[0].imageUrl);
+});
+
+
+test('reference homepage shows four collection cards and real signature product navigation',async({page})=>{
+ const extras=[{...base,code:'TEST-WATER',name:'Fixture Rose Water',category:'Rose Water'},{...base,code:'TEST-DHOOP',name:'Fixture Dhoop',category:'Dhoop Batti'},{...base,code:'TEST-AGAR',name:'Fixture Incense',category:'Agarbatti'}];
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[...items,...extras]}}));
+ await page.goto('/');
+ await expect(page.locator('.sv-retail-category strong')).toHaveText(['Attar','Gulab Jal','Dhoop Batti','Agarbatti']);
+ await expect(page.locator('.sv-signature-card')).toHaveCount(3);
+ await page.locator('.sv-retail-category').filter({hasText:'Gulab Jal'}).click();
+ await expect(cards(page)).toHaveText(['Fixture Rose Water']);
+ await page.goto('/');
+ await page.locator('.sv-signature-card a').first().click();
+ await expect(page.locator('#product-title')).toBeVisible();
+ await expect(page.locator('.sv-photos img').first()).toBeVisible();
 });

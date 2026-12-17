@@ -37,3 +37,10 @@ test("price range searches use only published product prices",()=>{
  assert.deepEqual(discoverProducts(products,{minPrice:"900"}).map(p=>p.code),["high"]);
  assert.deepEqual(discoverProducts(products).map(p=>p.code),["low","mid","high","hidden"]);
 });
+
+
+test("Attar collection combines fragrance families but not rose water or incense",()=>{
+ const products=["Floral","Earthy","Woody","Musk","Spiced","Attar","Rose Water","Dhoop Batti","Agarbatti"].map(category=>product(category,{category}));
+ assert.deepEqual(discoverProducts(products,{category:"Attar"}).map(p=>p.category),["Floral","Earthy","Woody","Musk","Spiced","Attar"]);
+ assert.equal(discoverProducts(products,{category:"Woody"}).length,1);
+});
