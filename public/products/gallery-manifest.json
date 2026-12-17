@@ -1,0 +1,218 @@
+{
+  "SV-001": {
+    "name": "Gulab-e-Shahi",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-002": {
+    "name": "Mogra Mehfil",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-003": {
+    "name": "Mitti Ki Khushboo",
+    "category": "Earthy",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-004": {
+    "name": "Khus-e-Bahar",
+    "category": "Earthy",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-005": {
+    "name": "Chandan Amrit",
+    "category": "Woody",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-006": {
+    "name": "Oud-e-Sultan",
+    "category": "Woody",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-007": {
+    "name": "Musk Safed",
+    "category": "Musk",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-008": {
+    "name": "Shahi Shamama",
+    "category": "Spiced",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-009": {
+    "name": "Kesar Mahal",
+    "category": "Spiced",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-010": {
+    "name": "Kewra Noor",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-011": {
+    "name": "Raat Ki Rani",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-012": {
+    "name": "Bela-e-Noor",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-013": {
+    "name": "Nargis Nazakat",
+    "category": "Floral",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-014": {
+    "name": "Hina-e-Kannauj",
+    "category": "Earthy",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-015": {
+    "name": "Baarish-e-Sahar",
+    "category": "Earthy",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-016": {
+    "name": "Amber-e-Shahi",
+    "category": "Woody",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-017": {
+    "name": "Oud Gulzar",
+    "category": "Woody",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-018": {
+    "name": "Kasturi Noor",
+    "category": "Musk",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-019": {
+    "name": "Ilaichi Mehfil",
+    "category": "Spiced",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-020": {
+    "name": "Zafran-e-Khas",
+    "category": "Spiced",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-AG-001": {
+    "name": "Agarbatti — Rose",
+    "category": "Agarbatti",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-AG-002": {
+    "name": "Agarbatti — Sandalwood",
+    "category": "Agarbatti",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-DB-001": {
+    "name": "Dhoop Batti — Classic",
+    "category": "Dhoop Batti",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  },
+  "SV-RW-001": {
+    "name": "Gulab Jal — Rose Water",
+    "category": "Rose Water",
+    "views": [
+      "angle",
+      "lifestyle",
+      "detail"
+    ]
+  }
+}

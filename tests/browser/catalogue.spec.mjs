@@ -443,3 +443,28 @@ test('premium detail has one responsive purchase dock and wishlist, with stock-a
  await expect(dock).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Save to wishlist'})).toBeVisible();
 });
+
+test('generated product gallery keeps illustrative labels and real merchant images authoritative',async({page})=>{
+ const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
+ const other={...items[1],code:'SV-006',name:'Oud-e-Sultan',category:'Woody'};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[rose,other]}}));
+ await page.goto('/product/SV-001');
+ const gallery=page.getByRole('region',{name:'Product gallery'});
+ await expect(gallery.getByText(/AI-generated/)).toBeVisible();
+ const thumbnails=gallery.getByRole('button',{name:/^Show photo/});
+ const count=await thumbnails.count();
+ expect(count).toBe(4);
+ for(let i=0;i<count;i++){
+  await thumbnails.nth(i).click();
+  await expect(gallery.locator('.sv-zoom img')).toHaveAttribute('src',i===0?'/products/SV-001.webp':/\/products\/gallery\/SV-001-/);
+  await expect.poll(()=>gallery.locator('.sv-zoom img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
+ }
+ await gallery.getByRole('button',{name:'Full screen'}).click();
+ const dialog=page.getByRole('dialog',{name:'Gulab-e-Shahi gallery'});
+ await expect(dialog).toContainText('AI-generated concept');
+ await page.keyboard.press('Escape');
+ await page.goto('/product/SV-006');
+ await expect(gallery.locator('.sv-zoom img')).toHaveAttribute('src',other.imageUrl);
+ await expect(gallery.getByRole('button',{name:/^Show photo/})).toHaveCount(2);
+ await expect(gallery.getByText(/AI-generated/)).toHaveCount(0);
+});
