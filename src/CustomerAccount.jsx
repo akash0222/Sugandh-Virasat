@@ -77,7 +77,7 @@ export default function CustomerAccount(){
   <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":"Sign in to see your saved fragrances, view orders or place a Cash on Delivery order."}</p></div>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p role="status" className="form-success">{notice}</p>}
   {checking?<p role="status">Checking customer sign-in…</p>:verified?<div className="sv-account-content sv-account-dashboard">
-   <div className="sv-account-welcome"><div className="sv-account-avatar" aria-hidden="true">{verified[0]?.toUpperCase()}</div><div className="sv-account-welcome-copy"><span className="eyebrow">YOUR PRIVATE SPACE</span><h2>Welcome back.</h2><p>Signed in as <strong>{verified}</strong></p><a className="sv-account-checkout-link" href="#cart">Return to shopping bag ↗</a></div><button type="button" className="outline sv-account-signout" onClick={signOut} disabled={busy}>Sign out</button></div>
+   <div className="sv-account-welcome"><div className="sv-account-avatar" aria-hidden="true">{verified[0]?.toUpperCase()}</div><div className="sv-account-welcome-copy"><h2>Welcome back.</h2><p>Signed in as <strong>{verified}</strong></p><a className="sv-account-checkout-link" href="#cart">Return to shopping bag ↗</a></div><button type="button" className="outline sv-account-signout" onClick={signOut} disabled={busy}>Sign out</button></div>
    <div className="sv-account-overview" aria-label="Account overview">
     <button type="button" onClick={()=>openPanel("account-orders")} className="sv-account-stat"><span aria-hidden="true">▤</span><strong>{orders.length}</strong><small>Account orders</small><span className="sv-account-stat-link">View history ↗</span></button>
     <button type="button" onClick={()=>openPanel("account-wishlist")} className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{codes.length}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></button>
@@ -98,13 +98,13 @@ export default function CustomerAccount(){
     </aside>
    </div>
    <p className="sv-account-privacy-note">Only COD orders placed while signed in to this account appear here. Older guest orders are not automatically linked by email.</p>
-  </div>:<div className="sv-panel sv-account-panel">
+  </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/heritage-editorial-mobile.webp" alt="Illustrative heritage perfume arrangement" loading="lazy"/><figcaption>Illustrative collection</figcaption></figure><div className="sv-panel sv-account-panel">
    <h2>Customer sign-in</h2>
    {!config.googleEnabled&&!config.emailEnabled?<><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p></>:<>
     {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/><small>{busy?"Signing in…":"Uses your verified Google account email."}</small></div>}
     {config.emailEnabled&&<div className="sv-email-login">{config.googleEnabled&&<p className="sv-muted">Or use email verification</p>}{step==="email"?<form onSubmit={requestCode}><h3>Sign in with email</h3><label>Email address<input type="email" required autoComplete="email" value={email} maxLength={254} placeholder="you@example.com" onChange={e=>setEmail(e.target.value)}/></label><button className="btn" disabled={busy}>{busy?"Sending…":"Send email code"}</button></form>:<form onSubmit={verify}><h3>Verify email code</h3><p>Enter the six-digit code sent to your email. Codes expire after 10 minutes.</p><label>Verification code<input inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label><div className="sv-account-actions"><button className="btn" disabled={busy}>{busy?"Verifying…":"Verify and sign in"}</button><button type="button" className="outline" onClick={()=>{setStep("email");setCode("");setError("")}}>Change email</button></div></form>}</div>}
    </>}
-  </div>}
+  </div></div>}
   {!checking&&!verified&&<nav className="sv-order-navigation" aria-label="Order help without sign-in"><a className="outline" href="#my-orders">Saved order references</a><a className="outline" href="#track-order">Track by order reference</a></nav>}
   <p className="sv-account-footnote">{config.emailEnabled&&!verified&&"Never share your email verification code. "}Order history is private to the authenticated account; prior guest orders remain accessible through reference-based tracking. Cash on delivery remains the only payment method.</p>
  </section>;

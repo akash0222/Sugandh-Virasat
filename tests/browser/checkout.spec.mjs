@@ -77,7 +77,9 @@ test('PIN feedback updates with free delivery and clears stale dates',async({pag
  await pin.fill('201307');
  await expect(page.locator('.pin-result')).toContainText('Free delivery');
  await expect(page.locator('.pin-result')).toContainText('Estimated delivery');
+ await expect(page.getByRole('link',{name:/Sign in to continue checkout/})).toHaveCount(1);
  await expect(page.getByRole('link',{name:/Sign in to continue checkout/})).toHaveAttribute('href','#account');
+ expect(await page.locator('.sv-checkout-quote').evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.sv-checkout-fields')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await pin.fill('201');
  await expect(page.locator('.pin-result')).toHaveCount(0);
  await expect(payable(page)).toHaveCount(0);

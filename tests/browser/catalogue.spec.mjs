@@ -29,6 +29,7 @@ test('category and COD filters',async({page})=>{
  const filters=page.getByRole('group',{name:'Filter by product category'});
  await filters.getByRole('button',{name:'Woody',exact:true}).click();await expect(cards(page)).toHaveText(['Fixture Oud']);
  await filters.getByRole('button',{name:'All',exact:true}).click();
+ await page.locator('.sv-refine-filters summary').click();
  await page.getByRole('checkbox',{name:'Available for COD'}).check();await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
 });
 test('price sorting keeps hidden prices last',async({page})=>{
@@ -97,7 +98,7 @@ test('verified reviews recover, load older ratings and keep submissions pending'
  });
  await page.goto('/product/TEST-ROSE');
  await expect(page.locator('#product-title')).toHaveText('Fixture Rose');
- await page.locator('.detail-layout .modal-info > div').last().scrollIntoViewIfNeeded();
+ await page.locator('.sv-product-review-area').scrollIntoViewIfNeeded();
  const panel=page.getByRole('region',{name:'Verified purchase reviews'});
  await panel.getByRole('button',{name:'Retry reviews'}).click();
  await expect(panel.locator('.sv-review-summary')).toContainText('4.6 / 5');
@@ -276,7 +277,7 @@ test('Phase 43: hero artwork is not cropped and disclosure is compact',async({pa
   const label=await page.locator('.sv-home-campaign .sv-campaign-disclosure').boundingBox();
   const art=await image.boundingBox();
   expect(label.width).toBeLessThan(art.width*.8);
-  if(width===1366)expect((await page.locator('.sv-home-campaign').boundingBox()).height).toBeLessThanOrEqual(440);
+  if(width===1366)expect((await page.locator('.sv-home-campaign').boundingBox()).height).toBeLessThanOrEqual(550);
  }
 });
 
@@ -345,4 +346,21 @@ test('premium storefront consolidates repeated homepage and header controls',asy
  await expect(cards(page)).toHaveText(['Fixture Rose Water']);
  await expect(page.locator('.collection-tools input[type=search]')).toHaveCount(0);
  await expect(page.getByRole('combobox',{name:'Search all products'})).toHaveCount(1);
+});
+
+test('editorial filters retain selected criteria when collapsed',async({page})=>{
+ await shop(page);
+ const refine=page.locator('.sv-refine-filters');
+ await expect(refine).not.toHaveAttribute('open','');
+ await refine.locator('summary').click();
+ await refine.getByRole('checkbox',{name:'Available for COD'}).check();
+ await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+ await refine.locator('summary').click();
+ await expect(refine.locator('summary')).toContainText('Active');
+ await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+ await page.getByRole('group',{name:'Filter by product category'}).getByRole('button',{name:'Woody',exact:true}).click();
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Woody collection.');
+ await expect(cards(page)).toHaveText(['Fixture Oud']);
+ await page.getByRole('button',{name:'Reset catalogue filters'}).click();
+ await expect(cards(page)).toHaveCount(3);
 });
