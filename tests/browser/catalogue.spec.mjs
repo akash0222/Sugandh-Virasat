@@ -364,3 +364,22 @@ test('editorial filters retain selected criteria when collapsed',async({page})=>
  await page.getByRole('button',{name:'Reset catalogue filters'}).click();
  await expect(cards(page)).toHaveCount(3);
 });
+
+test('original editorial imagery supports category discovery without replacing product images',async({page})=>{
+ await page.goto('/');
+ const floral=page.locator('.sv-retail-category').filter({hasText:'Floral'});
+ await expect(floral).toBeVisible();
+ const artwork=floral.locator('img');
+ await artwork.scrollIntoViewIfNeeded();
+ await expect(artwork).toHaveAttribute('src','/campaign/editorial-floral.webp');
+ await expect.poll(()=>artwork.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+ await floral.click();
+ await expect(page.locator('.sv-collection-heading img')).toHaveAttribute('src','/campaign/editorial-floral.webp');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const editorial=page.getByRole('figure',{name:'Illustrative scent inspiration'});
+ await expect(editorial).toContainText('not a photograph of this product or its ingredients');
+ await editorial.scrollIntoViewIfNeeded();
+ await expect.poll(()=>editorial.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+ await expect(page.locator('.sv-photos img').first()).toHaveAttribute('src',items[0].imageUrl);
+});
