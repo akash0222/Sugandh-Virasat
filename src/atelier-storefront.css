@@ -27,7 +27,7 @@
  .site:not(.sv-admin-site) .site-header #public-nav{grid-column:1/-1;grid-row:2;margin-top:0;padding-block:2px;gap:clamp(10px,2vw,32px)}
 }
 /* Full-bleed photo and readable overlay, with an uncropped mobile composition. */
-.site:not(.sv-admin-site) .sv-home-campaign{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr;width:100%;max-width:none;min-height:clamp(460px,45vw,680px);overflow:hidden;background:#172c23}
+.site:not(.sv-admin-site) .sv-home-campaign{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr;width:100%;max-width:none;min-height:clamp(430px,38vw,540px);overflow:hidden;background:#172c23}
 .site:not(.sv-admin-site) .sv-home-campaign .hero-visual{grid-area:1/1;position:relative;display:block;min-height:0;padding:0;z-index:0;align-self:stretch}
 .site:not(.sv-admin-site) .sv-home-campaign .hero-visual .sv-cloud-campaign{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#172c23}
 .site:not(.sv-admin-site) .sv-home-campaign .sv-cloud-campaign>img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;object-position:right center}
