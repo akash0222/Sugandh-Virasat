@@ -98,7 +98,7 @@ export default function CustomerAccount(){
     </aside>
    </div>
    <p className="sv-account-privacy-note">Only COD orders placed while signed in to this account appear here. Older guest orders are not automatically linked by email.</p>
-  </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/heritage-editorial-mobile.webp" alt="Illustrative heritage perfume arrangement" loading="lazy"/><figcaption>Illustrative collection</figcaption></figure><div className="sv-panel sv-account-panel">
+  </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/atelier-collection.webp" alt="Illustrative attar, rose water and incense arrangement" loading="lazy"/><figcaption>Illustrative collection</figcaption></figure><div className="sv-panel sv-account-panel">
    <h2>Customer sign-in</h2>
    {!config.googleEnabled&&!config.emailEnabled?<><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p></>:<>
     {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/><small>{busy?"Signing in…":"Uses your verified Google account email."}</small></div>}
@@ -109,3 +109,4 @@ export default function CustomerAccount(){
   <p className="sv-account-footnote">{config.emailEnabled&&!verified&&"Never share your email verification code. "}Order history is private to the authenticated account; prior guest orders remain accessible through reference-based tracking. Cash on delivery remains the only payment method.</p>
  </section>;
 }
+

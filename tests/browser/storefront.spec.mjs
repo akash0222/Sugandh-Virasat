@@ -90,3 +90,22 @@ test('public route WCAG accessibility audit',async({page},testInfo)=>{
  await testInfo.attach('public-wcag-audit',{body:JSON.stringify(findings,null,2),contentType:'application/json'});
  expect(findings.flatMap(({route,violations})=>violations.filter(v=>v.impact==='critical').map(v=>({route,id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
 });
+
+
+test('atelier campaign artwork loads and shopping remains accessible',async({page})=>{
+ for(const width of [375,1366]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const hero=page.locator('.sv-reference-hero-photo');
+  await expect(hero).toBeVisible();
+  await expect.poll(()=>hero.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.getByRole('link',{name:/Explore collection/})).toBeVisible();
+  await page.getByRole('link',{name:/Explore collection/}).click();
+  await expect(page.getByRole('heading',{name:/Discover your signature/i})).toBeVisible();
+  await page.goto('/#gallery');
+  const collection=page.locator('.sv-atelier-collection-head img');
+  await expect(collection).toBeVisible();
+  await expect.poll(()=>collection.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+ }
+});
