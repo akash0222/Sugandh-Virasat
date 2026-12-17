@@ -454,6 +454,14 @@ test('generated product gallery keeps illustrative labels and real merchant imag
  const thumbnails=gallery.getByRole('button',{name:/^Show photo/});
  const count=await thumbnails.count();
  expect(count).toBe(4);
+ for(const width of [320,375,430]){
+  await page.setViewportSize({width,height:800});
+  await expect.poll(()=>gallery.locator('.gallery-rail button').evaluateAll(buttons=>buttons.every(button=>{
+   const rect=button.getBoundingClientRect();
+   return rect.left>=0&&rect.right<=innerWidth&&rect.width>=40;
+  }))).toBe(true);
+ }
+ await page.setViewportSize({width:1280,height:900});
  for(let i=0;i<count;i++){
   await thumbnails.nth(i).click();
   await expect(gallery.locator('.sv-zoom img')).toHaveAttribute('src',i===0?'/products/SV-001.webp':/\/products\/gallery\/SV-001-/);

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import {test,expect} from '@playwright/test';
 const revision='2026-01-01T10:00:00Z';
-async function setup(page,{signedIn=true,photoReview=false}={}){
+async function setup(page,{signedIn=true,photoReview=false,incomplete=false}={}){
  let authorized=signedIn;
  let products=[{id:'p1',code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',sizes:['3 ml'],prices:{'3 ml':200},active:true,showPrice:true,trackInventory:true,stock:{'3 ml':2},updatedAt:revision}];
  if(photoReview){
@@ -22,6 +22,7 @@ async function setup(page,{signedIn=true,photoReview=false}={}){
   }
   if(!authorized)return fail(401,'Sign in required');
   if(method==='GET'){
+   if(path==='/api/admin/products'&&incomplete){incomplete=false;return ok({})}
    if(path==='/api/admin/products')return ok({items:products});
    if(path==='/api/admin/orders')return ok({items:orders});
    if(path==='/api/admin/enquiries')return ok({items:[]});
@@ -177,9 +178,7 @@ test('Phase 44: delivery editor counts default and PIN-specific estimates separa
 });
 
 test('malformed inventory is recoverable without logging out',async({page})=>{
- await setup(page);
- await page.route('**/api/admin/products',route=>route.fulfill({json:{}}),{times:1});
- await page.goto('/#admin');
+ await setup(page,{incomplete:true});
  await expect(page.getByText(/Incomplete list returned/)).toBeVisible();
  await page.getByRole('button',{name:'Retry data loading'}).click();
  await expect(page.getByText(/Incomplete list returned/)).toHaveCount(0);

@@ -59,9 +59,9 @@
 
 @media(max-width:380px){
  .site .sv-premium-product .sv-photos .gallery-rail{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;
+  display:flex;flex-wrap:wrap;justify-content:center;
   padding:5px;gap:6px;overflow:visible
  }
- .site .sv-premium-product .sv-photos .gallery-rail button:not([aria-pressed]){grid-row:2;grid-column:span 2;width:100%}
- .site .sv-premium-product .sv-photos .gallery-rail button[aria-pressed]{grid-row:1;width:100%;max-width:56px}
+ .site .sv-premium-product .sv-photos .gallery-rail button:not([aria-pressed]){order:1;flex:0 0 45%}
+ .site .sv-premium-product .sv-photos .gallery-rail button[aria-pressed]{flex:0 0 calc(25% - 6px);max-width:56px}
 }
