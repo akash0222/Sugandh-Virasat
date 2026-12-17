@@ -395,6 +395,11 @@ test('reference homepage shows four collection cards and real signature product 
  await page.goto('/');
  await expect(page.locator('.sv-retail-category strong')).toHaveText(['Attar','Gulab Jal','Dhoop Batti','Agarbatti']);
  await expect(page.locator('.sv-signature-card')).toHaveCount(3);
+ const heritage=page.locator('.sv-retail-editorial .sv-editorial-collection');
+ const story=await page.locator('.sv-retail-editorial').boundingBox();
+ const art=await heritage.boundingBox();
+ expect(art.width).toBeGreaterThanOrEqual(story.width-2);
+ await expect(page.locator('.sv-retail-category strong').first()).toHaveCSS('text-align','center');
  await page.locator('.sv-retail-category').filter({hasText:'Gulab Jal'}).click();
  await expect(cards(page)).toHaveText(['Fixture Rose Water']);
  await page.goto('/');

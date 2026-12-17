@@ -50,9 +50,10 @@
 .site:not(.sv-admin-site) :is(.sv-retail-categories,.sv-signature-section) .section-intro{display:block;text-align:center;margin:0 0 clamp(16px,2vw,26px)}
 .site:not(.sv-admin-site) :is(.sv-retail-categories,.sv-signature-section) .section-intro h2{font-size:clamp(25px,2.65vw,40px);margin:0}
 .site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.2vw,18px)}
-.site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category{border:1px solid #e4ddce;border-radius:12px;background:#fffdf8;box-shadow:none;padding:0 0 8px;gap:8px;overflow:hidden}
+.site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category{border:1px solid #e4ddce;border-radius:12px;background:#fffdf8;box-shadow:none;padding:0 0 8px;gap:8px;overflow:hidden;text-align:center}
 .site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category-photo{border-radius:10px 10px 0 0;aspect-ratio:4/5;object-fit:cover;box-shadow:none;width:100%}
-.site:not(.sv-admin-site) .sv-retail-category strong{font-weight:500;font-size:clamp(14px,1.65vw,23px);padding:0 2px}
+.site:not(.sv-admin-site) .sv-retail-category strong{font-weight:500;font-size:clamp(14px,1.65vw,23px);padding:0 2px;text-align:center}
+.site:not(.sv-admin-site) .sv-retail-categories .section-intro .sv-category-disclosure{margin:6px auto 0;text-align:center;max-width:none}
 .site:not(.sv-admin-site) .sv-signature-section{border-top:1px solid var(--atelier-line)}
 .site:not(.sv-admin-site) .sv-signature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,24px)}
 .site:not(.sv-admin-site) .sv-signature-card{min-width:0;border:1px solid var(--atelier-line);border-radius:12px;overflow:hidden;background:#fffdf8}
@@ -76,9 +77,9 @@
 .site:not(.sv-admin-site) .sv-retail-ready-section,.site:not(.sv-admin-site) .sv-new-arrivals{border-top:1px solid var(--atelier-line)}
 /* A full-width heritage image and short story panel immediately before the footer. */
 .site:not(.sv-admin-site) .sv-retail-editorial{display:flex;flex-direction:column;width:100%;max-width:1600px;margin:0 auto;border:0;gap:0;padding:0;background:#172f24;color:#fff8eb}
-.site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection{padding:0;position:relative;width:100%}
-.site:not(.sv-admin-site) .sv-retail-editorial .sv-cloud-campaign{border:0;min-height:0;width:100%}
-.site:not(.sv-admin-site) .sv-retail-editorial .sv-cloud-campaign>img{display:block;aspect-ratio:16/9;width:100%;height:auto;object-fit:cover}
+.site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection{padding:0;position:relative;width:100%;max-width:none;align-self:stretch}
+.site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection .sv-cloud-campaign{border:0;min-height:0;width:100%}
+.site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection .sv-cloud-campaign>img{display:block;aspect-ratio:16/9;width:100%;height:auto;object-fit:cover}
 .site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection>small{position:absolute;bottom:10px;left:10px;background:#132a20e8;color:white;padding:4px 8px}
 .site:not(.sv-admin-site) .sv-retail-editorial .sv-palace-story-copy{text-align:center;padding:clamp(20px,3vw,42px) 16px;align-self:center}
 .site:not(.sv-admin-site) .sv-palace-story-copy h2{font:400 clamp(25px,2.9vw,43px)/1.1 Georgia,serif;color:#fff8eb;margin:0 0 9px}
