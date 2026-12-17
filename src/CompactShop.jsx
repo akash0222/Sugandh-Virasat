@@ -1,4 +1,3 @@
-import {localImageProps} from "./responsive-images.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productPath} from "./shop-routing.js";
 import React,{useEffect,useRef,useState} from "react";
@@ -30,7 +29,7 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
    <h3><a href={productPath(p.code)} onClick={follow}>{p.name}</a></h3>
    <p>{inspiration(p)||p.notes}</p>
    <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}</>}</div>
-   <small className="sv-pack-hint">{!packs.length?"Availability":selected?selected+" selected":"Select a pack"}</small>
+   
    <div className="tile-packs" role="group" aria-label={"Pack size for "+p.name}>
     {packs.length?(p.sizes||[]).map(size=><button key={size} type="button" disabled={!packs.includes(size)} aria-pressed={size===selected} onClick={()=>select(size)}>{size}</button>):<small>{p.showPrice?"Currently unavailable":"Ask about availability"}</small>}
    </div>
@@ -52,7 +51,7 @@ export function Categories({categories,open}){
  },[]);
  return <details ref={ref} className="sv-customer-nav sv-categories" onKeyDown={e=>{if(e.key==="Escape"&&ref.current.open){e.stopPropagation();ref.current.open=false;ref.current.firstChild.focus()}}}>
   <summary>Categories<Icon name="down"/></summary>
-  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links"><strong>Discover our collection</strong>{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name}</a>)}</div><a className="sv-mega-editorial" href="#shop" onClick={()=>{ref.current.open=false;open("All")}}><img src="/products/SV-006.webp" {...localImageProps("/products/SV-006.webp","240px")} alt="Illustrative oud attar concept" loading="eager" fetchPriority="low" decoding="async"/><span>Explore the fragrance collection ↗</span></a></div>
+  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links">{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name==="Rose Water"?"Gulab Jal · Rose Water":name}</a>)}</div></div>
  </details>
 }
 export {Campaign} from "./Campaign.jsx";

@@ -31,7 +31,7 @@ export default function MyOrders(){
   if(selected===id){setSelected(null);setPhone("")}
  }
  return <section className="section-block sv-my-orders">
-  <div className="page-heading"><p className="eyebrow">CUSTOMER SELF SERVICE</p><h1>Saved order <em>references.</em></h1><p>Find COD orders saved on this device using the reference and checkout phone number. For your private purchase history across devices, use your customer account.</p></div>
+  <div className="page-heading"><h1>Saved order <em>references.</em></h1><p>Find COD orders saved on this device using the reference and checkout phone number. For your private purchase history across devices, use your customer account.</p></div>
   <nav className="sv-order-navigation" aria-label="Order history options"><a className="btn" href="#account">Account purchase history ↗</a><a className="outline" href="#track-order">Track by order reference</a></nav>
   <div className="sv-panel sv-my-orders-add"><h2>Add an existing order</h2><p>Have an earlier order reference? Save it here to make it easier to find next time.</p><form onSubmit={add}><label>24-character order reference<input value={newRef} maxLength={24} autoComplete="off" placeholder="Paste your order reference" onChange={e=>setNewRef(e.target.value)}/></label><button className="btn" type="submit">Save reference</button></form></div>
   {error&&<p className="form-error" role="alert">{error}</p>}

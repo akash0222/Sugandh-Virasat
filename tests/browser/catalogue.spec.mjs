@@ -19,8 +19,8 @@ const cards=page=>page.locator('.collection-page .sv-tile h3');
 async function shop(page){await page.goto('/#shop');await expect(cards(page)).toHaveCount(3)}
 test('search, empty results and reset',async({page})=>{
  await shop(page);
- const search=page.getByRole('searchbox',{name:'Search products',exact:true});
- await search.fill('rose');await expect(cards(page)).toHaveText(['Fixture Rose']);
+ const search=page.getByRole('combobox',{name:'Search all products',exact:true});
+ await search.fill('rose');await search.press('Escape');await expect(cards(page)).toHaveText(['Fixture Rose']);
  await search.fill('nonexistent');await expect(page.getByRole('heading',{name:'No matching products'})).toBeVisible();
  await page.getByRole('button',{name:'Reset catalogue filters'}).click();await expect(cards(page)).toHaveCount(3);
 });
@@ -327,4 +327,22 @@ test('Phase 44: PIN input and purchase controls fit phone, tablet and desktop; k
  await expect(form.getByRole('link',{name:'Ask about delivery timing'})).toHaveCount(0);
  await input.fill('110');await expect(form.getByRole('status')).toHaveCount(0);
  await expect(check).toBeDisabled();
+});
+
+test('premium storefront consolidates repeated homepage and header controls',async({page})=>{
+ const roseWater={...base,code:'TEST-WATER',name:'Fixture Rose Water',category:'Rose Water'};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[...items,roseWater]}}));
+ await page.goto('/');
+ await expect(page.locator('.sv-home-campaign .hero-actions a')).toHaveCount(1);
+ await expect(page.locator('.sv-home-service-strip,.sv-scent-discovery,.sv-retail-policy-links')).toHaveCount(0);
+ const nav=page.getByRole('navigation',{name:'Main navigation'});
+ const menu=page.locator('button.menu-trigger');
+ if(await menu.isVisible())await menu.click();
+ await expect(page.locator('.sv-header-shortcuts a[href="#account"]')).toHaveCount(0);
+ await nav.locator('summary').filter({hasText:'Categories'}).click();
+ await expect(nav.getByRole('link',{name:'Gulab Jal · Rose Water'})).toBeVisible();
+ await nav.getByRole('link',{name:'Gulab Jal · Rose Water'}).click();
+ await expect(cards(page)).toHaveText(['Fixture Rose Water']);
+ await expect(page.locator('.collection-tools input[type=search]')).toHaveCount(0);
+ await expect(page.getByRole('combobox',{name:'Search all products'})).toHaveCount(1);
 });
