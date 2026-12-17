@@ -22,7 +22,7 @@ export default function CustomerAccount(){
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
  const [orders,setOrders]=useState([]),[returns,setReturns]=useState([]),[returnReasons,setReturnReasons]=useState({}),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(false);
+ const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(true);
  useEffect(()=>{let alive=true;Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
   if(!alive)return;
   if(results[0].status==="fulfilled")setConfig(results[0].value);
@@ -47,8 +47,19 @@ export default function CustomerAccount(){
   script.addEventListener("load",setup);setup();
   return()=>{active=false;script.removeEventListener("load",setup)};
  },[config.googleClientId,config.googleEnabled,verified,checking]);
- useEffect(()=>{if(!verified)return;let active=true;setOrdersLoading(true);
-  Promise.all([call("/api/customer/orders"),call("/api/customer/wishlist"),call("/api/customer/returns")]).then(([o,w,r])=>{if(active){setOrders(o.items||[]);setCodes(w.codes||[]);setReturns(r.items||[])}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setOrdersLoading(false)});
+ const [failedPanels,setFailedPanels]=useState([]);
+ const wishlistReady=verified&&!ordersLoading&&!failedPanels.includes("wishlist");
+ useEffect(()=>{if(!verified)return;let active=true;setOrdersLoading(true);setFailedPanels([]);
+  const panels=[["orders","items",setOrders],["wishlist","codes",setCodes],["returns","items",setReturns]];
+  Promise.all(panels.map(async ([name,key,update])=>{
+   try{
+    const data=await call("/api/customer/"+name);
+    if(!Array.isArray(data[key]))throw Error("Incomplete response");
+    if(active)update(data[key]);
+   }catch{
+    if(active)setFailedPanels(current=>[...current,name]);
+   }
+  })).finally(()=>{if(active)setOrdersLoading(false)});
   return()=>{active=false};
  },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
@@ -62,7 +73,7 @@ export default function CustomerAccount(){
    setNotice("Cancellation requested. Your order is awaiting review.");
   });
  }
- function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});clearDraft();setVerified(null);setOrders([]);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
+ function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});clearDraft();setOrdersLoading(true);setFailedPanels([]);setVerified(null);setOrders([]);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
  function requestReturn(e,orderId){
   e.preventDefault();
   const reason=(returnReasons[orderId]||"").trim();
@@ -73,7 +84,7 @@ export default function CustomerAccount(){
    setRefreshCount(i=>i+1);
   });
  }
- function uploadWishlist(){run(async()=>{let local=[];try{local=sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]"))}catch{}const merged=sanitizeCodes([...codes,...local]);const result=await call("/api/customer/wishlist",{method:"PUT",body:JSON.stringify({codes:merged})});setCodes(result.codes);setNotice("Wishlist saved to your account.")})}
+ function uploadWishlist(){run(async()=>{let local=[];try{local=sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]"))}catch{}const merged=sanitizeCodes([...codes,...local]);const result=await call("/api/customer/wishlist",{method:"PUT",body:JSON.stringify({codes:merged})});if(!Array.isArray(result.codes))throw Error("Could not verify the saved wishlist. Refresh to check.");setCodes(result.codes);setNotice("Wishlist saved to your account.")})}
  function useCloudWishlist(){run(async()=>{localStorage.setItem("sv_wishlist",JSON.stringify(codes));window.dispatchEvent(new Event("sv-wishlist-sync"));setNotice("Account wishlist loaded on this device.")})}
  return <section className="section-block sv-customer-account">
   <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":"Sign in to see your saved fragrances, view orders or place a Cash on Delivery order."}</p></div>
@@ -81,21 +92,21 @@ export default function CustomerAccount(){
   {checking?<p role="status">Checking customer sign-in…</p>:verified?<div className="sv-account-content sv-account-dashboard">
    <div className="sv-account-welcome"><div className="sv-account-avatar" aria-hidden="true">{verified[0]?.toUpperCase()}</div><div className="sv-account-welcome-copy"><h2>Welcome back.</h2><p>Signed in as <strong>{verified}</strong></p><a className="sv-account-checkout-link" href="#cart">Return to shopping bag ↗</a></div><button type="button" className="outline sv-account-signout" onClick={signOut} disabled={busy}>Sign out</button></div>
    <div className="sv-account-overview" aria-label="Account overview">
-    <button type="button" onClick={()=>openPanel("account-orders")} className="sv-account-stat"><span aria-hidden="true">▤</span><strong>{orders.length}</strong><small>Account orders</small><span className="sv-account-stat-link">View history ↗</span></button>
-    <button type="button" onClick={()=>openPanel("account-wishlist")} className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{codes.length}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></button>
+    <button type="button" onClick={()=>openPanel("account-orders")} className="sv-account-stat"><span aria-hidden="true">▤</span><strong>{failedPanels.includes("orders")||ordersLoading?"—":orders.length}</strong><small>Account orders</small><span className="sv-account-stat-link">View history ↗</span></button>
+    <button type="button" onClick={()=>openPanel("account-wishlist")} className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{wishlistReady?codes.length:"—"}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></button>
     <a href="#my-orders" className="sv-account-stat"><span aria-hidden="true">⌕</span><strong>Track</strong><small>Saved order references</small><span className="sv-account-stat-link">View device references ↗</span></a>
    </div>
    <div className="sv-account-dashboard-grid">
-    <section tabIndex={-1} id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
-     {ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>
-     {o.canRequestCancellation&&<button className="outline" disabled={busy} onClick={()=>cancelOrder(o.id)}>Request cancellation</button>}
+    <section tabIndex={-1} id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading||busy} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
+     {failedPanels.includes("orders")?<p role="alert">Order history unavailable. Refresh to retry.</p>:ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>
+     {!ordersLoading&&o.canRequestCancellation&&<button className="outline" disabled={busy} onClick={()=>cancelOrder(o.id)}>Request cancellation</button>}
      {o.cancellation&&<p role="status">Cancellation: {o.cancellation}</p>}
-     {returns.find(r=>r.orderId===o.id)?<p className="sv-account-return-status" role="status">Return: <strong>{returns.find(r=>r.orderId===o.id)?.status}</strong></p>:o.status==="Delivered"&&!o.canReturn?<p>{o.returnUntil?"Online return window closed.":"Delivery date unavailable."} <a href="#contact">Contact support</a></p>:o.status==="Delivered"&&<form className="sv-account-return-form" onSubmit={e=>requestReturn(e,o.id)}><small>Request by {new Date(o.returnUntil).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})} IST</small><label>Request return (merchant approval required)<textarea required rows={2} minLength={15} maxLength={800} placeholder="Describe the reason for returning this delivered order" value={returnReasons[o.id]||""} onChange={e=>setReturnReasons(v=>({...v,[o.id]:e.target.value}))}/></label><button className="outline" type="submit" disabled={busy||(returnReasons[o.id]||"").trim().length<15}>Submit return request</button><small>Subject to the published <a href="#return-policy">return policy</a>; submission is not an approval or refund.</small></form>}
+     {ordersLoading?null:failedPanels.includes("returns")?(o.status==="Delivered"&&<p>Return status unavailable. Refresh to retry.</p>):returns.find(r=>r.orderId===o.id)?<p className="sv-account-return-status" role="status">Return: <strong>{returns.find(r=>r.orderId===o.id)?.status}</strong></p>:o.status==="Delivered"&&!o.canReturn?<p>{o.returnUntil?"Online return window closed.":"Delivery date unavailable."} <a href="#contact">Contact support</a></p>:o.status==="Delivered"&&<form className="sv-account-return-form" onSubmit={e=>requestReturn(e,o.id)}><small>Request by {new Date(o.returnUntil).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})} IST</small><label>Request return (merchant approval required)<textarea required rows={2} minLength={15} maxLength={800} placeholder="Describe the reason for returning this delivered order" value={returnReasons[o.id]||""} onChange={e=>setReturnReasons(v=>({...v,[o.id]:e.target.value}))}/></label><button className="outline" type="submit" disabled={busy||(returnReasons[o.id]||"").trim().length<15}>Submit return request</button><small>Subject to the published <a href="#return-policy">return policy</a>; submission is not an approval or refund.</small></form>}
     </div><strong>{money(o.total)}</strong></article>)}</div>:<div className="sv-account-empty"><div aria-hidden="true" className="sv-account-empty-icon">▤</div><h3>No account orders yet</h3><p>Orders placed while signed in will appear here. Previous guest orders can still be tracked with their reference and checkout phone.</p><div className="sv-account-actions"><a className="btn" href="#shop">Explore fragrances ↗</a><a className="outline" href="#my-orders">Find saved reference</a></div></div>}
      {orders.length>5&&<button type="button" className="sv-account-show-more" onClick={()=>setShowAllOrders(v=>!v)}>{showAllOrders?"Show recent five":"View all "+orders.length+" orders"} ↗</button>}
     </section>
     <aside className="sv-account-side">
-     <section tabIndex={-1} id="account-wishlist" className="sv-panel sv-account-panel" aria-labelledby="account-wishlist-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">SAVED FRAGRANCES</span><h2 id="account-wishlist-heading">My wishlist</h2></div><a className="sv-account-inline-link" href="#wishlist">Browse saved ↗</a></div><p>{codes.length?codes.length+" fragrances saved in your account.":"Your account wishlist is empty. Save favourites while browsing our collection."}</p><div className="sv-account-actions"><button type="button" className="outline" disabled={busy} onClick={uploadWishlist}>Save device wishlist</button><button type="button" className="outline" disabled={busy} onClick={useCloudWishlist}>Load account wishlist</button></div><small>Sync is optional; device favourites are not overwritten automatically.</small></section>
+     <section tabIndex={-1} id="account-wishlist" className="sv-panel sv-account-panel" aria-labelledby="account-wishlist-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">SAVED FRAGRANCES</span><h2 id="account-wishlist-heading">My wishlist</h2></div><a className="sv-account-inline-link" href="#wishlist">Browse saved ↗</a></div>{failedPanels.includes("wishlist")&&<button type="button" className="outline" disabled={busy||ordersLoading} onClick={()=>setRefreshCount(n=>n+1)}>Retry wishlist</button>}<p>{failedPanels.includes("wishlist")?"Account wishlist unavailable. Refresh to retry.":ordersLoading?"Checking your wishlist…":codes.length?codes.length+(codes.length===1?" fragrance":" fragrances")+" saved in your account.":"Your account wishlist is empty. Save favourites while browsing our collection."}</p><div className="sv-account-actions"><button type="button" className="outline" disabled={busy||!wishlistReady} onClick={uploadWishlist}>Save device wishlist</button><button type="button" className="outline" disabled={busy||!wishlistReady} onClick={useCloudWishlist}>Load account wishlist</button></div><small>Sync is optional; device favourites are not overwritten automatically.</small></section>
      <section className="sv-panel sv-account-panel sv-account-help"><span className="eyebrow">NEED ASSISTANCE?</span><h2>We're here to help.</h2><p>Check an order's delivery status or contact us about a fragrance.</p><div className="sv-account-quick-links"><a href="#track-order">Track an order ↗</a><a href="#my-orders">Saved order references ↗</a><a href="#contact">Contact us ↗</a></div></section>
     </aside>
    </div>
