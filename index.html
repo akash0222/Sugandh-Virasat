@@ -6,7 +6,7 @@
   <script>
     // Start the public request during parsing. React consumes it once, then revalidates normally.
     if (!location.hash || location.hash === "#home" || location.hash === "#shop") {
-      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store"})
+      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store",signal:AbortSignal.timeout?.(45000)})
         .then(response=>response.ok?response.json():null).catch(()=>null);
       window.svInitialCatalogue.then(data=>{
         if(!Array.isArray(data?.items))return;

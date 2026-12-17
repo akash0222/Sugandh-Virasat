@@ -190,3 +190,25 @@ test('populated checkout and removal dialog fit supported widths',async({page})=
  }
  expect(orders).toHaveLength(0);
 });
+
+test('a restored bag can be reduced after stock drops by multiple units',async({page})=>{
+ await setup(page,{seed:false});
+ await page.addInitScript(()=>sessionStorage.setItem('sv_cart',JSON.stringify([{code:'TEST-ROSE',size:'3 ml',quantity:5}])));
+ await cart(page);
+ const minus=page.getByRole('button',{name:/Decrease quantity/});
+ await expect(page.getByText(/Only 3 available/)).toBeVisible();
+ await minus.click();
+ await expect(page.locator('.sv-quantity-stepper output')).toHaveText('4');
+ await minus.click();
+ await expect(page.getByText(/Only 3 available/)).toHaveCount(0);
+ await expect(page.locator('.sv-line-total')).toHaveText('₹600');
+ await expect(page.getByRole('button',{name:/Increase quantity/})).toBeDisabled();
+});
+
+test('offline catalogue retry restores a saved cart',async({page})=>{
+ await setup(page);
+ await page.route('**/api/products',route=>route.fulfill({status:503,json:{}}),{times:1});
+ await page.goto('/#cart');
+ await page.getByRole('button',{name:'Retry loading products'}).click();
+ await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
+});

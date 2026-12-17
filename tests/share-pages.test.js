@@ -16,6 +16,7 @@ test('all bundled products have matching static and client previews',()=>{
   assert.equal(page.split(meta.image).length,3);
   assert.ok(page.includes('<title>'+meta.title+'</title>'));
   assert.ok(!page.includes('share/store.jpg'));
+  assert.ok(page.includes(p.name+' · '+p.category+' — Loading available packs'));
  }
 });
 test('escape social metadata and exclude private imagery',()=>{

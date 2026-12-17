@@ -78,10 +78,11 @@ export function Photos({product,children,concept}){
   }
  }}>
   <button ref={viewer} className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"}
+   onTouchCancel={()=>{swipe.current=null}}
    onTouchStart={e=>{swipe.current=e.touches[0]}}
    onTouchEnd={e=>{
     const start=swipe.current,end=e.changedTouches[0];
-    if(!start||zoom||links.length<2)return;
+    if(!start||!end||zoom||links.length<2)return;
     const dx=start.clientX-end.clientX;
     if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(currentIndex+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
    }}
@@ -106,7 +107,7 @@ export function Photos({product,children,concept}){
   </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(currentIndex-1)}>‹</button>
-   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt=""/></button>)}
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={()=>setBroken(old=>old.includes(url)?old:[...old,url])}/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(currentIndex+1)}>›</button>
   </div>}
  </section>

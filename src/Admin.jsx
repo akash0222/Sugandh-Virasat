@@ -26,9 +26,13 @@ const draftSizes=category=>sizesForCategory(category);
 const dateLabel=d=>d?new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
 const dateTime=d=>d?new Date(d).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
 async function api(url,opts={}){
- const response=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...opts.headers},...opts});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Object.assign(Error(data.error||"Request failed (HTTP "+response.status+")"),{status:response.status});
+ const response=await fetch(url,{...(!opts.method?{signal:AbortSignal.timeout?.(30000),cache:"no-store"}:{}),credentials:"same-origin",headers:{"Content-Type":"application/json",...opts.headers},...opts});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw Object.assign(Error(data?.error||"Request failed (HTTP "+response.status+")"),{status:response.status});
+ if(!data||typeof data!=="object"||Array.isArray(data))throw Error("Invalid server response. Refresh to check the latest data.");
+ if(["/api/admin/session","/api/admin/login"].includes(url)&&
+    (typeof data.role!=="string"||!data.role.trim()||!Array.isArray(data.sections)))throw Error("Could not verify admin permissions.");
+ if(!opts.method&&["/api/admin/products","/api/admin/enquiries","/api/admin/orders"].includes(url)&&!Array.isArray(data.items))throw Error("Incomplete list returned. Try again.");
  return data;
 }
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
@@ -85,9 +89,9 @@ export default function Admin(){
   if(e?.status==="fulfilled")setEnquiries(Array.isArray(e.value.items)?e.value.items:[]);
   if(o?.status==="fulfilled")setOrders(Array.isArray(o.value.items)?o.value.items:[]);
  }
- useEffect(()=>{let live=true;api("/api/admin/session").then(async session=>{if(!live)return;setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);setAuthorized(true);await load(session.sections||["overview"])}).catch(e=>{if(live&&e.status!==401)setError("Unable to verify administrator session: "+e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;api("/api/admin/session").then(async session=>{if(!live)return;setAdminRole(session.role);setPermittedSections(session.sections||["overview"]);setAuthorized(true);await load(session.sections||["overview"])}).catch(e=>{if(live&&e.status!==401)setError("Unable to verify administrator session: "+e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[]);
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
- function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role||"owner");setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
+ function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role);setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
  function isDraftDirty(){return editing&&savedDraft.current!==null&&JSON.stringify(draft)!==savedDraft.current}
  const [homeDirty,setHomeDirty]=useState(false);
  useEffect(()=>{if(!mobileMenu)return;function closeOnEscape(e){if(e.key==="Escape"){setMobileMenu(false);document.querySelector(".sv-mobile-nav")?.focus()}}window.addEventListener("keydown",closeOnEscape);return()=>window.removeEventListener("keydown",closeOnEscape)},[mobileMenu]);

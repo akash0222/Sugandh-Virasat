@@ -3,9 +3,10 @@ import React,{useEffect,useRef,useState} from "react";
 import {sanitizeCodes} from "./customer-collections.js";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
 async function call(path,options={}){
- const response=await fetch(path,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},...options});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(data.error||"Request failed");
+ const response=await fetch(path,{...(!options.method?{signal:AbortSignal.timeout?.(30000)}:{}),credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},...options});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw Error(data?.error||"Request failed");
+ if(!data||typeof data!=="object")throw Error("Invalid account response. Please refresh.");
  return data;
 }
 function openPanel(id){
@@ -25,6 +26,7 @@ export default function CustomerAccount(){
  useEffect(()=>{let alive=true;Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
   if(!alive)return;
   if(results[0].status==="fulfilled")setConfig(results[0].value);
+  else if(results[1].status==="rejected")setError("Sign-in options could not load. Refresh this page to try again.");
   if(results[1].status==="fulfilled")setVerified(results[1].value.email);
  }).finally(()=>{if(alive)setChecking(false)});return()=>{alive=false}},[]);
  useEffect(()=>{
