@@ -10,12 +10,26 @@ async function read(url){
  assert.ok(response.ok,new URL(url).pathname+' returned '+response.status);
  return response;
 }
-const deadline=Date.now()+420000;
+const start=Date.now();
+const deadline=start+420000;
+let requested=false;
 for(;;){
  try{
   const health=await read(backend+'/api/health');
   assert.equal((await health.json()).ok,true);
-  assert.equal(health.headers.get('x-store-revision'),expected,'Render revision mismatch');
+  const revision=health.headers.get('x-store-revision');
+  // Optional fallback only for a healthy service still on an older revision.
+  if(revision!==expected&&!requested&&Date.now()-start>180000&&process.env.RENDER_DEPLOY_HOOK_URL){
+   requested=true;
+   let hook;
+   try{hook=new URL(process.env.RENDER_DEPLOY_HOOK_URL)}catch{throw Error('Invalid deploy hook configuration')}
+   if(hook.origin!=='https://api.render.com'||hook.pathname!=='/deploy/srv-dcciesmc6qcc73drqgk0')throw Error('Incorrect deploy hook configuration');
+   const result=await fetch(hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000)}).catch(()=>null);
+   console.log(result?.ok?'Requested Render fallback deploy':'Render fallback request failed');
+  }
+  assert.equal(revision,expected,'Render revision mismatch');
+  const frontend=await read(origin+'/store-revision.txt?release='+expected);
+  assert.ok((await frontend.text()).trim()===expected,'Vercel revision mismatch');
   const proxy=await read(origin+'/api/health');
   assert.equal(proxy.headers.get('x-store-revision'),expected,'Storefront API revision mismatch');
   assert.equal((await proxy.json()).ok,true);
