@@ -33,6 +33,7 @@ import "./compact-shop.css";
 import "./product-page.css";
 import "./storefront-layout.css";
 import "./atelier-storefront.css";
+import "./phase-49-storefront.css";
 
 class RouteBoundary extends React.Component {
  state={failed:false};
@@ -286,8 +287,6 @@ useEffect(()=>{
  return()=>window.removeEventListener("scroll",scroll);
 },[]);
 const orderableProducts=products.filter(availableForCOD);
-const heroAttars=orderableProducts.filter(p=>["Floral","Earthy","Woody","Musk","Spiced"].includes(p.category));
-const heroProduct=heroAttars.find(p=>p.featured&&p.imageUrl)||heroAttars.find(p=>p.imageUrl)||heroAttars.find(p=>p.featured)||heroAttars[0]||orderableProducts.find(p=>p.featured&&p.imageUrl)||orderableProducts.find(p=>Boolean(p.imageUrl))||orderableProducts[0];
 const actualBestSellers=bestSellerCodes.map(code=>products.find(p=>p.code===code)).filter(Boolean).slice(0,4);
 const ranked=new Set(actualBestSellers.map(p=>p.code));
 const newArrivals=products.filter(p=>!ranked.has(p.code)&&p.createdAt&&!Number.isNaN(Date.parse(p.createdAt))).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
@@ -295,9 +294,9 @@ const inArrivals=new Set(newArrivals.map(p=>p.code));
 const orderableFeatured=[...orderableProducts.filter(p=>p.featured),...orderableProducts.filter(p=>!p.featured)].filter(p=>!ranked.has(p.code)&&!inArrivals.has(p.code)).slice(0,4);
 const categoriesWithProducts=familyDetails.map(([name,sub,symbol])=>({name,sub,symbol,count:products.filter(p=>matchesCategory(p,name)).length,display:businessInfo?.categories?.find(cat=>cat.name===name)}));
 const visibleHomeCollections=homeCollections.map(collection=>({...collection,display:businessInfo?.categories?.find(cat=>cat.name===collection.name),count:products.filter(p=>matchesCategory(p,collection.name)&&businessInfo?.categories?.find(cat=>cat.name===p.category)?.enabled!==false).length})).filter(c=>c.count>0&&c.display?.enabled!==false);
-// The three signature styles in the requested reference correspond to these existing merchant SKUs.
+// Prioritize the existing signature SKUs, then fill the four-card row from the live catalogue.
 // Keep live catalog names, actual prices, and admin-selected photography authoritative.
-const signaturePicks=[...new Map([...["SV-006","SV-001","SV-005"].map(code=>products.find(p=>p.code===code)),...actualBestSellers,...orderableFeatured,...newArrivals,...products].filter(Boolean).map(p=>[p.code,p])).values()].slice(0,3);
+const signaturePicks=[...new Map([...["SV-006","SV-001","SV-005"].map(code=>products.find(p=>p.code===code)),...actualBestSellers,...orderableFeatured,...newArrivals,...products].filter(Boolean).map(p=>[p.code,p])).values()].slice(0,4);
 const savedProducts=useMemo(()=>resolveCodes(wishlist,products),[wishlist,products]);
 const recentlyViewed=useMemo(()=>resolveCodes(recent,products).slice(0,6),[recent,products]);
 function toggleSaved(e,code){e.stopPropagation();setWishlist(current=>toggleWishlist(current,code))}
@@ -352,7 +351,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
  const details=e.target.closest("details");
  e.currentTarget.querySelectorAll("details[open]").forEach(d=>{if(d!==details||e.target.closest("a"))d.open=false});
  if(e.target.closest("a"))setMenu(false);
-}}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Collections"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0&&c.display?.enabled!==false).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} aria-current={page===key&&(key!=="shop"||category==="All")?"page":undefined} className={page===key&&(key!=="shop"||category==="All")?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>Saved order references</a></div></details></nav></header></>}
+}}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Packaging"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0&&c.display?.enabled!==false).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} aria-current={page===key&&(key!=="shop"||category==="All")?"page":undefined} className={page===key&&(key!=="shop"||category==="All")?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>Saved order references</a></div></details></nav></header></>}
 <main id="sv-main" tabIndex={-1} style={page==="product"?{minHeight:"100vh"}:undefined}>
 {loadingCatalogue&&slowStart&&["shop","product","home","wishlist","cart","gallery"].includes(page)&&<p role="status" style={{textAlign:"center",padding:"12px 16px",background:"#faf5e9",color:"#204537"}}>Still loading the collection. This can take a minute. You can stay on this page.</p>}
 <RouteBoundary key={page}><React.Suspense fallback={<p role="status" className="section-block">Loading page…</p>}>
@@ -372,26 +371,27 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 }} cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>)}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
-<section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><picture>{import.meta.env.PROD&&<source type="image/avif" srcSet="/campaign/palace-hero-mobile.avif 768w, /campaign/palace-hero.avif 1439w" sizes="100vw"/>}<img className="sv-reference-hero-photo" src="/campaign/palace-hero.webp" srcSet="/campaign/palace-hero-mobile.webp 768w, /campaign/palace-hero.webp 1439w" sizes="100vw" width="1439" height="810" alt="Illustrative Indian palace garden with attar bottles, copper vessels and rose petals" fetchPriority="high" loading="eager" decoding="async"/></picture></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative campaign</small></div><div className="hero-copy"><h1>Fragrance rooted <em>in heritage.</em></h1><p className="hero-lead">Explore Indian attars, rose water and incense.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection <span aria-hidden="true">→</span></a></div></div></section>}
+<section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><picture>{import.meta.env.PROD&&<source type="image/avif" srcSet="/campaign/palace-hero-mobile.avif 768w, /campaign/palace-hero.avif 1439w" sizes="(max-width: 800px) 100vw, 58vw"/>}<img className="sv-reference-hero-photo" src="/campaign/palace-hero.webp" srcSet="/campaign/palace-hero-mobile.webp 768w, /campaign/palace-hero.webp 1439w" sizes="(max-width: 800px) 100vw, 58vw" width="1439" height="810" alt="Illustrative Indian palace garden with attar bottles, copper vessels and rose petals" fetchPriority="high" loading="eager" decoding="async"/></picture></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative campaign</small></div><div className="hero-copy"><h1>Fragrance rooted <em>in heritage.</em></h1><p className="hero-lead">Explore Indian attars, rose water and incense.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection <span aria-hidden="true">→</span></a></div></div></section>}
 
-<section className="section-block sv-retail-categories"><div className="section-intro"><h2>Explore Our <em>Collections</em></h2><p className="sv-category-disclosure">Illustrative collection imagery</p></div>
+<section className="section-block sv-retail-categories"><div className="section-intro"><h2>Shop by <em>Category</em></h2><p className="sv-category-disclosure">Illustrative collection imagery</p></div>
 {loadingCatalogue?<p className="sv-load-note" role="status">Loading collections…</p>:offlineCatalogue?<p role="alert">Collections are unavailable. <button className="outline" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry</button></p>:null}
 <div className="sv-retail-category-grid" aria-busy={loadingCatalogue}>{loadingCatalogue?Array.from({length:4},(_,i)=><div className="sv-category-skeleton" key={i} aria-hidden="true"><span/><span/></div>):visibleHomeCollections.map(item=>{
 const merchantPhoto=!searchThumbnail(item.display?.imageUrl)&&item.display?.imageUrl;
 return <button type="button" className="sv-retail-category" key={item.name} onClick={()=>shopFamily(item.name)}><img className="sv-retail-category-photo" src={merchantPhoto||item.photo} width="600" height="750" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{if(e.currentTarget.getAttribute("src")!==item.photo)e.currentTarget.src=item.photo;else e.currentTarget.style.visibility="hidden"}}/><strong>{item.label}</strong></button>;
 })}</div></section>
 <section className="section-block sv-signature-section"><div className="section-intro"><h2>Signature <em>Fragrances</em></h2></div>
-{loadingCatalogue?<div className="sv-signature-grid" role="status" aria-label="Loading fragrances">{Array.from({length:3},(_,i)=><div className="sv-product-skeleton" key={i}><div/><span/><span/></div>)}</div>:offlineCatalogue?<div className="sv-retail-stock-empty" role="status"><h3>Products are temporarily unavailable</h3><button className="outline" type="button" onClick={()=>setCatalogueAttempt(n=>n+1)}>Retry loading products ↻</button></div>:signaturePicks.length?<div className="sv-signature-grid">{signaturePicks.map(p=>{
+{loadingCatalogue?<div className="sv-signature-grid" role="status" aria-label="Loading fragrances">{Array.from({length:4},(_,i)=><div className="sv-product-skeleton" key={i}><div/><span/><span/></div>)}</div>:offlineCatalogue?<div className="sv-retail-stock-empty" role="status"><h3>Products are temporarily unavailable</h3><button className="outline" type="button" onClick={()=>setCatalogueAttempt(n=>n+1)}>Retry loading products ↻</button></div>:signaturePicks.length?<div className="sv-signature-grid">{signaturePicks.map(p=>{
  const packs=sellableSizes(p);
  const saved=wishlist.includes(p.code);
  const price=packs.length?Math.min(...packs.map(size=>p.prices[size])):null;
  return <article className="sv-signature-card" key={p.code}>
   <a href={productPath(p.code)} aria-label={"View "+p.name} onClick={e=>{if(e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();choose(p)}}}>
-   <div className="sv-signature-photo"><ProductVisual product={p} photoCodes={photoCodes} imageSizes="(max-width: 700px) 46vw, (min-width: 1400px) 422px, 31vw"/></div>
+   <div className="sv-signature-photo"><ProductVisual product={p} photoCodes={photoCodes} imageSizes="(max-width: 700px) 46vw, (max-width: 1023px) 31vw, 24vw"/></div>
    <div className="sv-signature-copy">
     <span className="sv-family-label">{p.category}</span>
     <h3>{p.name}</h3>
-    <div className="sv-signature-meta"><span>{price===null?(p.showPrice?"Sold out":"Price on request"):<>{packs.length>1&&<small>From </small>}{currency(price)}</>}</span><span aria-hidden="true">↗</span></div>
+    <div className="sv-signature-meta"><span>{price===null?(p.showPrice?"Sold out":"Price on request"):<>{packs.length>1&&<small>From </small>}{currency(price)}</>}</span></div>
+    <span className="sv-signature-cta">View product <span aria-hidden="true">→</span></span>
    </div>
   </a>
   <button className="sv-signature-save" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggleSaved(e,p.code)}><Icon name="heart"/></button>
@@ -429,7 +429,7 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 </section>}
 </React.Suspense></RouteBoundary></main>
 {page!=="admin"&&<nav className="sv-mobile-bottom-nav" aria-label="Mobile shopping shortcuts"><a href="#home" aria-current={page==="home"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="home"/></span><span>Home</span></a><a href="#shop" onClick={resetCatalogueFilters} aria-current={page==="shop"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="shop"/></span><span>Shop</span></a><a href="#wishlist" aria-current={page==="wishlist"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="heart"/></span><span>Saved</span>{wishlist.length>0&&<small>{wishlist.length}</small>}</a><a href="#cart" aria-current={page==="cart"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="bag"/></span><span>Bag</span>{cart.length>0&&<small>{cart.reduce((n,line)=>n+line.quantity,0)}</small>}</a><a href="#account" aria-current={page==="account"?"page":undefined}><span className="sv-tab-icon" aria-hidden="true"><Icon name="user"/></span><span>Account</span></a></nav>}
-{page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><p>Indian attars · Gulab Jal · Incense</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#account">My account</a><a href="#gallery">Our collections</a><a href="#about">Our story</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href="#shipping-policy">Delivery coverage and shipping</a><a href="#return-policy">Returns and cancellations</a><a href="#privacy-policy">Privacy policy</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span></div></footer>}
+{page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><p>Indian attars · Gulab Jal · Incense</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#account">My account</a><a href="#gallery">Packaging concepts</a><a href="#about">Our story</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div><div><h3>POLICIES</h3><a href="#shipping-policy">Shipping and delivery</a><a href="#return-policy">Returns and cancellations</a><a href="#privacy-policy">Privacy policy</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span></div></footer>}
 
 </div>}
 createRoot(document.getElementById("root")).render(<App/>);
