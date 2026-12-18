@@ -51,7 +51,14 @@ test("live local checkout through fulfilment, shipping and a printable order cop
   await expect(staff.getByRole("heading",{name:"Business dashboard"})).toBeVisible();
   await btn(staff,"Run checks").click();
   await expect(staff.getByText(/Checkout settings in place/)).toBeVisible();
-  await expect(staff.getByText(/1 of 1 listed products/)).toBeVisible();await fits(staff);
+  // The API adds its standard collections alongside the test product at startup.
+  const catalogue=await page.request.get(origin+"/api/products");
+  expect(catalogue.ok()).toBe(true);
+  const {items}=await catalogue.json();
+  const available=items.filter(p=>p.showPrice&&p.sizes.some(size=>p.availability[size]&&p.maxOrderQuantity[size]>0));
+  expect(available.some(p=>p.code==="TEST-ROSE")).toBe(true);
+  await expect(staff.getByText(available.length+" of "+items.length+" listed products")).toBeVisible();
+  await fits(staff);
   const toggle=btn(staff,"Toggle admin navigation");if(await toggle.isVisible())await toggle.click();
   await staff.getByRole("navigation",{name:"Admin sections"}).getByRole("button",{name:"Orders",exact:true}).click();
   const status=staff.getByLabel("Update order status");
