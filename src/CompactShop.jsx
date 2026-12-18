@@ -10,6 +10,7 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
  const packs=sellableSizes(p);
  const selected=packs.includes(selection)?selection:quickAddVariant(p);
  const quantity=cart.find(line=>line.code===p.code&&line.size===selected)?.quantity||0;
+ const bagCount=cart.reduce((sum,line)=>line.code===p.code?sum+line.quantity:sum,0);
  const remaining=quickAddRemaining(p,selected,cart,{maxUnits:MAX_CART_UNITS,maxLines:MAX_CART_LINES});
  const price=selected?p.prices[selected]:packs.length?Math.min(...packs.map(size=>p.prices[size])):startingPrice(p);
  function follow(event){
@@ -17,21 +18,23 @@ export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,starti
   event.preventDefault();
   choose(p);
  }
- const status=!packs.length?(p.showPrice?"Sold out":"Enquire"):null;
+ const status=!packs.length?(p.showPrice?"Sold out":"Price on request"):null;
  return <article className="sv-tile">
   <div className="tile-media">
    <a className="tile-picture" href={productPath(p.code)} onClick={follow} ><span className="sv-screen-reader">View {p.name}</span>{children}</a>
-   {(status||p.featured)&&<span className="tile-badge">{status||"Featured"}</span>}
+   {(status==="Sold out"||(!status&&p.featured))&&<span className="tile-badge">{status||"Featured"}</span>}
    <button className="tile-heart" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggle(e,p.code)}><Icon name="heart"/></button>
   </div>
   <div className="tile-info">
-   <div className="tile-meta">{p.category}{quantity>0&&<a href="#cart" aria-live="polite">{quantity} in bag</a>}</div>
+   <div className="tile-meta">{p.category}<span role="status">{bagCount>0&&<a href="#cart" aria-label={p.name+", "+bagCount+" in bag. View bag"}>{bagCount} in bag</a>}</span></div>
    <h3><a href={productPath(p.code)} onClick={follow}>{p.name}</a></h3>
    <p>{p.scentProfile?.trim()?<span className="sv-profile-preview">{p.scentProfile.trim()}</span>:inspiration(p)||p.notes}</p>
-   <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}</>}</div>
+   <div className="sv-choice">
+   <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}{selected&&<span className="sv-selected-size"> / {selected}</span>}</>}</div>
    
    <div className="tile-packs" role="group" aria-label={"Pack size for "+p.name}>
     {packs.length?(p.sizes||[]).map(size=><button key={size} type="button" disabled={!packs.includes(size)} aria-pressed={size===selected} onClick={()=>select(size)}>{size}</button>):<small>{p.showPrice?"Currently unavailable":"Ask about availability"}</small>}
+   </div>
    </div>
    {!packs.length?<button className="tile-action secondary" onClick={()=>choose(p)}>View details</button>:
     <button type="button" className="tile-action" disabled={!!selected&&!remaining} onClick={()=>selected?add(p,selected):choose(p)}>

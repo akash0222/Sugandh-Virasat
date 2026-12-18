@@ -488,3 +488,36 @@ test('only home requests the default hero on a fresh page',async({page})=>{
  await expect(page.locator('.sv-reference-hero-photo')).toBeVisible();
  await expect.poll(()=>images.length).toBe(1);
 });
+
+test('signature shopping shows orderable pricing and saves without navigating',async({page})=>{
+ const rose={...items[0],code:'SV-001',availability:{'3 ml':false,'6 ml':true},maxOrderQuantity:{'3 ml':0,'6 ml':3}};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[rose,...items.slice(1)]}}));
+ await page.goto('/');
+ const card=page.locator('.sv-signature-card').filter({hasText:'Fixture Rose'});
+ await expect(card.locator('.sv-signature-meta')).toContainText('₹350');
+ await card.getByRole('button',{name:'Save Fixture Rose to wishlist'}).click();
+ await expect(card.getByRole('button')).toHaveAttribute('aria-pressed','true');
+ for(const width of [320,390,768,1366]){
+  await page.setViewportSize({width,height:840});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  const save=await card.getByRole('button').boundingBox();
+  expect(save.width).toBeGreaterThanOrEqual(44);
+ }
+ await page.getByRole('link',{name:'Shop all fragrances'}).click();
+ await expect(cards(page)).toHaveCount(3);
+ await expect(page.getByRole('button',{name:'Remove Fixture Rose from wishlist'})).toHaveAttribute('aria-pressed','true');
+});
+
+test('catalogue cards retain the bag count across pack choices',async({page})=>{
+ const rose={...items[0],availability:{'3 ml':true,'6 ml':true},maxOrderQuantity:{'3 ml':2,'6 ml':2}};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[rose]}}));
+ await page.goto('/#shop');
+ const tile=page.locator('.sv-tile').first();
+ for(const [size,price,count] of [['3 ml','₹200',1],['6 ml','₹350',2]]){
+  await tile.getByRole('button',{name:size,exact:true}).click();
+  await expect(tile.locator('.tile-price')).toContainText(price+' / '+size);
+  if(count===2)await expect(tile.locator('.tile-meta a')).toHaveText('1 in bag');
+  await tile.getByRole('button',{name:'Add to bag'}).click();
+  await expect(tile.locator('.tile-meta a')).toHaveText(count+' in bag');
+ }
+});
