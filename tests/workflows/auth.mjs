@@ -101,6 +101,16 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   await owner("patch","orders/"+orderId).send({status}).expect(200);
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Delivered"));
  await requestCancel(orderId).expect(409);
+ await owner("get","sales-insights?window=7").expect(200).expect(r=>{
+  const report=r.body.report;
+  assert.equal(report.deliveredOrders,1);
+  assert.equal(report.deliveredOrderValue,195);
+  assert.equal(report.averageDeliveredOrderValue,195);
+  assert.equal(report.trend.reduce((n,row)=>n+row.delivered,0),1);
+  assert.equal(report.orderStatuses.find(row=>row.status==="Delivered").count,1);
+  assert.equal(report.bestSellers.length,1);
+ });
+ await owner("get","sales-insights?window=invalid").expect(400);
  const legacy=await db.collection("orders").insertOne({customerEmail:email,status:"Delivered",total:195,items:[],
   statusHistory:[{status:"Delivered",at:new Date(Date.now()-8*86400000)}]});
  await customer("post","customer/returns").send({orderId:String(legacy.insertedId),reason:"Outside the return period"}).expect(409);
