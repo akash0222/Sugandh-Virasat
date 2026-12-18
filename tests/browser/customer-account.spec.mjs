@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 const email='fixture@example.invalid';
 async function setup(page,{signedIn=true,empty=false,wishlistOffline=false}={}){
+ let book={revision:0,items:[]};
  let verified=signedIn, codes=['TEST-ROSE'];
  const orders=empty?[]:Array.from({length:6},(_,i)=>({id:'FIXTURE-'+String(i+1).padStart(8,'0'),status:i===0?'New':'Shipped',total:260,createdAt:'2026-01-01T10:00:00Z',items:[{name:'Fixture Rose',size:'3 ml',quantity:1}],canRequestCancellation:i===0}));
  const calls=[];
@@ -9,6 +10,10 @@ async function setup(page,{signedIn=true,empty=false,wishlistOffline=false}={}){
   const req=route.request(),path=new URL(req.url()).pathname,method=req.method();
   const ok=json=>route.fulfill({json});
   const fail=(status,error)=>route.fulfill({status,json:{error}});
+  if(verified&&path==='/api/customer/addresses'){
+   if(method==='PUT')book={revision:book.revision+1,items:req.postDataJSON().items};
+   return ok(book);
+  }
   if(method==='GET'){
    if(path==='/api/products')return ok({items:[]});
    if(path==='/api/customer/config')return ok({emailEnabled:true,googleEnabled:false});
@@ -130,4 +135,24 @@ test('Phase 44: saved references and private account history have distinct navig
  await options.getByRole('link',{name:/Account purchase history/}).click();
  await expect(page.getByRole('heading',{name:'Customer sign-in'})).toBeVisible();
  await expect(page.locator('.sv-account-order')).toHaveCount(0);
+});
+
+test('manage delivery addresses and choose a default',async({page})=>{
+ await setup(page);
+ const panel=page.getByRole('region',{name:'Saved delivery addresses'});
+ for(const label of ['Home','Work']){
+  await panel.getByRole('button',{name:'Add address'}).click();
+  for(const [key,value] of Object.entries({label,name:'Test Buyer',phone:'9999999999',pincode:'110001',address:'Test Street 22',city:'Delhi',state:'Delhi'}))await panel.locator('input[name="'+key+'"]').fill(value);
+  await panel.getByRole('button',{name:'Save address'}).click();
+  await expect(panel.getByRole('button',{name:'Edit '+label})).toBeVisible();
+ }
+ await panel.getByRole('button',{name:'Make default'}).click();
+ await expect(panel.locator('article').first()).toContainText('Work');
+ await panel.getByRole('button',{name:'Edit Work'}).click();
+ await panel.getByLabel('Address label').fill('Office');
+ await panel.getByRole('button',{name:'Save address'}).click();
+ page.once('dialog',d=>d.accept());
+ await panel.getByRole('button',{name:'Remove Office'}).click();
+ await expect(panel.locator('article')).toHaveCount(1);
+ await expect(panel.locator('article')).toContainText('Home');
 });

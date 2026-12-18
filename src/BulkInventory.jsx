@@ -8,7 +8,17 @@ const draftFor=p=>({
 const isWholeNumber=value=>/^(?:0|[1-9]\d*)$/.test(String(value))&&Number(value)<=1000000;
 export default function BulkInventory({products,onRefresh}){
  const [open,setOpen]=useState(false),[selected,setSelected]=useState([]),[drafts,setDrafts]=useState({}),[filter,setFilter]=useState(""),[review,setReview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const visible=useMemo(()=>products.filter(p=>(p.name+" "+p.code+" "+p.category).toLowerCase().includes(filter.toLowerCase().trim())),[products,filter]);
+ const [status,setStatus]=useState("all");
+ const visible=useMemo(()=>products.filter(p=>{
+  if(!(p.name+" "+p.code+" "+p.category).toLowerCase().includes(filter.toLowerCase().trim()))return false;
+  if(status==="selected")return selected.includes(p.id);
+  if(status==="untracked")return !p.trackInventory;
+  if(status==="all")return true;
+  return p.active&&p.trackInventory&&(p.sizes||[]).some(size=>{
+   const units=p.stock?.[size]??0;
+   return status==="out"?units===0:units>0&&units<=5;
+  });
+ }),[products,filter,status,selected]);
  const selectedProducts=useMemo(()=>products.filter(p=>selected.includes(p.id)),[products,selected]);
  const changes=useMemo(()=>selectedProducts.filter(p=>{
   const d=drafts[p.id];return d&&(d.trackInventory!==(p.trackInventory===true)||
@@ -61,7 +71,10 @@ export default function BulkInventory({products,onRefresh}){
   {notice&&<p className="sv-alert success" role="status">{notice}</p>}
   {open&&<div id="sv-bulk-inventory-panel" className="sv-bulk-inventory-panel">
    {error&&<p className="sv-alert error" role="alert">{error}</p>}
-   <div className="sv-bulk-inventory-tools"><label>Find product<input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Product name, code or category"/></label><button type="button" className="sv-secondary" disabled={busy||!visible.length} onClick={toggleVisible}>Select / deselect filtered</button><span role="status">{selected.length} of {BULK_INVENTORY_LIMIT} selected · {changes.length} with changes</span><button type="button" className="sv-secondary" disabled={busy||!selected.length} onClick={reset}>Clear selection</button></div>
+   <div className="sv-bulk-inventory-tools"><label>Stock filter<select value={status} onChange={e=>setStatus(e.target.value)}>
+   <option value="all">All products</option><option value="out">Sold-out packs · active</option><option value="low">1–5 left · active</option>
+   <option value="untracked">Tracking off</option><option value="selected">Selected products</option></select></label>
+   <label>Find product<input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Product name, code or category"/></label><button type="button" className="sv-secondary" disabled={busy||!visible.length} onClick={toggleVisible}>Select / deselect filtered</button><span role="status">{visible.length} shown · {selected.filter(id=>!visible.some(p=>p.id===id)).length} selected outside filter · {selected.length} of {BULK_INVENTORY_LIMIT} selected · {changes.length} with changes</span><button type="button" className="sv-secondary" disabled={busy||!selected.length} onClick={reset}>Clear selection</button></div>
    <div className="sv-bulk-inventory-table"><table><thead><tr><th>Select</th><th>Product / pack</th><th>Track stock</th><th>Available quantity</th></tr></thead><tbody>{visible.map(p=>{
     const d=drafts[p.id],checked=selected.includes(p.id);
     return <React.Fragment key={p.id}><tr className={checked?"sv-bulk-inventory-selected":""}><td><input type="checkbox" aria-label={"Select "+p.name} checked={checked} disabled={busy} onChange={()=>toggle(p)}/></td><td><strong>{p.name}</strong><small>{p.code} · {p.category}</small></td><td>{checked?<label className="sv-bulk-tracking"><input type="checkbox" checked={d.trackInventory} disabled={busy} onChange={e=>modify(p.id,{trackInventory:e.target.checked})}/> Enabled</label>:p.trackInventory===true?"Enabled":"Off"}</td><td>{!checked?<span className="sv-stock-summary">{(p.sizes||[]).map(s=>s+": "+(p.trackInventory===true?p.stock?.[s]??0:"—")).join(" · ")}</span>:<div className="sv-bulk-pack-inputs">{(p.sizes||[]).map(size=><label key={size}>{size}<input aria-label={p.name+" "+size+" stock"} type="number" inputMode="numeric" step="1" min="0" max="1000000" value={d.stock[size]??""} disabled={busy||!d.trackInventory} onChange={e=>modify(p.id,{stock:{...d.stock,[size]:e.target.value}})}/></label>)}</div>}</td></tr></React.Fragment>;

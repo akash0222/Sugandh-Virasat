@@ -184,3 +184,19 @@ test('malformed inventory is recoverable without logging out',async({page})=>{
  await expect(page.getByText(/Incomplete list returned/)).toHaveCount(0);
  await expect(page.getByRole('navigation',{name:'Admin sections'})).toBeVisible();
 });
+
+test('filter low packs and inspect catalogue requirements',async({page})=>{
+ await setup(page);
+ await nav(page,'Inventory & Delivery');
+ await page.getByRole('button',{name:'Bulk edit inventory'}).click();
+ await page.getByLabel('Stock filter').selectOption('out');
+ await expect(page.locator('#sv-bulk-inventory-panel tbody tr')).toHaveCount(0);
+ await page.getByLabel('Stock filter').selectOption('low');
+ await expect(page.locator('#sv-bulk-inventory-panel tbody tr')).toHaveCount(1);
+ await page.goto('/#home');
+ await page.reload();
+ await page.goto('/#admin');
+ await nav(page,'Products');
+ await page.getByText(/Photography and product details/).click();
+ await expect(page.getByText('TEST-ROSE-front.jpg')).toBeVisible();
+});

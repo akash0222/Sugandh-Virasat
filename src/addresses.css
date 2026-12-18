@@ -1,0 +1,14 @@
+.site .sv-addresses{background:#fffcf6;border:1px solid #dbceb6;padding:clamp(14px,2vw,24px);margin-block:18px;color:#193829;border-radius:12px;overflow-wrap:anywhere;min-width:0}
+.site .sv-addresses h2,.site .sv-addresses h3{margin:0;font:400 clamp(21px,2vw,29px)/1.2 Georgia,serif}
+.site .sv-addresses p{font:14px/1.55 system-ui;margin:9px 0;color:#47584d}
+.site .sv-addresses article{border-top:1px solid #dbceb6;padding:14px 0}
+.site .sv-addresses small{background:#ede7d5;color:#654917;padding:4px 8px;letter-spacing:.04em;margin-left:10px}
+.site .sv-addresses form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.site .sv-addresses label{display:grid;min-width:0;font:600 13px/1.5 system-ui;gap:4px}
+.site .sv-addresses input,.site .sv-addresses button{min-height:44px;border:1px solid #c5b79e;border-radius:6px;padding:9px 12px;background:white;color:#173a2a;font:500 14px/1.45 system-ui;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.site .sv-addresses input{width:100%;min-width:0;font-size:16px}
+.site .sv-address-actions{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.site .sv-addresses .sv-address-primary,.site .sv-addresses button:hover{background:#193b2e;color:white}
+.site .sv-address-picker button{display:block;width:100%;margin:7px 0;text-align:left}
+.site .sv-addresses [role=alert]{color:#922720}
+.site .sv-addresses :focus-visible{outline:3px solid #a47236;outline-offset:2px}
