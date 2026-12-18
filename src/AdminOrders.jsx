@@ -44,7 +44,7 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
     </select>
    </label>}
    <button type="button" className="sv-secondary" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}>{expanded?"Hide details":"View order details"}</button>
-   {["Confirmed","Packed","Shipped","Delivered"].includes(order.status)&&<a className="sv-secondary sv-invoice-action" href={"/api/admin/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer">View invoice ↗</a>}
+   {["Confirmed","Packed","Shipped","Delivered"].includes(order.status)&&<a className="sv-secondary sv-invoice-action" href={"/api/admin/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer">Print order copy ↗</a>}
    {wa&&<a className="sv-mini-action" href={wa} rel="noopener noreferrer" target="_blank" title="Opens a prepared message; you choose whether to send it">Message on WhatsApp ↗</a>}
   </div>
   {expanded&&<div className="sv-order-expanded">

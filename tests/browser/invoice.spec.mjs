@@ -10,7 +10,8 @@ test("invoice fits small screens, prints line items and hides controls in print"
   headers:{"Content-Security-Policy":"default-src 'none'; style-src 'nonce-fixture'; script-src 'nonce-fixture'"}}));
  await page.addInitScript(()=>{window.print=()=>document.documentElement.dataset.printed="yes"});
  await page.goto("/api/customer/orders/"+order._id+"/invoice");
- await expect(page.getByRole("heading",{name:"Order invoice"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Order copy"})).toBeVisible();
+ await expect(page.getByText(/No GST calculation/)).toBeVisible();
  await expect(page.getByText("₹410.00",{exact:true})).toBeVisible();
  await expect(page.getByText("−₹50.00",{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

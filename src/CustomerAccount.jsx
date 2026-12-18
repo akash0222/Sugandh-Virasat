@@ -20,7 +20,7 @@ function openPanel(id){
  panel.focus({preventScroll:true});
  panel.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
 }
-export default function CustomerAccount(){
+export default function CustomerAccount({onSignedIn}){
  const googleButton=useRef(null);
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
@@ -39,7 +39,7 @@ export default function CustomerAccount(){
    if(!active||!googleButton.current||!window.google?.accounts?.id)return;
    window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
     setBusy(true);setError("");setNotice("");
-    try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active)setVerified(result.email)}
+    try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(result.email);onSignedIn?.()}}
     catch(e){if(active)setError(e.message)}finally{if(active)setBusy(false)}
    }});
    googleButton.current.replaceChildren();
@@ -67,7 +67,7 @@ export default function CustomerAccount(){
  },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
- function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email)})}
+ function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email);onSignedIn?.()})}
  function cancelOrder(id){
   if(!window.confirm("Request cancellation of this order? The store will review it before dispatch."))return;
   run(async()=>{

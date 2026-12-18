@@ -3,10 +3,10 @@ import {emailEnabled,normalizedEmail} from "./customer-accounts.js";
 
 const updates={
  New:"Your cash-on-delivery request has been received and is awaiting confirmation.",
- Confirmed:"Your order has been confirmed. Your order invoice is available in My Account.",
+ Confirmed:"Your order has been confirmed. Your printable order copy is available in My Account.",
  Packed:"Your order has been packed.",
  Shipped:"Your order has shipped. Check My Account for the latest courier details.",
- Delivered:"Your order has been marked delivered. Your invoice is available in My Account.",
+ Delivered:"Your order has been marked delivered. Your printable order copy is available in My Account.",
  Cancelled:"Your order has been cancelled.",
  Dispatch:"Your dispatch details have changed. Check My Account for the latest information.",
  CancellationDeclined:"Your cancellation request was declined. Please contact the store if you need help."
