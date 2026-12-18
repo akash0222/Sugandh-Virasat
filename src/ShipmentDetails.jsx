@@ -30,6 +30,6 @@ export function AccountShipment({order}){
    {order.status==="Shipped"&&!order.dispatch&&<p>Courier details are pending.</p>}
    {order.statusHistory?.length>0&&<ol className="sv-order-timeline">{order.statusHistory.map((event,i)=><li key={i}><strong>{event.status}</strong><time dateTime={event.at}>{new Date(event.at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})} IST</time></li>)}</ol>}
   </details>
-  {canInvoice&&<a href={"/api/customer/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer" className="sv-invoice-action">View invoice ↗</a>}
+  {canInvoice&&<a href={"/api/customer/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer" className="sv-invoice-action">Print order copy ↗</a>}
  </div>;
 }

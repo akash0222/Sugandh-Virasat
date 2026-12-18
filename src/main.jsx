@@ -184,6 +184,8 @@ useEffect(()=>{
 },[page,route.code]);
 const [productQty,setProductQty]=useState(1);
 const customerMenuRef=useRef(null);
+const checkoutSignIn=useRef(false);
+useEffect(()=>{if(page!=="account")checkoutSignIn.current=false},[page]);
 const [photoCodes]=useState(()=>photoManifest.codes.filter(code=>/^SV-(?:00[1-9]|01[0-9]|020)$/.test(code)));
 const [wishlist,setWishlist]=useState(()=>{try{return sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]"))}catch{return []}});
 const [recent,setRecent]=useState(()=>{try{return sanitizeCodes(JSON.parse(localStorage.getItem("sv_recent")||"[]"),RECENT_LIMIT)}catch{return []}});
@@ -358,9 +360,16 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {page==="admin"&&<Admin/>}
 {page==="track-order"&&<OrderTracking/>}
 {page==="my-orders"&&<MyOrders/>}
-{page==="account"&&<CustomerAccount/>}
+{page==="account"&&<CustomerAccount onSignedIn={()=>{
+ if(checkoutSignIn.current&&cart.length&&location.hash==="#account"){
+  checkoutSignIn.current=false;
+  location.replace("#cart");
+ }
+}}/>}
 {page==="wishlist"&&<section className="section-block collection-page"><div className="page-heading"><h1>Your <em>wishlist.</em></h1><p>Your favourites, saved on this device. Use My Account to save or load your wishlist across devices.</p></div>{wishlist.length>0&&waitingForProducts?catalogueNotice:savedProducts.length?<div className="sv-tile-grid">{savedProducts.map(card)}</div>:<div className="empty-feature"><h2>No saved products yet</h2><p>Save favourites while exploring our collection. Unavailable or removed fragrances are automatically omitted.</p><a className="btn" href="#shop">Explore fragrances ↗</a></div>}</section>}
-{page==="cart"&&(cart.length>0&&waitingForProducts?catalogueNotice:<CartCheckout cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>)}
+{page==="cart"&&(cart.length>0&&waitingForProducts?catalogueNotice:<CartCheckout onCheckoutSignIn={event=>{
+ if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey)checkoutSignIn.current=true;
+}} cart={cart} products={products} onChange={setCart} onCompleted={()=>setCart([])}/>)}
 {page==="home"&&<>
 {activeBanners.length?<Campaign items={activeBanners} resetShop={resetCatalogueFilters}/>:
 <section className="hero sv-retail-hero sv-home-campaign"><div className="hero-visual"><CloudCampaignMedia kind="hero" priority><picture>{import.meta.env.PROD&&<source type="image/avif" srcSet="/campaign/palace-hero-mobile.avif 768w, /campaign/palace-hero.avif 1439w" sizes="100vw"/>}<img className="sv-reference-hero-photo" src="/campaign/palace-hero.webp" srcSet="/campaign/palace-hero-mobile.webp 768w, /campaign/palace-hero.webp 1439w" sizes="100vw" width="1439" height="810" alt="Illustrative Indian palace garden with attar bottles, copper vessels and rose petals" fetchPriority="high" loading="eager" decoding="async"/></picture></CloudCampaignMedia><small className="sv-campaign-disclosure">Illustrative campaign</small></div><div className="hero-copy"><h1>Fragrance rooted <em>in heritage.</em></h1><p className="hero-lead">Explore Indian attars, rose water and incense.</p><div className="hero-actions"><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore collection <span aria-hidden="true">→</span></a></div></div></section>}

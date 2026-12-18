@@ -1,20 +1,19 @@
-# Sugandh Virasat release checklist
+# Sugandh Virasat launch guide
 
-## Before deployment
+## Check the store before opening orders
 
-- [ ] Match the release commit to the Vercel preview and the API deployment candidate. Review the diff and record both previous production commit IDs for rollback.
-- [ ] Run the build, dependency audit, browser suite, disposable MongoDB order workflow and mobile Lighthouse tests. Check warnings and compare the three-run medians on both routes with Phase 25.
-- [ ] Verify prices, stock, pack sizes, illustrations and delivery coverage with the merchant. Keep illustration labels until photographs are confirmed. Confirm the privacy notice and the optional measurement wording.
-- [ ] Confirm that the shipping policy and courier estimates use the same starting point and units. The existing policy gives business days after dispatch. Admin estimates use calendar days after order placement. Do not copy those numbers unchanged.
-- [ ] Confirm email delivery, COD fulfilment, cancellation, returns, refunds and staff permissions in staging. Use a controlled test account and disposable order data.
-- [ ] Check the database backup and confirm the API can create the expiry index on field_counts. Deploy the API before the frontend. Confirm the owner report is accessible and anonymous access is denied.
+1. In **Admin → Overview → Launch checks**, select **Run checks**. Review the count of products and packs ready for COD, the sign-in methods, delivery configuration and the three published policy texts. The check only reads settings. A missing optional email provider does not block Google sign-in or COD.
+2. In **Inventory & Delivery**, verify the serviceable PINs, charges, free-delivery threshold and delivery windows. Confirm a supported PIN and an unsupported PIN on the customer site. The shipping policy describes business days after dispatch. Configured estimates use calendar days from order placement. Keep those time periods distinct.
+3. Confirm the current products, sizes, pricing, stock and illustrations. Retain the illustration labels until original photos are available. Review support details, the privacy notice, return terms and optional measurement wording.
+4. In **Business Profile**, verify the display name, seller address, contacts and order reference prefix. New orders capture these fields at checkout. Blank seller fields are omitted on the printed copy. Use **Print order copy** for confirmed, packed, shipped or delivered orders. Only the signed-in buyer, owner or fulfilment staff can access a copy. It shows stored line amounts, shipping, discounts and order total. GST is not calculated. It does not certify payment.
+5. Confirm the database backup and review the production build and API commit IDs. Keep the last known compatible pair available for rollback.
 
-## After deployment
+## Verify a release
 
-- [ ] Verify the exact production commits in Render and Vercel. Check the homepage, one product per category, robots.txt, sitemap.xml and product-sitemap.xml. Compare unique URLs to the active catalogue and inspect canonical links, social previews, offers and breadcrumbs.
-- [ ] Test mobile search, keyboard navigation, add/remove, a serviceable and an unserviceable PIN, and sign-in return. Stop before placing a live order unless the merchant has arranged a controlled purchase.
-- [ ] In Privacy policy, enable performance sharing on a test browser. Reload the homepage, use a control, then hide the tab. Confirm the owner dashboard under Real-user performance shows counts. Disable sharing, reload and confirm no further measurement posts.
-- [ ] Check the owner dashboard daily for the first week. Compare good, needs improvement and poor counts separately for home, shop and product. Investigate a drop in good share alongside release timing, sample counts and device testing.
+- Run the build, dependency audit, browser suite, disposable database workflow and mobile Lighthouse checks. The browser suite uses a separate local store with a temporary database for desktop and mobile checkout. It captures a test sign-in code locally and checks dispatch, order history, printed totals and sign-out. It never needs production accounts.
+- After merging, confirm the release ID in GitHub, Vercel and Render. Check **Production verification** in Actions. It reads the public catalogue, checkout configuration, sign-in configuration, homepage, one product page per category, crawler instructions and sitemaps. Review business warnings separately from deployment health. If a deployment is missing, check the service queue and events before redeploying.
+- Check Google sign-in with a merchant-controlled account and verify return to checkout. Stop before placing a production order unless a controlled purchase has been arranged. If transactional email is enabled, validate the sender with a controlled inbox before relying on it.
+- Review the owner performance dashboard after release. Compare data from the same routes and device classes with prior releases.
 
 ## Measurement scope
 

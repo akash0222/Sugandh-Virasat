@@ -1,4 +1,5 @@
 import "./secondary-pages.css";
+import LaunchChecks from "./LaunchChecks.jsx";
 import FieldReport,{CheckoutReport} from "./FieldReport.jsx";
 import "./admin-workspace.css";
 import {CataloguePlan,PriceReview,PricingPreview,ProductPhotos,ReviewFilters} from "./CatalogueReview.jsx";
@@ -216,6 +217,7 @@ export default function Admin(){
      {message&&<div className="sv-alert success" role="status">{message}<button type="button" onClick={()=>setMessage("")} aria-label="Dismiss notification">×</button></div>}
      {page==="overview"&&<>
       <div className="sv-page-title sv-overview-title"><div><h1>Business dashboard</h1><p>Review business performance and tasks requiring attention.</p></div><button type="button" className="sv-secondary" disabled={busy} onClick={()=>act(()=>load())}>Refresh data</button></div>
+      {adminRole==="owner"&&<LaunchChecks openSection={switchPage}/>}
       {permittedSections.includes("sales")&&<React.Suspense fallback={<p role="status">Loading sales summary…</p>}><SalesInsights period={reportPeriod} onPeriodChange={setReportPeriod} compact refreshKey={reportRefresh} onOpen={()=>switchPage("sales")}/></React.Suspense>}
       {(permittedSections.includes("orders")||(permittedSections.includes("products")&&permittedSections.includes("commerce")))&&<div className="sv-dashboard-panels sv-action-dashboard">
       {permittedSections.includes("orders")&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>ORDER OPERATIONS</small><h2>Orders requiring attention</h2></div><button type="button" className="sv-text-action" onClick={()=>switchPage("orders")}>Manage orders →</button></div>{loadingIssues.some(x=>x.startsWith("/api/admin/orders:"))?<p role="status">Order data unavailable. Refresh to retry.</p>:<><div className="sv-metric-grid">{stat("Loaded orders",metrics.orders,"Up to 200 orders")}{stat("New orders",metrics.newOrders,"Awaiting processing",true)}</div><h3>Recent orders</h3>{[...orders].sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)).slice(0,5).map(o=><div className="sv-activity-row" key={o.id}><div><strong>#{String(o.id).slice(-8).toUpperCase()}</strong><small>{dateLabel(o.createdAt)}</small></div><span className="sv-status">{o.status}</span></div>)}{!orders.length&&<p className="sv-muted">No orders in the current list.</p>}</>}</div>}

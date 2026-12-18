@@ -165,13 +165,13 @@ test('account shows shipment events and a private invoice only after confirmatio
  await setup(page);
  const rows=page.locator('.sv-account-order');
  await expect(rows.first()).toContainText('New');
- await expect(rows.first().getByRole('link',{name:/View invoice/})).toHaveCount(0);
+ await expect(rows.first().getByRole('link',{name:/Print order copy/})).toHaveCount(0);
  const shipped=rows.nth(1);
  await shipped.getByText("Order updates",{exact:true}).click();
  await expect(shipped.getByText('Fixture Express')).toBeVisible();
  await expect(shipped.getByText('IN123')).toBeVisible();
  await expect(shipped.locator('time')).toContainText('IST');
  await expect(shipped.getByRole('link',{name:/Track with courier/})).toHaveAttribute('href','https://courier.example.test/IN123');
- await expect(shipped.getByRole('link',{name:/View invoice/})).toHaveAttribute('href','/api/customer/orders/FIXTURE-00000002/invoice');
+ await expect(shipped.getByRole('link',{name:/Print order copy/})).toHaveAttribute('href','/api/customer/orders/FIXTURE-00000002/invoice');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

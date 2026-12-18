@@ -80,8 +80,16 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   showPrice:true,prices:{[size]:150},sizes:[size],trackInventory:true,stock:{[size]:3}});
  const stock=async()=> (await db.collection("products").findOne({code:sku})).stock[size];
  await db.collection("store_settings").insertOne({_id:"commerce",shipping:{enabled:true,flatRate:45,
-  pincodes:[pincode],zoneText:pincode+",Kannauj,Uttar Pradesh,2,5"}});
+  pincodes:[pincode],zoneText:pincode+",Kannauj,Uttar Pradesh,2,5"},policies:{shipping:"Delivery terms",returns:"Return terms",privacy:"Privacy terms"}});
  await api.get("/api/shipping/check").query({pincode,subtotal:150}).expect(200).expect(r=>assert.equal(r.body.minDays,2));
+ await api.get("/api/admin/launch-checks").expect(401);
+ await owner("get","launch-checks").expect(200).expect("Cache-Control",/no-store/).expect(r=>{
+  assert.equal(r.body.products,1);
+  assert.equal(r.body.packs,1);
+  assert.equal(r.body.blocked,0);
+  assert.ok(!JSON.stringify(r.body).includes(pincode));
+  assert.ok(!JSON.stringify(r.body).includes(email));
+ });
  const payload={name:"Test Buyer",phone:"9999999999",address:"Test Street 123",city:"Kannauj",state:"Uttar Pradesh",
   pincode,items:[{code:sku,size,quantity:1}],requestId:randomUUID(),review:{subtotal:15000,shipping:4500,discount:0,total:19500}};
  const productId=String((await db.collection("products").findOne({code:sku}))._id);
@@ -221,6 +229,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   const token=cookie(await staffLogin(username).expect(200));
   const staff=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",token);
   await staff("get","session").expect(200).expect(r=>{assert.equal(r.body.role,role);assert.deepEqual(r.body.sections,sections)});
+  await staff("get","launch-checks").expect(403);
   await staff("get",invoicePath).expect(role==="fulfillment"?200:403);
   for(const path of Object.values(allowed).flat())await staff("get",path).expect(allowed[role].includes(path)?200:403);
   for(const [method,path] of [["get","field-performance"],["get","reviews"],["patch","reviews/"+pending.body.items[0].id],["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
