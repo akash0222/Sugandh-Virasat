@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import {test,expect} from '@playwright/test';
 const revision='2026-01-01T10:00:00Z';
-async function setup(page,{signedIn=true,photoReview=false,incomplete=false}={}){
+async function setup(page,{signedIn=true,photoReview=false,incomplete=false,role="owner",sales=false}={}){
  let authorized=signedIn;
  let products=[{id:'p1',code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',sizes:['3 ml'],prices:{'3 ml':200},active:true,showPrice:true,trackInventory:true,stock:{'3 ml':2},updatedAt:revision}];
  if(photoReview){
@@ -11,7 +11,7 @@ async function setup(page,{signedIn=true,photoReview=false,incomplete=false}={})
  }
  let orders=[{id:'FIXTURE-00000001',name:'Fixture Customer',status:'New',total:260,subtotal:200,shipping:60,createdAt:revision,items:[{name:'Fixture Rose',size:'3 ml',quantity:1,lineTotal:200}]}];
  let coupons=[],content={announcement:{enabled:false,text:''},banners:[]};
- const writes=[],session={role:'owner',sections:['overview','products','enquiries','orders','commerce','coupons','storefront']};
+ const writes=[],session={role,sections:role==="analyst"?["overview","sales"]:role==="fulfillment"?["overview","orders"]:["overview","products","enquiries","orders","commerce","coupons","storefront",...(sales?["sales"]:[])]};
  await page.route('**/api/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname,method=req.method();
   const ok=json=>route.fulfill({json}),fail=(status,error)=>route.fulfill({status,json:{error}});
@@ -22,6 +22,7 @@ async function setup(page,{signedIn=true,photoReview=false,incomplete=false}={})
   }
   if(!authorized)return fail(401,'Sign in required');
   if(method==='GET'){
+   if(path==='/api/admin/sales-insights')return ok({window:new URL(req.url()).searchParams.get("window"),generatedAt:revision,report:{totalOrders:3,openOrders:1,deliveredOrders:1,cancelledOrders:1,deliveredOrderValue:260,openOrderValue:260,averageDeliveredOrderValue:260,orderStatuses:[{status:"Delivered",count:1,value:260}],trend:[{period:"2026-01-01",orders:3,delivered:1,cancelled:1,deliveredValue:260}],bestSellers:[{name:"Fixture Rose",code:"TEST-ROSE",units:1,value:200}],lowStock:[{name:"Fixture Rose",code:"TEST-ROSE",size:"3 ml",quantity:2}]}});
    if(path==='/api/admin/products'&&incomplete){incomplete=false;return ok({})}
    if(path==='/api/admin/products')return ok({items:products});
    if(path==='/api/admin/orders')return ok({items:orders});
@@ -206,4 +207,31 @@ test('owner can read conversion for opted-in visits',async({page})=>{
  await page.route('**/api/admin/checkout-stats',route=>route.fulfill({json:{opened:10,eligible:6,submitted:4,confirmed:3}}));
  await page.getByText(/Checkout conversion/).click();
  await expect(page.getByText('30.0% of bag visits reached a COD receipt')).toBeVisible();
+});
+
+test('analyst report shows live summaries, date filters and aggregate export',async({page})=>{
+ await setup(page,{role:"analyst"});
+ const summary=page.getByRole('region',{name:'Sales summary'});
+ await expect(summary.getByText('Delivered order value',{exact:true})).toBeVisible();
+ await expect(page.getByText('Loaded products',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Loaded enquiries',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Full sales report →'}).click();
+ await expect(page.getByRole('heading',{name:'Sales & stock insights'})).toBeVisible();
+ const requested=page.waitForRequest(r=>r.url().includes('/api/admin/sales-insights?window=7'));
+ await page.getByLabel('Reporting period').selectOption('7');
+ await requested;
+ await expect(page.getByRole('heading',{name:'Fulfilment status'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Order activity table'})).toContainText('2026-01-01');
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Export CSV'}).click();
+ expect((await download).suggestedFilename()).toBe('sugandh-virasat-sales-7.csv');
+});
+test('fulfilment dashboard does not request or show sales data',async({page})=>{
+ let calls=0;
+ page.on('request',request=>{if(request.url().includes('/api/admin/sales-insights'))calls++});
+ await setup(page,{role:'fulfillment'});
+ await expect(page.getByRole('heading',{name:'Orders requiring attention'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Sales at a glance'})).toHaveCount(0);
+ await expect(page.getByText('Loaded enquiries',{exact:true})).toHaveCount(0);
+ expect(calls).toBe(0);
 });

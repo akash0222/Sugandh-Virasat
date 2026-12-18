@@ -707,11 +707,11 @@ app.get("/api/admin/sales-insights",auth,async(req,res,next)=>{
   if(match===null)return bad(res,"Choose a valid reporting period");
   const db=await database();
   const [facets,stockProducts]=await Promise.all([
-   db.collection("orders").aggregate(orderSalesPipeline(match)).toArray(),
+   db.collection("orders").aggregate(orderSalesPipeline(match,window)).toArray(),
    db.collection("products").find({active:true,trackInventory:true},{projection:{_id:0,code:1,name:1,sizes:1,stock:1,active:1,trackInventory:1}}).toArray()
   ]);
   res.set("Cache-Control","no-store");
-  res.json({window,report:summarizeSales(facets[0],lowStockProducts(stockProducts))});
+  res.json({window,generatedAt:new Date().toISOString(),report:summarizeSales(facets[0],lowStockProducts(stockProducts))});
  }catch(e){next(e)}
 });
 app.get("/api/admin/customers",auth,async(req,res,next)=>{

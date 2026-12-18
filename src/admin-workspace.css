@@ -393,3 +393,27 @@
 .sv-admin :is(button,a,input,select,textarea):focus-visible{outline:2px solid #96713d;outline-offset:3px}
 .sv-admin .sv-sidebar :is(button,a):focus-visible{outline-color:#e6cc91}
 @media(max-width:800px){.sv-admin .sv-panel{padding:16px}.sv-admin .sv-page-title{flex-wrap:wrap;gap:12px}.sv-admin .sv-metric{padding:14px}.sv-admin .sv-metric strong{font-size:clamp(24px,6vw,36px)}}
+
+/* Phase 47C • reporting and role-aware overview */
+.sv-admin .sv-overview-title{margin-bottom:22px;border-bottom:1px solid #ded9ce;padding-bottom:18px}
+.sv-admin .sv-sales-compact{margin-bottom:26px}
+.sv-admin .sv-report-title{align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.sv-admin .sv-report-title h2,.sv-admin .sv-report-panels h2{font-size:20px;color:#102d23;margin:0 0 8px;font-weight:600}
+.sv-admin .sv-report-title p,.sv-admin .sv-report-panels .sv-muted{color:#526157;font-size:13px}
+.sv-admin .sv-sales-toolbar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px}
+.sv-admin .sv-sales-toolbar label{display:grid;gap:5px;font-size:12px;font-weight:650}
+.sv-admin .sv-sales-toolbar select{border:1px solid #b9b5a9;border-radius:5px;background:white;padding:8px;min-height:44px;color:#102d23}
+.sv-admin .sv-report-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;margin-bottom:18px}
+.sv-admin .sv-report-metrics .sv-metric{min-width:0;padding:16px}
+.sv-admin .sv-report-metrics .sv-metric strong{font-size:clamp(23px,2.5vw,30px);overflow-wrap:anywhere}
+.sv-admin .sv-report-panels{grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));margin-bottom:18px;align-items:start}
+.sv-admin .sv-report-panels table{width:100%;min-width:390px;font-size:13px}
+.sv-admin .sv-report-panels th[scope=row]{text-align:left;white-space:nowrap}
+.sv-admin .sv-report-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain}
+.sv-admin .sv-report-scroll thead{position:sticky;top:0;z-index:1}
+.sv-admin .sv-report-status{margin:14px 0}
+.sv-admin .sv-report-status>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#33483b;font-size:13px}
+.sv-admin .sv-report-bar{display:block;min-width:70px;height:7px;background:#e9e4d8;border-radius:4px;margin:6px 0;overflow:hidden}
+.sv-admin .sv-report-bar i{display:block;height:100%;background:#3b6a50;border-radius:4px}
+.sv-admin .sv-report-scroll:focus-visible,.sv-admin .sv-report-panels .sv-table-wrap:focus-visible{outline:2px solid #96713d;outline-offset:2px}
+@media(max-width:570px){.sv-admin .sv-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-admin .sv-report-metrics .sv-metric{padding:12px}.sv-admin .sv-report-metrics .sv-metric strong{font-size:clamp(19px,5vw,24px)}.sv-admin .sv-sales-toolbar{width:100%}.sv-admin .sv-sales-toolbar label{width:100%}}
