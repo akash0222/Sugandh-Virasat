@@ -1,12 +1,12 @@
 import {defineConfig,loadEnv} from "vite";
 
 // Keep the JSX and hooks API shared across storefront and admin.
-export default defineConfig(({mode})=>{
+export default defineConfig(({mode,command})=>{
  const env=loadEnv(mode,process.cwd(),"VITE_");
- const customHero=env.VITE_HERO_IMAGE_URL||env.VITE_HERO_VIDEO_URL;
+ const skipHeroHint=command==="serve"||env.VITE_HERO_IMAGE_URL||env.VITE_HERO_VIDEO_URL;
  return {
  plugins:[{name:"campaign-hint",transformIndexHtml(html){
-  return customHero?html.replace("<head>",'<head><meta name="custom-campaign" content="true">'):html;
+  return skipHeroHint?html.replace("<head>",'<head><meta name="custom-campaign" content="true">'):html;
  }}],
  resolve:{alias:[
   {find:/^react-dom\/client$/,replacement:"preact/compat/client"},

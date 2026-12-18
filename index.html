@@ -10,7 +10,8 @@
       const hero = document.createElement("link");
       hero.rel = "preload";
       hero.as = "image";
-      hero.imageSrcset = "/campaign/palace-hero-mobile.webp 768w, /campaign/palace-hero.webp 1439w";
+      hero.type = "image/avif";
+      hero.imageSrcset = "/campaign/palace-hero-mobile.avif 768w, /campaign/palace-hero.avif 1439w";
       hero.imageSizes = "100vw";
       hero.fetchPriority = "high";
       document.head.append(hero);
