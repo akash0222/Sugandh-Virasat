@@ -207,7 +207,7 @@ test('a restored bag can be reduced after stock drops by multiple units',async({
 
 test('offline catalogue retry restores a saved cart',async({page})=>{
  await setup(page);
- await page.route('**/api/products',route=>route.fulfill({status:503,json:{}}),{times:1});
+ await page.route('**/api/products',route=>route.fulfill({status:503,json:{}}),{times:3});
  await page.goto('/#cart');
  await page.getByRole('button',{name:'Retry loading products'}).click();
  await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
