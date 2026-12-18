@@ -476,3 +476,18 @@ test('generated product gallery keeps illustrative labels and real merchant imag
  await expect(gallery.getByRole('button',{name:/^Show photo/})).toHaveCount(2);
  await expect(gallery.getByText(/AI-generated/)).toHaveCount(0);
 });
+
+test('startup shortcuts work while CSS is pending and honor a route change',async({page})=>{
+ let release;
+ const pending=new Promise(resolve=>{release=resolve});
+ await page.route('**/assets/index-*.css',async route=>{await pending;await route.continue()});
+ try{
+  await page.goto('/',{waitUntil:'commit'});
+  const shortcuts=page.getByRole('navigation',{name:'Shop shortcuts'});
+  await expect(shortcuts).toBeVisible();
+  await shortcuts.getByText('Shop all products').click({noWaitAfter:true});
+  await expect(page).toHaveURL(/#shop$/);
+ }finally{release()}
+ await expect(cards(page)).toHaveCount(3);
+ await expect(page.locator('link[data-store-style]')).toHaveAttribute('rel','stylesheet');
+});

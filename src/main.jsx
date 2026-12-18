@@ -382,6 +382,28 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><p>Indian attars · Gulab Jal · Incense</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#account">My account</a><a href="#gallery">Our collections</a><a href="#about">Our story</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href="#shipping-policy">Delivery coverage and shipping</a><a href="#return-policy">Returns and cancellations</a><a href="#privacy-policy">Privacy policy</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span></div></footer>}
 
 </div>}
-createRoot(document.getElementById("root")).render(<App/>);
+// Reuse the render-independent style preload before displaying the full store.
+async function startStore(){
+ const styles=document.querySelectorAll("link[data-store-style]");
+ try{
+  await Promise.all(Array.from(styles,link=>new Promise((resolve,reject)=>{
+   link.onload=resolve;
+   link.onerror=reject;
+   link.rel="stylesheet";
+  })));
+ }catch{
+  const status=document.querySelector("#root [role=status]");
+  if(status){
+   status.textContent="The store could not load. Check your connection and ";
+   const retry=document.createElement("button");
+   retry.textContent="Retry";
+   retry.onclick=()=>location.reload();
+   status.append(retry);
+  }
+  return;
+ }
+ createRoot(document.getElementById("root")).render(<App/>);
+}
+startStore();
 
 
