@@ -1,8 +1,17 @@
 import {searchThumbnail} from "./catalogue-media.js";
 import React from "react";
-import {checks,packReview,photosOf,missingDetails} from "./catalogue-review.js";
+import {merchantImages,checks,packReview,photosOf,missingDetails} from "./catalogue-review.js";
 import "./catalogue-review.css";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2}).format(n/100);
+export function CataloguePlan({items}){
+ const rows=items.map(p=>({...p,count:merchantImages(p).length,missing:[...(!p.description?.trim()?["Description"]:[]),...missingDetails(p)]}));
+ return <details className="sv-panel">
+  <summary>Photography and product details · {rows.length} matching products</summary>
+  <p>Use four original views per listing where available. Photograph the front, label, packaging and contents. Check each image against the pack before publishing. Counts include merchant links only and cannot verify authenticity.</p>
+  <div style={{overflowX:"auto"}}><table><thead><tr><th>Product</th><th>Photo links</th><th>Suggested filename</th><th>Details to verify</th></tr></thead>
+  <tbody>{rows.map(p=><tr key={p.id}><td>{p.name} · {p.code}</td><td>{p.count}</td><td>{p.count>=4?"Review gallery":p.code+"-"+["front","label","pack","contents"][p.count]+".jpg"}</td><td>{p.missing.join(", ")||"Review complete fields"}</td></tr>)}</tbody></table></div>
+ </details>
+}
 export function ReviewFilters({products,value,change}){
  return <div className="catalogue-review" role="group" aria-label="Catalogue checks">
   {Object.entries(checks).map(([label,test])=><button key={label} type="button" aria-pressed={value===label} onClick={()=>change(value===label?"":label)}>

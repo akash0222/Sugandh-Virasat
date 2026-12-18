@@ -1,4 +1,5 @@
 import "./secondary-pages.css";
+import Addresses from "./Addresses.jsx";
 import {clearDraft} from "./delivery.js";
 import React,{useEffect,useRef,useState} from "react";
 import {sanitizeCodes} from "./customer-collections.js";
@@ -97,6 +98,7 @@ export default function CustomerAccount(){
     <button type="button" onClick={()=>openPanel("account-wishlist")} className="sv-account-stat"><span aria-hidden="true">♡</span><strong>{wishlistReady?codes.length:"—"}</strong><small>Cloud wishlist items</small><span className="sv-account-stat-link">Manage wishlist ↗</span></button>
     <a href="#my-orders" className="sv-account-stat"><span aria-hidden="true">⌕</span><strong>Track</strong><small>Saved order references</small><span className="sv-account-stat-link">View device references ↗</span></a>
    </div>
+   <Addresses email={verified} key={verified}/>
    <div className="sv-account-dashboard-grid">
     <section tabIndex={-1} id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading||busy} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
      {failedPanels.includes("orders")?<p role="alert">Order history unavailable. Refresh to retry.</p>:ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?orders:orders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>

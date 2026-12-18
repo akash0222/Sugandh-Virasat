@@ -57,7 +57,9 @@ export function ProfilePreview({product}){
 }
 export function Details({product}){
  const label=inspiration(product);
- return <dl className="sv-facts">{label&&<div><dt>Scent inspiration</dt><dd>{label}</dd></div>}{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
+ return <dl className="sv-facts"><div><dt>Product code</dt><dd>{product.code}</dd></div>
+  <div><dt>Collection</dt><dd>{product.category}</dd></div>
+  {product.sizes?.length>0&&<div><dt>Pack options</dt><dd>{product.sizes.join(" · ")}</dd></div>}{label&&<div><dt>Scent inspiration</dt><dd>{label}</dd></div>}{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
 }
 export function Photos({product,children,concept}){
  const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);

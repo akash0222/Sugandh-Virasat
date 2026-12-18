@@ -16,7 +16,11 @@ export function packReview(p){
   return {...pack,alternative:alternatives[0]};
  });
 }
+export function merchantImages(p){
+ return photosOf(p).filter(url=>/^https:\/\//i.test(url)&&!searchThumbnail(url));
+}
 export const checks={
+ "Fewer than 4 photos":p=>merchantImages(p).length<4,
  "Missing photos":p=>!storefrontMedia(p).imageUrl,
  "Search thumbnails":p=>photosOf(p).some(searchThumbnail),
  "Incomplete details":p=>!p.description?.trim()||missingDetails(p).length>0,

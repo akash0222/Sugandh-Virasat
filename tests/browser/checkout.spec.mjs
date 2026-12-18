@@ -212,3 +212,47 @@ test('offline catalogue retry restores a saved cart',async({page})=>{
  await page.getByRole('button',{name:'Retry loading products'}).click();
  await expect(page.locator('.sv-cart-line')).toContainText('Fixture Rose');
 });
+
+test('default delivery and opt-in checkout stages',async({page})=>{
+ await setup(page);
+ const stages=[];
+ await page.addInitScript(()=>localStorage.setItem('sv_checkout_metrics','yes'));
+ await page.route('**/api/checkout-stats',route=>{stages.push(route.request().postDataJSON());return route.fulfill({status:204})});
+ await page.route('**/api/customer/addresses',route=>route.fulfill({json:{revision:1,items:[{label:'Home',name:'Test Buyer',phone:'9999999999',address:'Test Street 22',city:'Delhi',state:'Delhi',pincode:'110001'}]}}));
+ await cart(page);
+ await expect(page.getByLabel('Full name')).toHaveValue('Test Buyer');
+ await expect(place(page)).toBeEnabled();
+ await place(page).click();
+ await expect(page.getByText('Order request received')).toBeVisible();
+ await expect.poll(()=>stages.length).toBe(4);
+ expect(stages.map(x=>Object.keys(x))).toEqual(Array(4).fill(['stage']));
+ expect(stages.map(x=>x.stage).sort()).toEqual(['confirmed','eligible','opened','submitted']);
+});
+
+test('saved addresses respect existing drafts and analytics stay off by default',async({page})=>{
+ await setup(page);
+ const sent=[];
+ await page.addInitScript(()=>sessionStorage.setItem('sv_delivery',JSON.stringify({until:Date.now()+60000,name:'Existing Buyer'})));
+ await page.route('**/api/checkout-stats',route=>{sent.push(route.request().postDataJSON());return route.fulfill({status:204})});
+ await page.route('**/api/customer/addresses',route=>route.fulfill({json:{revision:1,items:[{label:'Home',name:'Saved Buyer',phone:'9999999999',address:'Test Street 22',city:'Delhi',state:'Delhi',pincode:'110001'}]}}));
+ await cart(page);
+ const saved=page.getByRole('button',{name:/Home · Default/});
+ await expect(saved).toBeVisible();
+ await expect(page.getByLabel('Full name')).toHaveValue('Existing Buyer');
+ await saved.click();
+ await expect(page.getByLabel('Full name')).toHaveValue('Saved Buyer');
+ await expect(place(page)).toBeEnabled();
+ expect(sent).toEqual([]);
+});
+
+test('checkout preference is separate from performance consent',async({page})=>{
+ await setup(page);
+ await page.goto('/#privacy-policy');
+ const consent=page.getByRole('checkbox',{name:/Share checkout stages/});
+ await expect(consent).not.toBeChecked();
+ await consent.check();
+ await page.reload();
+ await expect(consent).toBeChecked();
+ await expect(page.getByRole('checkbox',{name:/Share performance measurements/})).not.toBeChecked();
+ await consent.uncheck();
+});

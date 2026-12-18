@@ -1,4 +1,27 @@
 import React,{useState} from "react";
+export function CheckoutReport(){
+ const [data,setData]=useState(null),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+ async function refresh(){
+  setBusy(true);setFailed(false);
+  try{
+   const response=await fetch("/api/admin/checkout-stats",{cache:"no-store",signal:AbortSignal.timeout?.(20000)});
+   if(!response.ok)throw Error();
+   const result=await response.json();
+   if(!["opened","eligible","submitted","confirmed"].every(key=>Number.isSafeInteger(result[key])))throw Error();
+   setData(result);
+  }catch{setFailed(true)}finally{setBusy(false)}
+ }
+ return <details className="sv-panel" onToggle={e=>{if(e.currentTarget.open&&!data&&!busy)refresh()}}>
+  <summary>Checkout conversion · Last 28 days</summary>
+  <p>Opted-in visits only. Each stage counts once per visit to a non-empty bag. Reloads count as new visits. These browser estimates can differ from order records.</p>
+  {busy?<p role="status">Loading checkout activity…</p>:failed?<p role="alert">Checkout activity unavailable.</p>:data&&<>
+   <h3>{data.opened?((100*data.confirmed/data.opened).toFixed(1)+"% of bag visits reached a COD receipt"):"No shared bag visits yet"}</h3>
+   {[["opened","Bag opened"],["eligible","Delivery available"],["submitted","Order submitted"],["confirmed","Receipt shown"]].map(([key,label])=>
+    <div className="sv-activity-row" key={key}><span>{label}</span><strong>{data[key]}</strong></div>)}
+  </>}
+  <button type="button" className="sv-secondary" onClick={refresh} disabled={busy}>Refresh checkout activity</button>
+ </details>
+}
 export default function FieldReport(){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  async function load(){
