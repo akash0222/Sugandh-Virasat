@@ -1,3 +1,4 @@
+import "./secondary-pages.css";
 import FieldReport from "./FieldReport.jsx";
 import "./admin-workspace.css";
 import {PriceReview,PricingPreview,ProductPhotos,ReviewFilters} from "./CatalogueReview.jsx";

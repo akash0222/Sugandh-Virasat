@@ -1,3 +1,4 @@
+import "./secondary-pages.css";
 import {clearDraft} from "./delivery.js";
 import React,{useEffect,useRef,useState} from "react";
 import {sanitizeCodes} from "./customer-collections.js";

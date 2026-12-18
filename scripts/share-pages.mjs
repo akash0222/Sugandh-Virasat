@@ -46,6 +46,12 @@ async function card(code,name,id=code){
 }
 async function build(){
  const html=await readFile('dist/index.html','utf8');
+ // Retain the existing crop and dimensions for each hero variant.
+ for(const name of ['palace-hero-mobile','palace-hero']){
+  const file='dist/campaign/'+name;
+  const result=await sharp(file+'.webp').avif({quality:52,effort:6}).toFile(file+'.avif');
+  console.log(name,'AVIF bytes',result.size);
+ }
  await mkdir('dist/share',{recursive:true});
  await mkdir('dist/catalogue',{recursive:true});
  await card('SV-001','Indian attars — and incense','store');

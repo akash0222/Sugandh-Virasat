@@ -1,3 +1,4 @@
+import "./secondary-pages.css";
 import "./checkout-guide.css";
 import {lifestyleConcept} from "./catalogue-media.js";
 import {localImageProps} from "./responsive-images.js";

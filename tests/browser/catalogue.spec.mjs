@@ -476,3 +476,15 @@ test('generated product gallery keeps illustrative labels and real merchant imag
  await expect(gallery.getByRole('button',{name:/^Show photo/})).toHaveCount(2);
  await expect(gallery.getByText(/AI-generated/)).toHaveCount(0);
 });
+
+test('only home requests the default hero on a fresh page',async({page})=>{
+ const images=[];
+ page.on('request',request=>{
+  if(request.url().includes('/campaign/palace-hero'))images.push(request.url());
+ });
+ await shop(page);
+ expect(images).toEqual([]);
+ await page.goto('/');
+ await expect(page.locator('.sv-reference-hero-photo')).toBeVisible();
+ await expect.poll(()=>images.length).toBe(1);
+});

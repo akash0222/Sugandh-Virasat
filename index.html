@@ -4,6 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
+    // Match the default hero's responsive candidates without fetching it on other routes.
+    if (location.pathname === "/" && (!location.hash || location.hash === "#home")
+        && !document.querySelector('meta[name="custom-campaign"]')) {
+      const hero = document.createElement("link");
+      hero.rel = "preload";
+      hero.as = "image";
+      hero.type = "image/avif";
+      hero.imageSrcset = "/campaign/palace-hero-mobile.avif 768w, /campaign/palace-hero.avif 1439w";
+      hero.imageSizes = "100vw";
+      hero.fetchPriority = "high";
+      document.head.append(hero);
+    }
     // Start the public request during parsing. React consumes it once, then revalidates normally.
     if (!location.hash || location.hash === "#home" || location.hash === "#shop") {
       window.svInitialCatalogue = fetch("/api/products",{cache:"no-store",signal:AbortSignal.timeout?.(45000)})

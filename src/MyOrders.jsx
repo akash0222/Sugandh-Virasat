@@ -1,3 +1,4 @@
+import "./secondary-pages.css";
 import React,{useState} from "react";
 import {cleanReference,readReferences,addReference,removeReference,writeReferences} from "./order-references.js";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)||0);
