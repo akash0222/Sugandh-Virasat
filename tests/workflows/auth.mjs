@@ -16,11 +16,16 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  Object.assign(process.env,{MONGODB_URI:uri,MONGODB_DB_NAME:"workflow_test",SESSION_SECRET:randomUUID(),
   ADMIN_USERNAME:"testowner",ADMIN_PASSWORD_HASH:await bcrypt.hash(password,8),
   RESEND_API_KEY:"local-only",RESEND_FROM_EMAIL:"store@example.test",PAYMENT_TEST_EMAIL:""});
- let code;
+ let code,failMail=false;
+ const messages=[];
  t.mock.method(globalThis,"fetch",async(url,init)=>{
   assert.equal(url,"https://api.resend.com/emails");
   const message=JSON.parse(init.body);
   assert.deepEqual(message.to,[email]);
+  if(message.subject.includes("Order #")){
+   messages.push({message,key:init.headers["Idempotency-Key"]});
+   return Response.json({ok:!failMail},{status:failMail?503:200});
+  }
   code=message.text.match(/\b\d{6}\b/)[0];
   return Response.json({ok:true});
  });
@@ -84,10 +89,17 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await editStock(99).expect(409);
  assert.equal(await stock(),3);
  await customer("post","customer/reviews").send({code:sku,rating:5,text:"Before delivery fixture review"}).expect(403);
- const order=await customer("post","orders").send(payload).expect(201);
+ const optedIn={...payload,emailUpdates:true};
+ const order=await customer("post","orders").send(optedIn).expect(201);
  const {orderId,total}=order.body;
  assert.equal(total,195);
- await customer("post","orders").send(payload).expect(200).expect(r=>assert.equal(r.body.orderId,orderId));
+ await customer("post","orders").send(optedIn).expect(200).expect(r=>assert.equal(r.body.orderId,orderId));
+ assert.equal(messages.length,1);
+ assert.equal(order.body.emailStatus,"accepted");
+ const invoicePath="orders/"+orderId+"/invoice";
+ await api.get("/api/customer/"+invoicePath).expect(401);
+ await customer("get","customer/"+invoicePath).expect(409);
+ await api.get("/api/admin/"+invoicePath).expect(401);
  assert.equal(await stock(),2);
  await owner("get","orders").expect(200).expect(r=>assert.equal(r.body.items.length,1));
  const requestCancel=id=>customer("post","customer/orders/"+id+"/cancellation").send({});
@@ -97,8 +109,35 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await owner("patch","orders/"+orderId).send({action:"declineCancellation"}).expect(200);
  await owner("patch","orders/"+orderId).send({action:"approveCancellation"}).expect(409);
  assert.equal(await stock(),2);
- for(const status of ["Confirmed","Packed","Shipped","Delivered"])
+ failMail=true;
+ await owner("patch","orders/"+orderId).send({status:"Confirmed"}).expect(200);
+ const failed=(await owner("get","orders").expect(200)).body.items[0];
+ assert.equal(failed.emailNotice.state,"failed");
+ failMail=false;
+ const retryPath="orders/"+orderId+"/retry-email";
+ await owner("post",retryPath).send({key:failed.emailNotice.key}).expect(200);
+ assert.equal(messages.at(-1).key,messages.at(-2).key);
+ await owner("post",retryPath).send({key:failed.emailNotice.key}).expect(409);
+ const shipment={trackingNumber:"TRACK123",trackingUrl:"https://example.test/tracking",courier:"Test courier"};
+ await owner("patch","orders/"+orderId+"/dispatch").send(shipment).expect(200);
+ const beforeRepeat=messages.length;
+ await owner("patch","orders/"+orderId+"/dispatch").send(shipment).expect(200);
+ assert.equal(messages.length,beforeRepeat);
+ for(const status of ["Packed","Shipped","Delivered"])
   await owner("patch","orders/"+orderId).send({status}).expect(200);
+ assert.equal(messages.length,beforeRepeat+3);
+ await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].dispatch.trackingNumber,"TRACK123"));
+ for(const invoice of [customer("get","customer/"+invoicePath),owner("get",invoicePath)]){
+  await invoice.expect(200).expect("Cache-Control",/no-store/).expect("Content-Type",/text\/html/).expect(r=>{
+   assert.ok(r.text.includes("SV-"+orderId.toUpperCase()));
+   assert.ok(r.text.includes("Test Rose"));
+   assert.ok(r.text.includes("₹195.00"));
+   assert.ok(!r.text.includes(email));
+  });
+ }
+ const another=await db.collection("orders").insertOne({status:"Delivered",customerEmail:"other@example.test",items:[],total:0});
+ await customer("get","customer/orders/"+another.insertedId+"/invoice").expect(404);
+ await db.collection("orders").deleteOne({_id:another.insertedId});
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Delivered"));
  await requestCancel(orderId).expect(409);
  await owner("get","sales-insights?window=7").expect(200).expect(r=>{
@@ -142,7 +181,9 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   await owner("patch","returns/"+id).send(body).expect(200);
  assert.equal(await stock(),3);
  await customer("get","customer/returns").expect(200).expect(r=>assert.equal(r.body.items[0].status,"Refunded"));
+ const mailCount=messages.length;
  const cancel=await customer("post","orders").send({...payload,requestId:randomUUID()}).expect(201);
+ assert.equal(messages.length,mailCount);
  await requestCancel(cancel.body.orderId).expect(201);
  await owner("get","orders").expect(200).expect(r=>assert.equal(r.body.items[0].cancellation.status,"Requested"));
  await owner("patch","orders/"+cancel.body.orderId).send({action:"approveCancellation"}).expect(200);
@@ -179,6 +220,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   const token=cookie(await staffLogin(username).expect(200));
   const staff=(method,path)=>api[method]("/api/admin/"+path).set("Cookie",token);
   await staff("get","session").expect(200).expect(r=>{assert.equal(r.body.role,role);assert.deepEqual(r.body.sections,sections)});
+  await staff("get",invoicePath).expect(role==="fulfillment"?200:403);
   for(const path of Object.values(allowed).flat())await staff("get",path).expect(allowed[role].includes(path)?200:403);
   for(const [method,path] of [["get","field-performance"],["get","reviews"],["patch","reviews/"+pending.body.items[0].id],["get","staff"],["post","staff"],["patch","staff/"+staffId],["get","coupons"],["post","coupons"],["patch","coupons/TEST10"],["get","returns"],["get","activity"],["put","store-settings"],["put","business-settings"],["put","storefront/content"],["delete","products/"+staffId],["delete","enquiries/"+staffId]]){
    await staff(method,path).expect(403);

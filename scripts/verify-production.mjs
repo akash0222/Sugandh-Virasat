@@ -38,6 +38,12 @@ for(;;){
   assert.ok((await (await read(origin+'/api/storefront-config')).json()) instanceof Object);
   const home=await (await read(origin)).text();
   assert.match(home,/id="root"/);
+  const uniqueCodes=new Set(items.map(p=>p.code));
+  assert.equal(uniqueCodes.size,items.length,'Duplicate product codes');
+  assert.ok(items.every(p=>typeof p.code==='string'&&p.code.trim()&&typeof p.name==='string'&&p.name.trim()),'Catalogue product name or code missing');
+  const authConfig=await (await read(origin+'/api/customer/config')).json();
+  assert.equal(typeof authConfig.emailEnabled,'boolean','Customer sign-in configuration unavailable');
+  console.log('Email provider configured:',authConfig.emailEnabled);
   const code=encodeURIComponent(items[0].code);
   await read(origin+'/product/'+code);
   await read(origin+'/product-sitemap.xml');

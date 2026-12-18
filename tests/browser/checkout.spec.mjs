@@ -1,13 +1,13 @@
 import {test,expect} from '@playwright/test';
 const product={code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',notes:'Rose petals',active:true,showPrice:true,trackInventory:true,sizes:['3 ml'],prices:{'3 ml':200},availability:{'3 ml':true},maxOrderQuantity:{'3 ml':3}};
-async function setup(page,{signedIn=true,seed=true,conflict=false}={}){
+async function setup(page,{signedIn=true,seed=true,conflict=false,mail=false}={}){
  const orders=[];
  if(seed)await page.addInitScript(()=>{if(!sessionStorage.getItem('fixture-seeded')){sessionStorage.setItem('sv_cart',JSON.stringify([{code:'TEST-ROSE',size:'3 ml',quantity:1}]));sessionStorage.setItem('fixture-seeded','1')}});
  await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url()),path=url.pathname,method=req.method();
   if(method==='GET'){
    if(path==='/api/products')return route.fulfill({json:{items:[product]}});
-   if(path==='/api/customer/session')return route.fulfill(signedIn?{json:{email:'fixture@example.invalid',paymentTest:false}}:{status:401,json:{}});
+   if(path==='/api/customer/session')return route.fulfill(signedIn?{json:{email:'fixture@example.invalid',paymentTest:false,orderEmailAvailable:mail}}:{status:401,json:{}});
    if(path==='/api/customer/coupon/offers')return route.fulfill({json:{items:[]}});
    if(path==='/api/shipping/check')return route.fulfill({json:url.searchParams.get('pincode')==='110001'?{available:true,shipping:60,city:'New Delhi',state:'Delhi'}:{available:false,reason:'Fixture PIN not serviceable'}});
    if(path==='/api/storefront/bestsellers')return route.fulfill({json:{codes:[]}});
@@ -18,7 +18,7 @@ async function setup(page,{signedIn=true,seed=true,conflict=false}={}){
   }
   if(method==='POST'&&path==='/api/orders'){
    orders.push(req.postDataJSON());
-   return route.fulfill(conflict?{status:409,json:{code:'REVIEW_TOTAL',error:'Order total changed'}}:{json:{orderId:'FIXTURE-ORDER-1',total:210,shipping:60,discount:50}});
+   return route.fulfill(conflict?{status:409,json:{code:'REVIEW_TOTAL',error:'Order total changed'}}:{json:{orderId:mail?'507f1f77bcf86cd799439011':'FIXTURE-ORDER-1',total:210,shipping:60,discount:50}});
   }
   return route.fulfill({status:403,json:{error:'Unmocked API blocked'}});
  });
@@ -255,4 +255,22 @@ test('checkout preference is separate from performance consent',async({page})=>{
  await expect(consent).toBeChecked();
  await expect(page.getByRole('checkbox',{name:/Share performance measurements/})).not.toBeChecked();
  await consent.uncheck();
+});
+
+test('email preference is optional and tracking inherits only the receipt reference',async({page})=>{
+ const orders=await setup(page,{mail:true});await cart(page);await address(page);await coupon(page,'SAVE50');
+ const opt=page.getByRole('checkbox',{name:/Email me order and dispatch updates/});
+ await expect(opt).not.toBeChecked();
+ await opt.check();await place(page).click();
+ await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();
+ expect(orders[0].emailUpdates).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.getByRole('link',{name:/Track order status/}).click();
+ await expect(page.getByLabel('Order reference',{exact:true})).toHaveValue('507f1f77bcf86cd799439011');
+ await expect(page.getByLabel('Checkout phone number')).toHaveValue('');
+ expect(page.url()).not.toContain('507f1f77bcf86cd799439011');
+ await page.route('**/api/orders/track',route=>route.fulfill({json:{order:{id:'507f1f77bcf86cd799439011',status:'Confirmed',createdAt:'2026-01-01T10:00:00Z',items:[],total:210,discount:50,subtotal:200,shipping:60}}}));
+ await page.getByLabel('Checkout phone number').fill('9999999999');
+ await page.getByRole('button',{name:/^Track order/}).click();
+ await expect(page.locator('.sv-tracking-totals')).toContainText('Coupon discount');
 });

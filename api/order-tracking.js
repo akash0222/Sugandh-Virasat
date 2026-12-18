@@ -17,9 +17,9 @@ export function trackingResponse(order,phone){
  const status=statuses.includes(order.status)?order.status:"New";
  return {
   id:String(order._id),status,createdAt:order.createdAt,updatedAt:order.updatedAt,
-  statusHistory:orderHistory(order),dispatch:publicDispatch(order.dispatch),
+  statusHistory:orderHistory(order),dispatch:status==="Cancelled"?null:publicDispatch(order.dispatch),
   paymentMethod:"COD",paymentStatus:order.paymentStatus||"Unpaid",
   items:(order.items||[]).map(line=>({name:line.name,size:line.size,quantity:line.quantity})),
-  subtotal:order.subtotal??order.total,shipping:order.shipping??0,total:order.total
+  subtotal:order.subtotal??(order.total-(order.shipping||0)+(order.discount||0)),discount:order.discount??0,shipping:order.shipping??0,total:order.total
  };
 }

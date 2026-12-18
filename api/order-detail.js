@@ -34,5 +34,6 @@ export function publicDispatch(dispatch){
  if(!dispatch||typeof dispatch!=="object")return null;
  const fields=["estimatedDispatchDate","courier","trackingNumber","trackingUrl"];
  const safe=Object.fromEntries(fields.filter(f=>typeof dispatch[f]==="string"&&dispatch[f]).map(f=>[f,dispatch[f]]));
+ if(safe.trackingUrl&&validateDispatch({trackingUrl:safe.trackingUrl}).error)delete safe.trackingUrl;
  return Object.keys(safe).length?safe:null;
 }

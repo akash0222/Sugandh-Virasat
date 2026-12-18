@@ -215,7 +215,9 @@ test('analyst report shows live summaries, date filters and aggregate export',as
  await expect(summary.getByText('Delivered order value',{exact:true})).toBeVisible();
  await expect(page.getByText('Loaded products',{exact:true})).toHaveCount(0);
  await expect(page.getByText('Loaded enquiries',{exact:true})).toHaveCount(0);
+ await page.getByLabel('Reporting period').selectOption('90');
  await page.getByRole('button',{name:'Full sales report →'}).click();
+ await expect(page.getByLabel('Reporting period')).toHaveValue('90');
  await expect(page.getByRole('heading',{name:'Sales & stock insights'})).toBeVisible();
  const requested=page.waitForRequest(r=>r.url().includes('/api/admin/sales-insights?window=7'));
  await page.getByLabel('Reporting period').selectOption('7');

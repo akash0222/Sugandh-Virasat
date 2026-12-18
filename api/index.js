@@ -1,3 +1,5 @@
+import {installInvoices,invoiceProfile} from "./order-invoice.js";
+import {pendingNotice,deliverNotice} from "./order-notices.js";
 import {installAddresses} from "./address-book.js";
 import {installStats} from "./checkout-stats.js";
 import {measurement,reportPipeline} from "./field-performance.js";
@@ -19,7 +21,7 @@ import { bulkPricePlan } from "./bulk-prices.js";
 import { normalizeOrder,orderStates } from "./orders.js";
 import {trackingInput,trackingResponse} from "./order-tracking.js";
 import {canTransition,canRestockOnCancellation} from "./order-workflow.js";
-import {validateDispatch} from "./order-detail.js";
+import {validateDispatch,publicDispatch,orderHistory} from "./order-detail.js";
 import {defaultCommerce,validateCommerce,shippingQuote,deliveryDetails,stockInput} from "./commerce.js";
 import {normalizedEmail,customerWishlist,customerOrderSummary,emailEnabled,googleEnabled,codeDigest,otpMatches,generateEmailCode,sendEmailCode,verifyGoogleIdToken} from "./customer-accounts.js";
 import {salesWindow,orderSalesPipeline,summarizeSales,lowStockProducts} from "./sales-insights.js";
@@ -215,6 +217,7 @@ app.put("/api/admin/storefront/content",auth,async(req,res,next)=>{
 let minute=0,received=0;
 installStats(app,database,auth,ownerOnly);
 installAddresses(app,customerAuth,database);
+installInvoices(app,{auth,customerAuth,requireId,database});
 app.post("/api/field-performance",async(req,res,next)=>{
  const sample=measurement(req.body);
  if(!sample)return bad(res,"Invalid measurement");
@@ -446,6 +449,12 @@ async function checkout(req,res,next){
   if(requestId){result.order.checkoutRequestId=requestId;result.order.checkoutSignature=signature;}
   // Associate NEW COD orders only with a previously verified customer session.
   result.order.customerEmail=req.customerEmail;
+  const business=await db.collection("store_settings").findOne({_id:"business_profile"},{projection:{profile:1}});
+  result.order.invoiceProfile=invoiceProfile(business?.profile||defaultBusinessSettings().profile);
+  if(orderRequest.emailUpdates===true&&emailEnabled()){
+   result.order.emailUpdates=true;
+   result.order.emailNotice=pendingNotice("New");
+  }
   // Check and decrement every size atomically inside a MongoDB transaction.
   // A failed line aborts all stock changes and the order insert.
   const session=db.client.startSession();
@@ -478,7 +487,8 @@ async function checkout(req,res,next){
    if(e?.code===11000&&requestedCoupon)throw Object.assign(new Error("You have already redeemed this coupon"),{status:409});
    throw e;
   }finally{await session.endSession()}
-  res.status(201).json({ok:true,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,discount:result.order.discount,couponCode:requestedCoupon,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
+  const emailStatus=await deliverNotice(db,inserted.insertedId,result.order.emailNotice?.key);
+  res.status(201).json({ok:true,emailStatus,orderId:String(inserted.insertedId),subtotal:result.order.subtotal,discount:result.order.discount,couponCode:requestedCoupon,shipping,total:result.order.total,status:"New",message:"COD order request received. We will confirm fulfilment."});
  }catch(e){
   if(e?.status===409)return res.status(409).json({error:e.message});
   next(e);
@@ -581,7 +591,7 @@ app.post("/api/customer/email/check",async(req,res,next)=>{
  }catch(e){next(e)}
 });
 app.get("/api/customer/session",customerAuth,(req,res)=>{
- res.set("Cache-Control","no-store");res.json({email:req.customerEmail,paymentTest:Boolean(testConfig(req.customerEmail))});
+ res.set("Cache-Control","no-store");res.json({email:req.customerEmail,orderEmailAvailable:emailEnabled(),paymentTest:Boolean(testConfig(req.customerEmail))});
 });
 app.post("/api/customer/logout",(req,res)=>{
  res.set("Set-Cookie",customerCookie("",0));res.set("Cache-Control","no-store");res.json({ok:true});
@@ -623,9 +633,9 @@ app.get("/api/customer/orders",customerAuth,async(req,res,next)=>{
   const db=await database();
   // Never infer ownership of a historical guest order from its email or phone.
   const orders=await db.collection("orders").find({customerEmail:req.customerEmail},
-   {projection:{_id:1,status:1,createdAt:1,total:1,items:1,cancellation:1,statusHistory:1}})
+   {projection:{_id:1,status:1,createdAt:1,total:1,items:1,cancellation:1,statusHistory:1,dispatch:1}})
    .sort({createdAt:-1}).limit(100).toArray();
-  res.set("Cache-Control","no-store");res.json({items:orders.map(o=>({...customerOrderSummary(o),...orderOptions(o)}))});
+  res.set("Cache-Control","no-store");res.json({items:orders.map(o=>({...customerOrderSummary(o),...orderOptions(o),statusHistory:orderHistory(o),dispatch:o.status==="Cancelled"?null:publicDispatch(o.dispatch)}))});
  }catch(e){next(e)}
 });
 app.get("/api/customer/wishlist",customerAuth,async(req,res,next)=>{
@@ -791,9 +801,10 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
   const decline=req.body?.action==="declineCancellation";
   if(!decline&&!orderStates.includes(status))return bad(res,"Invalid order status");
   const db=await database();
-  const session=db.client.startSession();let found=false;
+  const session=db.client.startSession();let found=false,notice;
   try{
    await session.withTransaction(async()=>{
+    notice=undefined;
     const order=await db.collection("orders").findOne({_id:id},{session});
     if(!order)return;
     found=true;
@@ -801,7 +812,8 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
     if((approve||decline)&&!pending)throw Object.assign(Error("No pending cancellation. Refresh orders."),{status:409});
     if(decline){
      const now=new Date();
-     await db.collection("orders").updateOne({_id:id},{$set:{"cancellation.status":"Declined","cancellation.decidedAt":now,updatedAt:now}},{session});
+     if(order.emailUpdates===true)notice=pendingNotice("CancellationDeclined");
+     await db.collection("orders").updateOne({_id:id},{$set:{...(notice?{emailNotice:notice}:{}),"cancellation.status":"Declined","cancellation.decidedAt":now,updatedAt:now}},{session});
      await db.collection("admin_activity").insertOne({type:"order.cancellation",actor:"admin",reference:String(id),label:"Order #"+String(id).slice(-8).toUpperCase(),before:{status:"Requested"},after:{status:"Declined"},createdAt:now},{session});
      return;
     }
@@ -818,14 +830,30 @@ app.patch("/api/admin/orders/:id",auth,async(req,res,next)=>{
     const now=new Date();
     const update={$set:{status,updatedAt:now,...(status==="Cancelled"?{stockReserved:false}:{})},
       $push:{statusHistory:{status,at:now}}};
+    if(order.emailUpdates===true){
+     notice=pendingNotice(status);
+     update.$set.emailNotice=notice;
+    }
     if(pending)Object.assign(update.$set,{"cancellation.status":"Approved","cancellation.decidedAt":now});
     const changed=await db.collection("orders").updateOne({_id:id,status:order.status},update,{session});
     if(changed.matchedCount!==1)throw Object.assign(new Error("Order changed. Refresh and retry."),{status:409});
     await db.collection("admin_activity").insertOne(orderStatusAudit(order,status,now),{session});
    });
   }finally{await session.endSession()}
+  await deliverNotice(db,id,notice?.key);
   res.status(found?200:404).json({ok:found});
  }catch(e){if(e?.status===409)return res.status(409).json({error:e.message});next(e)}
+});
+app.post("/api/admin/orders/:id/retry-email",auth,async(req,res,next)=>{
+ try{
+  const id=requireId(req,res);if(!id)return;
+  const db=await database();
+  const order=await db.collection("orders").findOne({_id:id,emailUpdates:true,"emailNotice.state":"failed"},{projection:{emailNotice:1}});
+  if(!order||order.emailNotice.key!==req.body?.key)return res.status(409).json({error:"Refresh orders to check the latest email status."});
+  const result=await deliverNotice(db,id,order.emailNotice.key);
+  if(result!=="accepted")return res.status(503).json({error:"Email could not be confirmed. Check the email service and refresh orders."});
+  res.json({ok:true});
+ }catch(e){next(e)}
 });
 app.patch("/api/admin/orders/:id/dispatch",auth,async(req,res,next)=>{
  try{
@@ -833,13 +861,18 @@ app.patch("/api/admin/orders/:id/dispatch",auth,async(req,res,next)=>{
   const parsed=validateDispatch(req.body);
   if(parsed.error)return bad(res,parsed.error);
   const db=await database();
+  const prior=await db.collection("orders").findOne({_id:id},{projection:{dispatch:1,emailUpdates:1}});
+  if(!prior)return res.status(404).json({error:"Order not found"});
+  const different=Object.entries(parsed.dispatch).some(([key,value])=>(prior.dispatch?.[key]||"")!==value);
+  const notice=prior.emailUpdates===true&&different?pendingNotice("Dispatch"):null;
   const result=await db.collection("orders").updateOne(
-   {_id:id,status:{$in:["Confirmed","Packed","Shipped"]},"cancellation.status":{$ne:"Requested"}},
-   {$set:{dispatch:parsed.dispatch,updatedAt:new Date()}});
+   {_id:id,status:{$in:["Confirmed","Packed","Shipped"]},"cancellation.status":{$ne:"Requested"},dispatch:prior.dispatch??null},
+   {$set:{dispatch:parsed.dispatch,updatedAt:new Date(),...(notice?{emailNotice:notice}:{})}});
   if(result.matchedCount===0){
    const exists=await db.collection("orders").findOne({_id:id},{projection:{_id:1}});
-   return res.status(exists?409:404).json({error:exists?"Dispatch details can be set only for confirmed, packed or shipped orders":"Order not found"});
+   return res.status(exists?409:404).json({error:exists?"Dispatch details changed or the order is no longer editable. Refresh orders before retrying.":"Order not found"});
   }
+  await deliverNotice(db,id,notice?.key);
   res.json({ok:true,dispatch:parsed.dispatch});
  }catch(e){next(e)}
 });
