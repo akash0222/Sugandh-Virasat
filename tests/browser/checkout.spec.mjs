@@ -244,3 +244,15 @@ test('saved addresses respect existing drafts and analytics stay off by default'
  await expect(place(page)).toBeEnabled();
  expect(sent).toEqual([]);
 });
+
+test('checkout preference is separate from performance consent',async({page})=>{
+ await setup(page);
+ await page.goto('/#privacy-policy');
+ const consent=page.getByRole('checkbox',{name:/Share checkout stages/});
+ await expect(consent).not.toBeChecked();
+ await consent.check();
+ await page.reload();
+ await expect(consent).toBeChecked();
+ await expect(page.getByRole('checkbox',{name:/Share performance measurements/})).not.toBeChecked();
+ await consent.uncheck();
+});

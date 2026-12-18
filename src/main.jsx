@@ -1,4 +1,4 @@
-import {MeasurementChoice,observeVisit} from "./field-performance.jsx";
+import {observeVisit} from "./field-performance.jsx";
 import {lifestyleConcept,storefrontMedia,searchThumbnail} from "./catalogue-media.js";
 import {localImageProps} from "./responsive-images.js";
 import photoManifest from "../public/products/manifest.json";
@@ -11,6 +11,7 @@ import {supportContacts,productNotes} from "./storefront.js";
 import {isPlaceholder} from "../api/policy-text.js";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import{createRoot}from"react-dom/client";
+const MeasurementChoice=React.lazy(()=>import("./MeasurementChoice.jsx"));
 const Admin=React.lazy(()=>import("./Admin.jsx"));
 const CartCheckout=React.lazy(()=>import("./CartCheckout.jsx"));
 import {validateCart,addCartQuantity,MAX_CART_UNITS,MAX_CART_LINES,cartUnits} from "./cart-utils.js";

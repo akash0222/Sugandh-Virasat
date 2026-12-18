@@ -200,3 +200,10 @@ test('filter low packs and inspect catalogue requirements',async({page})=>{
  await page.getByText(/Photography and product details/).click();
  await expect(page.getByText('TEST-ROSE-front.jpg')).toBeVisible();
 });
+
+test('owner can read conversion for opted-in visits',async({page})=>{
+ await setup(page);
+ await page.route('**/api/admin/checkout-stats',route=>route.fulfill({json:{opened:10,eligible:6,submitted:4,confirmed:3}}));
+ await page.getByText(/Checkout conversion/).click();
+ await expect(page.getByText('30.0% of bag visits reached a COD receipt')).toBeVisible();
+});
