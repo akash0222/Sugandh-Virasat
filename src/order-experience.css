@@ -1,0 +1,31 @@
+.site .sv-receipt{width:min(100%,660px);margin:clamp(16px,4vw,54px) auto;background:#fffdf8;border:1px solid #ded5c4;border-radius:14px;overflow:hidden;color:#183e30;box-shadow:0 12px 32px #132a1b09;overflow-wrap:anywhere}
+.site .sv-receipt>header{background:#123729;color:#fffaf1;display:flex;align-items:start;gap:18px;padding:clamp(20px,4vw,35px);border-bottom:3px solid #cfac69}
+.site .sv-receipt>header>span{color:#f4da9e;border:1px solid #ceaf72;display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:50%;font-size:21px}
+.site .sv-receipt h1{font:normal clamp(26px,4vw,36px)/1.15 Georgia,serif;color:inherit;margin:0}
+.site .sv-receipt p{font-size:14px;line-height:1.65;margin:10px 0 0;color:inherit}
+.site .sv-receipt-body{padding:clamp(18px,4vw,34px)}
+.site .sv-receipt-body>small{font-size:11px;letter-spacing:.14em;font-weight:700}
+.site .sv-receipt dl{padding:16px 0;margin:16px 0;border-block:1px solid #ded5c4;font-variant-numeric:tabular-nums}
+.site .sv-receipt dl>div,.site .sv-order-timeline li{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;padding:6px 0}
+.site .sv-receipt dd{margin:0}
+.site .sv-receipt dl>div:last-child{font-size:20px;font-weight:650}
+.site .sv-receipt nav{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.site .sv-receipt nav a,.site .sv-invoice-action,.site .sv-courier-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-size:14px}
+.site .sv-receipt nav a:nth-child(n+3),.site .sv-account-shipment a,.site .sv-courier-action{color:#184534;text-decoration:underline;text-underline-offset:4px}
+.site .sv-shipment,.site .sv-order-email-choice{background:#f7f5ed;color:#1d3b2c;border:1px solid #dfd8c6;border-radius:8px;padding:14px 16px;margin:12px 0;overflow-wrap:anywhere}
+.site .sv-cart-checkout label.sv-order-email-choice{display:flex;gap:12px;align-items:flex-start;line-height:1.5;font-size:14px}
+.site .sv-cart-checkout .sv-order-email-choice input[type=checkbox]{height:19px;width:19px;min-height:19px;flex:none;margin:2px 0 0;accent-color:#143d2c}
+.site .sv-shipment h3{font-size:17px;margin:0 0 6px}
+.site .sv-shipment p,.site .sv-tracking-code{font-size:14px;line-height:1.6;margin:5px 0}
+.site .sv-reference-line,.site .sv-tracking-code{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;overflow-wrap:anywhere}
+.site .sv-reference-line>:first-child,.site .sv-tracking-code strong{user-select:all;font-variant-numeric:tabular-nums}
+.site .sv-copy-reference{display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:100%}
+.site .sv-copy-reference button{cursor:pointer;color:#214f3e;font-size:13px;min-height:44px;background:transparent;border:none;text-decoration:underline;text-underline-offset:3px;padding:4px 2px}
+.site .sv-copy-reference small{display:inline;font-size:12px;color:#375541}
+.site .sv-account-shipment{font-size:14px;margin-top:8px;max-width:100%}
+.site .sv-account-shipment summary{cursor:pointer;min-height:44px;line-height:1.6;padding:11px 0;font-weight:650}
+.site .sv-account-shipment details[open]{border-block:1px solid #e6dece;padding-bottom:10px}
+.site .sv-order-timeline{list-style:none;padding:0 0 0 13px;margin:10px 0;border-left:2px solid #b9995e}
+.site .sv-order-timeline time{font-size:12px;color:#496052}
+.site :is(.sv-account-shipment,.sv-shipment,.sv-receipt) :is(a,button,summary):focus-visible{outline:2px solid #946a24;outline-offset:3px}
+@media(max-width:520px){.site .sv-receipt nav{grid-template-columns:1fr;gap:6px}.site .sv-receipt>header{gap:12px}.site .sv-receipt>header>span{flex-basis:29px;height:29px;font-size:16px}.site .sv-shipment{padding:12px}.site .sv-reference-line{font-size:14px}}

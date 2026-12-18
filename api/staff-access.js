@@ -21,6 +21,8 @@ export function staffAllowed(role,method,path){
  if(/^\/api\/admin\/products\/[a-f0-9]{24}\/stock$/i.test(path))return role==="catalog"&&method==="PATCH";
  if(path==="/api/admin/image-upload-signature"&&method==="POST")return role==="catalog";
  if(path==="/api/admin/orders"&&method==="GET")return role==="fulfillment";
+ if(/^\/api\/admin\/orders\/[a-f0-9]{24}\/invoice$/i.test(path)&&method==="GET")return role==="fulfillment";
+ if(/^\/api\/admin\/orders\/[a-f0-9]{24}\/retry-email$/i.test(path)&&method==="POST")return role==="fulfillment";
  if(path==="/api/admin/orders/export"&&method==="GET")return role==="fulfillment";
  if(/^\/api\/admin\/orders\/[a-f0-9]{24}(\/dispatch)?$/i.test(path))return role==="fulfillment"&&method==="PATCH";
  if(path==="/api/admin/enquiries"&&method==="GET")return role==="support";

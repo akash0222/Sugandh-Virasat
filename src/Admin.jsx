@@ -43,6 +43,7 @@ export default function Admin(){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
  const [adminRole,setAdminRole]=useState("owner"),[permittedSections,setPermittedSections]=useState(["overview"]);
  const [sidebarCollapsed,setSidebarCollapsed]=useState(false),[loadingIssues,setLoadingIssues]=useState([]);
+ const [reportPeriod,setReportPeriod]=useState("30");
  const [reportRefresh,setReportRefresh]=useState(0);
  const savedDraft=useRef(null);
  const [username,setUsername]=useState(""),[password,setPassword]=useState("");
@@ -140,8 +141,14 @@ export default function Admin(){
    setMessage(decline?"Cancellation declined":approve?"Cancellation approved":"Order status updated");
   });
  }
+ function retryOrderEmail(id,key){
+  act(async()=>{
+   await api("/api/admin/orders/"+id+"/retry-email",{method:"POST",body:JSON.stringify({key})});
+   await load();setMessage("Email accepted by the delivery service.");
+  })
+ }
  function saveDispatch(id,dispatch,done){act(async()=>{await api("/api/admin/orders/"+id+"/dispatch",{method:"PATCH",body:JSON.stringify(dispatch)});await load();done?.();setMessage("Dispatch details updated")})}
- function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);setProducts([]);setEnquiries([]);setOrders([]);setPassword("");setPage("overview")})}
+ function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);setProducts([]);setEnquiries([]);setOrders([]);setReportPeriod("30");setPassword("");setPage("overview")})}
  async function uploadImage(e){
   const files=Array.from(e.target.files||[]);
   e.target.value="";
@@ -209,7 +216,7 @@ export default function Admin(){
      {message&&<div className="sv-alert success" role="status">{message}<button type="button" onClick={()=>setMessage("")} aria-label="Dismiss notification">×</button></div>}
      {page==="overview"&&<>
       <div className="sv-page-title sv-overview-title"><div><h1>Business dashboard</h1><p>Review business performance and tasks requiring attention.</p></div><button type="button" className="sv-secondary" disabled={busy} onClick={()=>act(()=>load())}>Refresh data</button></div>
-      {permittedSections.includes("sales")&&<React.Suspense fallback={<p role="status">Loading sales summary…</p>}><SalesInsights compact refreshKey={reportRefresh} onOpen={()=>switchPage("sales")}/></React.Suspense>}
+      {permittedSections.includes("sales")&&<React.Suspense fallback={<p role="status">Loading sales summary…</p>}><SalesInsights period={reportPeriod} onPeriodChange={setReportPeriod} compact refreshKey={reportRefresh} onOpen={()=>switchPage("sales")}/></React.Suspense>}
       {(permittedSections.includes("orders")||(permittedSections.includes("products")&&permittedSections.includes("commerce")))&&<div className="sv-dashboard-panels sv-action-dashboard">
       {permittedSections.includes("orders")&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>ORDER OPERATIONS</small><h2>Orders requiring attention</h2></div><button type="button" className="sv-text-action" onClick={()=>switchPage("orders")}>Manage orders →</button></div>{loadingIssues.some(x=>x.startsWith("/api/admin/orders:"))?<p role="status">Order data unavailable. Refresh to retry.</p>:<><div className="sv-metric-grid">{stat("Loaded orders",metrics.orders,"Up to 200 orders")}{stat("New orders",metrics.newOrders,"Awaiting processing",true)}</div><h3>Recent orders</h3>{[...orders].sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)).slice(0,5).map(o=><div className="sv-activity-row" key={o.id}><div><strong>#{String(o.id).slice(-8).toUpperCase()}</strong><small>{dateLabel(o.createdAt)}</small></div><span className="sv-status">{o.status}</span></div>)}{!orders.length&&<p className="sv-muted">No orders in the current list.</p>}</>}</div>}
       {permittedSections.includes("products")&&permittedSections.includes("commerce")&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>INVENTORY ALERTS</small><h2>Low-stock packs</h2></div><button type="button" className="sv-text-action" onClick={()=>switchPage("commerce")}>Manage stock →</button></div><p className="sv-muted">Active tracked packs with five or fewer units.</p>{loadingIssues.some(x=>x.startsWith("/api/admin/products:"))?<p role="status">Inventory data unavailable. Refresh to retry.</p>:(()=>{const low=products.filter(p=>p.active&&p.trackInventory===true).flatMap(p=>(p.sizes||[]).filter(sz=>Number.isFinite(p.stock?.[sz])&&p.stock[sz]<=5).map(sz=>({id:p.id,name:p.name,size:sz,stock:p.stock[sz]}))).sort((a,b)=>a.stock-b.stock);return <><p><strong>{low.length}</strong> packs require attention</p>
@@ -217,8 +224,8 @@ export default function Admin(){
       </div>}
       {(permittedSections.includes("products")||permittedSections.includes("enquiries"))&&<><div className="sv-page-title"><div><h2>Catalogue and customer activity</h2><p>Here's what's happening across your fragrance catalogue.</p></div>{permittedSections.includes("products")&&<button type="button" className="sv-primary" onClick={openAdd}>+ Add product</button>}</div>
       <div className="sv-metric-grid">{permittedSections.includes("products")&&<>{stat("Loaded products",loadingIssues.some(x=>x.startsWith("/api/admin/products:"))?"Unavailable":metrics.products,"Current product list",true)}{stat("Active products",loadingIssues.some(x=>x.startsWith("/api/admin/products:"))?"Unavailable":metrics.active,"Visible in loaded catalogue")}</>}{permittedSections.includes("enquiries")&&<>{stat("Loaded enquiries",loadingIssues.some(x=>x.startsWith("/api/admin/enquiries:"))?"Unavailable":metrics.enquiries,"Latest 200 enquiries")}{stat("New enquiries",loadingIssues.some(x=>x.startsWith("/api/admin/enquiries:"))?"Unavailable":metrics.new,"Awaiting your response")}</>}</div>
-      <div className="sv-dashboard-panels">{permittedSections.includes("enquiries")&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>ENQUIRY PIPELINE</small><h2>Customer activity</h2></div><button className="sv-text-action" onClick={()=>switchPage("enquiries")}>View all →</button></div><div className="sv-pipeline"><div><strong>{metrics.new}</strong><span>New</span></div><div><strong>{metrics.pending}</strong><span>In progress</span></div><div><strong>{metrics.done}</strong><span>Resolved / closed</span></div></div><h3>Latest enquiries</h3>{enquiries.slice(0,3).map(e=><div key={e.id} className="sv-activity-row"><span className="sv-activity-initial">{e.name?.slice(0,1).toUpperCase()}</span><div><strong>{e.name}</strong><small>{e.type} · {dateLabel(e.createdAt)}</small></div><span className="sv-status">{e.status}</span></div>)}{enquiries.length===0&&<p className="sv-muted">No enquiries received yet.</p>}</div>}
-       {permittedSections.includes("products")&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>CATALOGUE HEALTH</small><h2>Product snapshot</h2></div><button className="sv-text-action" onClick={()=>switchPage("products")}>Manage →</button></div><div className="sv-catalogue-facts"><div><span>Active</span><strong>{metrics.active}</strong></div><div><span>Inactive</span><strong>{metrics.products-metrics.active}</strong></div><div><span>Featured</span><strong>{metrics.featured}</strong></div></div><div className="sv-quick-links"><button onClick={openAdd}>＋ Add new fragrance</button><button onClick={()=>switchPage("products")}>◇ Manage catalogue</button>{permittedSections.includes("enquiries")&&<button onClick={()=>switchPage("enquiries")}>✉ Review enquiries</button>}</div></div>}</div>
+      <div className="sv-dashboard-panels">{permittedSections.includes("enquiries")&&!loadingIssues.some(x=>x.startsWith("/api/admin/enquiries:"))&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>ENQUIRY PIPELINE</small><h2>Customer activity</h2></div><button className="sv-text-action" onClick={()=>switchPage("enquiries")}>View all →</button></div><div className="sv-pipeline"><div><strong>{metrics.new}</strong><span>New</span></div><div><strong>{metrics.pending}</strong><span>In progress</span></div><div><strong>{metrics.done}</strong><span>Resolved / closed</span></div></div><h3>Latest enquiries</h3>{enquiries.slice(0,3).map(e=><div key={e.id} className="sv-activity-row"><span className="sv-activity-initial">{e.name?.slice(0,1).toUpperCase()}</span><div><strong>{e.name}</strong><small>{e.type} · {dateLabel(e.createdAt)}</small></div><span className="sv-status">{e.status}</span></div>)}{enquiries.length===0&&<p className="sv-muted">No enquiries received yet.</p>}</div>}
+       {permittedSections.includes("products")&&!loadingIssues.some(x=>x.startsWith("/api/admin/products:"))&&<div className="sv-panel"><div className="sv-panel-heading"><div><small>CATALOGUE HEALTH</small><h2>Product snapshot</h2></div><button className="sv-text-action" onClick={()=>switchPage("products")}>Manage →</button></div><div className="sv-catalogue-facts"><div><span>Active</span><strong>{metrics.active}</strong></div><div><span>Inactive</span><strong>{metrics.products-metrics.active}</strong></div><div><span>Featured</span><strong>{metrics.featured}</strong></div></div><div className="sv-quick-links"><button onClick={openAdd}>＋ Add new fragrance</button><button onClick={()=>switchPage("products")}>◇ Manage catalogue</button>{permittedSections.includes("enquiries")&&<button onClick={()=>switchPage("enquiries")}>✉ Review enquiries</button>}</div></div>}</div>
       </>}
       {adminRole==="owner"&&<><CheckoutReport/><FieldReport/></>}
      </>}
@@ -231,8 +238,8 @@ export default function Admin(){
      </>}
      <React.Suspense fallback={<p role="status" className="sv-muted">Loading administration module…</p>}>
      {page==="commerce"&&<CommerceAdmin products={products} onRefresh={load}/>}
-     {page==="orders"&&<AdminOrders orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch}/>}
-     {page==="sales"&&<SalesInsights/>}
+     {page==="orders"&&<AdminOrders orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch} onRetryEmail={retryOrderEmail}/>}
+     {page==="sales"&&<SalesInsights period={reportPeriod} onPeriodChange={setReportPeriod}/>}
      {page==="activity"&&<AdminActivity/>}
      {page==="customers"&&<AdminCustomers/>}
      {page==="storefront"&&<AdminStorefront onDirty={setHomeDirty}/>}

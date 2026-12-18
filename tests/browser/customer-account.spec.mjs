@@ -4,6 +4,10 @@ async function setup(page,{signedIn=true,empty=false,wishlistOffline=false}={}){
  let book={revision:0,items:[]};
  let verified=signedIn, codes=['TEST-ROSE'];
  const orders=empty?[]:Array.from({length:6},(_,i)=>({id:'FIXTURE-'+String(i+1).padStart(8,'0'),status:i===0?'New':'Shipped',total:260,createdAt:'2026-01-01T10:00:00Z',items:[{name:'Fixture Rose',size:'3 ml',quantity:1}],canRequestCancellation:i===0}));
+ if(orders[1]){
+  orders[1].dispatch={courier:'Fixture Express',trackingNumber:'IN123',trackingUrl:'https://courier.example.test/IN123'};
+  orders[1].statusHistory=[{status:"Shipped",at:"2026-01-01T10:20:00Z"}];
+ }
  const calls=[];
  await page.addInitScript(()=>localStorage.setItem('sv_wishlist',JSON.stringify(['TEST-OUD'])));
  await page.route('**/api/**',async route=>{
@@ -155,4 +159,19 @@ test('manage delivery addresses and choose a default',async({page})=>{
  await panel.getByRole('button',{name:'Remove Office'}).click();
  await expect(panel.locator('article')).toHaveCount(1);
  await expect(panel.locator('article')).toContainText('Home');
+});
+
+test('account shows shipment events and a private invoice only after confirmation',async({page})=>{
+ await setup(page);
+ const rows=page.locator('.sv-account-order');
+ await expect(rows.first()).toContainText('New');
+ await expect(rows.first().getByRole('link',{name:/View invoice/})).toHaveCount(0);
+ const shipped=rows.nth(1);
+ await shipped.getByText("Order updates",{exact:true}).click();
+ await expect(shipped.getByText('Fixture Express')).toBeVisible();
+ await expect(shipped.getByText('IN123')).toBeVisible();
+ await expect(shipped.locator('time')).toContainText('IST');
+ await expect(shipped.getByRole('link',{name:/Track with courier/})).toHaveAttribute('href','https://courier.example.test/IN123');
+ await expect(shipped.getByRole('link',{name:/View invoice/})).toHaveAttribute('href','/api/customer/orders/FIXTURE-00000002/invoice');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

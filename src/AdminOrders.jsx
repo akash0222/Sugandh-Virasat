@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from "react";
 import {statusTransitions} from "../api/order-workflow.js";
-import {orderHistory} from "../api/order-detail.js";
+import {orderHistory,publicDispatch} from "../api/order-detail.js";
 
 const money=value=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(value)||0);
 const dateTime=value=>value?new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
@@ -16,11 +16,12 @@ const draftFrom=o=>({
  estimatedDispatchDate:o.dispatch?.estimatedDispatchDate||"",
  courier:o.dispatch?.courier||"",trackingNumber:o.dispatch?.trackingNumber||"",trackingUrl:o.dispatch?.trackingUrl||""
 });
-function OrderCard({order,disabled,onStatus,onDispatch}){
+function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
+ const courierUrl=publicDispatch(order.dispatch)?.trackingUrl;
  const [expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(()=>draftFrom(order));
  const canEdit=order.cancellation?.status!=="Requested"&&["Confirmed","Packed","Shipped"].includes(order.status);
  const history=orderHistory(order);
- const wa=whatsappUrl(order);
+ const wa=whatsappUrl({...order,dispatch:order.status==="Cancelled"?null:publicDispatch(order.dispatch)});
  function save(e){e.preventDefault();onDispatch(order.id,draft,()=>setEditing(false))}
  return <article className="sv-order-card">
   <div className="sv-order-card-top">
@@ -43,15 +44,18 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
     </select>
    </label>}
    <button type="button" className="sv-secondary" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}>{expanded?"Hide details":"View order details"}</button>
+   {["Confirmed","Packed","Shipped","Delivered"].includes(order.status)&&<a className="sv-secondary sv-invoice-action" href={"/api/admin/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer">View invoice ↗</a>}
    {wa&&<a className="sv-mini-action" href={wa} rel="noopener noreferrer" target="_blank" title="Opens a prepared message; you choose whether to send it">Message on WhatsApp ↗</a>}
   </div>
   {expanded&&<div className="sv-order-expanded">
+   {order.emailUpdates&&<section className="sv-notice-result"><h3>Order emails</h3><p>{order.emailNotice?.event} · {({accepted:"Accepted by email service",pending:"Pending",sending:"Sending",failed:"Delivery unconfirmed"})[order.emailNotice?.state]||"Status unavailable"}</p>
+    {order.emailNotice?.state==="failed"&&<button className="sv-secondary" type="button" disabled={disabled} onClick={()=>onRetryEmail(order.id,order.emailNotice.key)}>Retry order email</button>}</section>}
    <section><h3>Delivery details</h3><p>{order.address}, {order.city}, {order.state} – {order.pincode}</p>{order.notes&&<p>Customer note: {order.notes}</p>}</section>
    <section><h3>Fragrance selection</h3>
     {(order.items||[]).map((line,i)=><div className="sv-order-line" key={i}><span>{line.quantity} × {line.name} · {line.size}</span><strong>{money(line.lineTotal)}</strong></div>)}
     <div className="sv-order-line"><span>Product subtotal</span><strong>{money(order.subtotal??order.total)}</strong></div>
     {Number(order.discount)>0&&<div className="sv-order-line"><span>Coupon discount</span><strong>−{money(order.discount)}</strong></div>}<div className="sv-order-line"><span>COD shipping</span><strong>{money(order.shipping)}</strong></div>
-    <div className="sv-order-total"><span>Total to collect on delivery</span><strong>{money(order.total)}</strong></div>
+    <div className="sv-order-total"><span>{["Cancelled","Delivered"].includes(order.status)?"Order total":"Total to collect on delivery"}</span><strong>{money(order.total)}</strong></div>
    </section>
    <section><h3>Status history</h3><ol className="sv-admin-history">{history.map((entry,i)=><li key={i}><span>{entry.status}</span><time>{dateTime(entry.at)}</time></li>)}</ol>
     {history.length===1&&order.status!=="New"&&<p className="sv-order-legacy-note">Older status-change timestamps were not recorded. New changes will appear here.</p>}
@@ -67,14 +71,14 @@ function OrderCard({order,disabled,onStatus,onDispatch}){
       <p>Expected dispatch: <strong>{order.dispatch?.estimatedDispatchDate||"Not provided"}</strong></p>
       <p>Courier: <strong>{order.dispatch?.courier||"Not provided"}</strong></p>
       <p>Tracking number: <strong>{order.dispatch?.trackingNumber||"Not provided"}</strong></p>
-      {order.dispatch?.trackingUrl&&<a href={order.dispatch.trackingUrl} target="_blank" rel="noopener noreferrer">Open courier tracking ↗</a>}
+      {order.status!=="Cancelled"&&courierUrl&&<a href={courierUrl} target="_blank" rel="noopener noreferrer">Open courier tracking ↗</a>}
       {!canEdit&&<small>Dispatch details are editable after confirmation and before delivery.</small>}
     </div>}
    </section>
   </div>}
  </article>;
 }
-export default function AdminOrders({orders,busy,onStatus,onDispatch}){
+export default function AdminOrders({orders,busy,onStatus,onDispatch,onRetryEmail}){
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("All");
  const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter||(filter==="Cancellation requests"&&o.cancellation?.status==="Requested"))&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
  return <section className="sv-admin-orders">
@@ -87,7 +91,7 @@ export default function AdminOrders({orders,busy,onStatus,onDispatch}){
   <div className="sv-panel">
    <div className="sv-panel-heading"><div><small>ORDER WORKSPACE</small><h2>Customer orders</h2></div></div>
    <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" aria-label="Search orders" value={query} placeholder="Order reference, customer or fragrance" onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter order status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All","Cancellation requests",...statuses].map(s=><option key={s} value={s}>{s}</option>)}</select></div>
-   {visible.length?visible.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch}/>):<p className="sv-empty">No orders match your search and filters.</p>}
+   {visible.length?visible.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch} onRetryEmail={onRetryEmail}/>):<p className="sv-empty">No orders match your search and filters.</p>}
    <p className="sv-results">Showing {visible.length} of {orders.length} orders.</p>
   </div>
  </section>;

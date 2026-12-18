@@ -3,8 +3,8 @@ import {salesReportCsv} from "./sales-report-csv.js";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n)||0);
 const periods=[["7","Past 7 days"],["30","Past 30 days"],["90","Past 90 days"],["all","All time"]];
 const number=n=>Number(n)||0;
-export default function SalesInsights({compact=false,onOpen,refreshKey=0}){
- const [window,setWindow]=useState("30"),[report,setReport]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[refresh,setRefresh]=useState(0),[generatedAt,setGeneratedAt]=useState("");
+export default function SalesInsights({compact=false,onOpen,refreshKey=0,period="30",onPeriodChange}){
+ const [window,setWindow]=useState(period),[report,setReport]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[refresh,setRefresh]=useState(0),[generatedAt,setGeneratedAt]=useState("");
  useEffect(()=>{
   const controller=new AbortController();
   setLoading(true);setError("");setReport(null);
@@ -34,7 +34,7 @@ export default function SalesInsights({compact=false,onOpen,refreshKey=0}){
  const maxTrend=Math.max(1,...trendRows.map(r=>number(r.orders)));
  const Head=compact?"h2":"h1";
  return <section className={"sv-sales-insights"+(compact?" sv-sales-compact":"")} aria-label={compact?"Sales summary":"Sales report"}>
-  <div className="sv-page-title sv-report-title"><div><Head>{compact?"Sales at a glance":"Sales & stock insights"}</Head><p>COD orders by creation date · Values include shipping. Cash collection remains unverified.</p></div><div className="sv-sales-toolbar"><label>Order period <select aria-label="Reporting period" value={window} onChange={e=>{setReport(null);setLoading(true);setWindow(e.target.value)}}>{periods.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>{compact?<button className="sv-secondary" type="button" onClick={onOpen}>Full sales report →</button>:<><button className="sv-secondary" type="button" onClick={()=>{setReport(null);setLoading(true);setRefresh(n=>n+1)}} disabled={loading}>Refresh report</button><button className="sv-primary" type="button" disabled={loading||!report||Boolean(error)} onClick={download}>Export CSV</button></>}</div></div>
+  <div className="sv-page-title sv-report-title"><div><Head>{compact?"Sales at a glance":"Sales & stock insights"}</Head><p>COD orders by creation date · Values include shipping. Cash collection remains unverified.</p></div><div className="sv-sales-toolbar"><label>Order period <select aria-label="Reporting period" value={window} onChange={e=>{setReport(null);setLoading(true);setWindow(e.target.value);onPeriodChange?.(e.target.value)}}>{periods.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>{compact?<button className="sv-secondary" type="button" onClick={onOpen}>Full sales report →</button>:<><button className="sv-secondary" type="button" onClick={()=>{setReport(null);setLoading(true);setRefresh(n=>n+1)}} disabled={loading}>Refresh report</button><button className="sv-primary" type="button" disabled={loading||!report||Boolean(error)} onClick={download}>Export CSV</button></>}</div></div>
   {loading&&<p role="status" className="sv-panel">Loading COD order and inventory reports…</p>}
   {error&&<div className="sv-alert error" role="alert">{error} <button type="button" onClick={()=>setRefresh(n=>n+1)}>Retry report</button></div>}
   {!loading&&!error&&report&&<>

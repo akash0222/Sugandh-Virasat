@@ -87,6 +87,7 @@ test('order details, confirmation and status filter',async({page})=>{
  const writes=await setup(page);await nav(page,'Orders');
  await page.getByRole('button',{name:'View order details'}).click();await expect(page.getByRole('heading',{name:'Fragrance selection'})).toBeVisible();
  await page.getByLabel('Update order status').selectOption('Confirmed');await expect(page.getByText('Order status updated')).toBeVisible();
+ await expect(page.getByRole("link",{name:/View invoice/})).toHaveAttribute("href","/api/admin/orders/FIXTURE-00000001/invoice");
  await page.getByLabel('Filter order status').selectOption('New');await expect(page.locator('.sv-order-card')).toHaveCount(0);
  await page.getByLabel('Filter order status').selectOption('Confirmed');await expect(page.locator('.sv-order-card')).toHaveCount(1);
  expect(writes[0].body).toEqual({status:'Confirmed'});
@@ -215,7 +216,9 @@ test('analyst report shows live summaries, date filters and aggregate export',as
  await expect(summary.getByText('Delivered order value',{exact:true})).toBeVisible();
  await expect(page.getByText('Loaded products',{exact:true})).toHaveCount(0);
  await expect(page.getByText('Loaded enquiries',{exact:true})).toHaveCount(0);
+ await page.getByLabel('Reporting period').selectOption('90');
  await page.getByRole('button',{name:'Full sales report →'}).click();
+ await expect(page.getByLabel('Reporting period')).toHaveValue('90');
  await expect(page.getByRole('heading',{name:'Sales & stock insights'})).toBeVisible();
  const requested=page.waitForRequest(r=>r.url().includes('/api/admin/sales-insights?window=7'));
  await page.getByLabel('Reporting period').selectOption('7');

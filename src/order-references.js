@@ -29,3 +29,8 @@ export function readReferences(storage){
 export function writeReferences(storage,refs){
  try{storage.setItem(ORDER_STORAGE_KEY,JSON.stringify(sanitizeReferences(refs)));return true}catch{return false}
 }
+
+// Prefill the next tracking form in memory. Keep phones and references out of the URL.
+let nextReference="";
+export function prepareTracking(id){nextReference=cleanReference(id)||""}
+export function takeTrackingReference(){const value=nextReference;nextReference="";return value}
