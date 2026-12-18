@@ -4,7 +4,7 @@ import {takeTrackingReference} from "./order-references.js";
 import React,{useState} from "react";
 const steps=["New","Confirmed","Packed","Shipped","Delivered"];
 const money=amount=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(amount||0);
-const eventTime=value=>value?new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):null;
+const eventTime=value=>value?new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})+" IST":null;
 export default function OrderTracking({initialReference=""}){
  const [reference,setReference]=useState(()=>initialReference||takeTrackingReference()),[phone,setPhone]=useState("");
  const [order,setOrder]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);

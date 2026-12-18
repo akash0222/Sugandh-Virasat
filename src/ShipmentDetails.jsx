@@ -12,6 +12,7 @@ export function CopyReference({value,label="Copy reference"}){
 export function ShipmentDetails({order}){
  const dispatch=publicDispatch(order?.dispatch);
  if(!dispatch||order.status==="Cancelled")return null;
+ if(order.status==="Delivered"&&!dispatch.courier&&!dispatch.trackingNumber&&!dispatch.trackingUrl)return null;
  return <section className="sv-shipment"><h3>Dispatch details</h3>
   {dispatch.estimatedDispatchDate&&order.status!=="Delivered"&&order.status!=="Shipped"&&<p>Estimated dispatch date <strong>{dispatch.estimatedDispatchDate}</strong></p>}
   {dispatch.courier&&<p>Courier <strong>{dispatch.courier}</strong></p>}

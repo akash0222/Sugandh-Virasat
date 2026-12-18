@@ -180,7 +180,7 @@ app.get("/api/admin/business-settings",auth,async(req,res,next)=>{
  try{
   const db=await database(),saved=await db.collection("store_settings").findOne({_id:"business_profile"});
   const values=saved?{categories:saved.categories,profile:saved.profile}:defaultBusinessSettings();
-  res.set("Cache-Control","private, no-store");res.json(values);
+  res.set("Cache-Control","private, no-store");res.json({...values,orderEmailAvailable:emailEnabled()});
  }catch(e){next(e)}
 });
 app.put("/api/admin/business-settings",auth,async(req,res,next)=>{

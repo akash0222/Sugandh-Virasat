@@ -74,6 +74,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await customer("put","customer/wishlist").send({codes:["SV-001"]}).expect(200);
  await customer("get","customer/wishlist").expect(200,{codes:["SV-001"]});
  const db=client.db("workflow_test");
+ await owner("get","business-settings").expect(200).expect(r=>assert.equal(r.body.orderEmailAvailable,true));
  const sku="TEST-ROSE",size="3 ml",pincode="209725";
  await db.collection("products").insertOne({code:sku,name:"Test Rose",category:"Floral",active:true,
   showPrice:true,prices:{[size]:150},sizes:[size],trackInventory:true,stock:{[size]:3}});

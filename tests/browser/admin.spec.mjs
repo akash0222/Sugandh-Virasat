@@ -87,6 +87,7 @@ test('order details, confirmation and status filter',async({page})=>{
  const writes=await setup(page);await nav(page,'Orders');
  await page.getByRole('button',{name:'View order details'}).click();await expect(page.getByRole('heading',{name:'Fragrance selection'})).toBeVisible();
  await page.getByLabel('Update order status').selectOption('Confirmed');await expect(page.getByText('Order status updated')).toBeVisible();
+ await expect(page.getByRole("link",{name:/View invoice/})).toHaveAttribute("href","/api/admin/orders/FIXTURE-00000001/invoice");
  await page.getByLabel('Filter order status').selectOption('New');await expect(page.locator('.sv-order-card')).toHaveCount(0);
  await page.getByLabel('Filter order status').selectOption('Confirmed');await expect(page.locator('.sv-order-card')).toHaveCount(1);
  expect(writes[0].body).toEqual({status:'Confirmed'});
