@@ -85,7 +85,6 @@
 .site .sv-tile .tile-packs button {min-height:44px}
 .site .sv-tile .tile-action {min-height:44px}
 .site .sv-tile .tile-heart {width:44px;height:44px}
-.site .sv-tile .sv-pack-hint {letter-spacing:0}
 @media(max-width:700px) {
   .site :is(.sv-luxury-shop,.collection-page) .sv-tile .tile-picture,
   .site .sv-tile .tile-picture {aspect-ratio:1}
@@ -124,28 +123,12 @@
   max-width:none; padding:clamp(18px,3vw,32px);margin-bottom:20px;
 }
 .site :is(.sv-customer-account,.sv-my-orders,.sv-tracking-page,.sv-luxury-shop) .page-heading h1 {font-size:clamp(30px,3.5vw,48px)}
-.site .sv-customer-account .page-heading>p:last-child {color:#f5eddf}
-.site .sv-account-dashboard .sv-account-panel {padding:clamp(14px,2vw,22px)}
-.site .sv-account-orders-panel {min-height:0}
-.site .sv-tracking-panel {margin-top:18px; padding:clamp(16px,3vw,28px)}
-.site .sv-tracking-panel>form {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
-.site .sv-my-orders-add label {min-width:min(100%,200px)}
 .site .contact-page {padding-block:clamp(24px,4vw,52px)!important;gap:clamp(20px,4vw,56px)}
 .site .contact-page>* {min-width:0;overflow-wrap:anywhere}
 .site .contact-page .contact-intro h1 {font-size:clamp(32px,4vw,54px)}
 .site .footer-top {padding-block:clamp(24px,4vw,48px);gap:clamp(18px,4vw,56px)}
 .site .footer-top>div {min-width:0;overflow-wrap:anywhere}
-@media(max-width:650px) {
-  .site .sv-tracking-panel>form {grid-template-columns:minmax(0,1fr)}
-}
-
-
-/* Separate private account history from device-saved order references. */
-.site .sv-order-navigation {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px}
 .site .sv-order-navigation :is(a,button) {min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:normal;text-align:center}
-@media(max-width:480px) {
-  .site .sv-order-navigation a {flex:1 1 100%}
-}
 
 /* Premium public edition — one visual language across the customer journey. */
 .site:not(.sv-admin-site) {
@@ -178,7 +161,6 @@
 .site .sv-retail-categories .sv-retail-category {background:#fffdf8;border:1px solid var(--premium-line);border-radius:6px;gap:5px;padding-bottom:13px}
 .site .sv-retail-categories .sv-retail-category-photo {aspect-ratio:4/3;padding:0;background:#eee4d2}
 .site .sv-retail-categories .sv-retail-category :is(strong,small) {padding-inline:14px}
-.site .sv-retail-category-count {padding:8px 14px 0;border-top:0}
 .site .sv-tile {border:1px solid var(--premium-line);border-radius:7px;overflow:hidden;background:#fffdf8;box-shadow:0 3px 12px #3d342207}
 .site .sv-tile:hover {box-shadow:0 9px 24px #3d342215;border-color:#bda578}
 .site .sv-tile .tile-picture {aspect-ratio:1.12;background:#f0e6d6}
@@ -203,7 +185,6 @@
 .site .sv-luxury-shop .collection-tools {background:#fffdf8;border:1px solid var(--premium-line);border-radius:6px;padding:clamp(12px,2vw,22px);box-shadow:none}
 .site .sv-luxury-shop .filter-pills button {border-radius:4px}
 .site .sv-luxury-shop .filter-pills button.active {background:#153b2d;color:#fffdf8}
-.site .sv-cart-page {padding:clamp(20px,4vw,48px) clamp(16px,4vw,64px);max-width:1500px}
 .site:not(.sv-admin-site) :is(.sv-panel,.sv-cart-list,.sv-cart-checkout,.sv-tracking-panel,.sv-my-orders-card,.contact-card,.empty-feature) {
   background:#fffdf8;border:1px solid var(--premium-line);border-radius:7px;box-shadow:0 4px 20px #203b2d07;
 }
@@ -221,7 +202,6 @@
 @media(max-width:700px){
   .site:not(.sv-admin-site) .section-intro {align-items:flex-start;gap:10px}
   .site .sv-retail-categories .sv-retail-category :is(strong,small) {padding-inline:10px}
-  .site .sv-retail-category-count {padding-inline:10px}
   .site .sv-tile .tile-picture {aspect-ratio:1}
   .site .sv-tile .tile-info {padding:10px;gap:6px}
   .site .sv-tile .tile-price {font-size:16px}
@@ -233,10 +213,6 @@
 .site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2 {display:block}
 .site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2::before,
 .site :is(.sv-retail-categories,.sv-verified-bestsellers) .section-intro h2::after {content:none}
-.site :is(.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals) .sv-tile-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:850px){
-  .site :is(.sv-verified-bestsellers,.sv-retail-ready-section,.sv-new-arrivals) .sv-tile-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:700px){
   .site .sv-luxury-shop .filter-pills {flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
   .site .sv-luxury-shop .filter-pills button {flex:0 0 auto;white-space:nowrap}
@@ -261,14 +237,11 @@
 .site .sv-retail-categories .sv-retail-category:hover .sv-retail-category-photo{transform:scale(.97)}
 .site .sv-retail-categories .sv-retail-category strong{font-size:clamp(16px,1.55vw,22px);padding:0;line-height:1.15}
 .site .sv-retail-categories .sv-retail-category small{padding:0}
-.site .sv-retail-categories .sv-retail-category-count{justify-content:center;padding:0;font-weight:500;color:#687064}
-.site .sv-retail-categories .sv-retail-category-count span{display:none}
 @media(max-width:1000px){.site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:20px}}
 @media(max-width:600px){
  .site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
  .site .sv-retail-categories .sv-retail-category strong{font-size:14px}
  .site .sv-retail-categories .sv-retail-category small{display:none}
- .site .sv-retail-categories .sv-retail-category-count{font-size:10px}
 }
 .site .sv-tile{border-radius:0;background:#fffefa;box-shadow:none;border-color:#e5dfd2}
 .site .sv-tile .tile-picture{aspect-ratio:1;background:#eee5d7}
@@ -279,7 +252,6 @@
 .site .sv-tile .tile-badge{background:#fffefa;border-radius:0}
 .site .sv-tile .tile-meta{font-size:10px;letter-spacing:.09em}
 .site .sv-tile h3{font-size:clamp(18px,1.65vw,25px);line-height:1.15}
-.site .sv-verified-bestsellers{background:#eae3d3;color:#193b2c}
 .site .sv-verified-bestsellers .section-intro :is(h2,em,p){color:#193b2c}
 .site .sv-retail-editorial{background:#19392c;color:#fff9eb;border:none;max-width:1600px}
 .site .sv-retail-editorial :is(h2,p,a){color:#fff9eb}
@@ -324,22 +296,7 @@
  .site .sv-product-secondary{grid-template-columns:minmax(0,1fr)}
  .site .sv-product-recommendations .sv-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.site .sv-cart-page .sv-checkout-progress li{border-radius:0;background:#f0e9db;border-color:#e4ddce}
-.site .sv-cart-page .sv-checkout-progress li.is-current{background:#e1eadf;border-color:#b8ceb7}
-.site .sv-cart-page .sv-cart-list,.site .sv-cart-page .sv-cart-checkout{border-radius:0;background:#fffefa}
-.site .sv-cart-page .sv-cart-list{padding:clamp(16px,3vw,32px)}
-.site .sv-cart-page .sv-cart-line{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid #e4ddce;background:transparent}
-.site .sv-checkout-quote{background:#f8f4eb;border:1px solid #e4ddce;padding:clamp(12px,2vw,20px);display:grid;gap:10px}
-.site .sv-checkout-quote h3,.site .sv-checkout-address-title{margin:0;font-size:24px}
-.site .sv-checkout-quote .sv-cart-total{margin:0}
-.site .sv-checkout-quote .sv-payable{border-radius:0}
-.site .sv-account-signin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid #d9cdb6;background:#fffefa;max-width:1000px;margin:0 auto 20px}
-.site .sv-account-signin-layout figure{margin:0;position:relative;min-width:0;background:#17382b;display:grid;place-items:center}
-.site .sv-account-signin-layout figure img{width:100%;height:100%;object-fit:cover;display:block}
 .site .sv-account-signin-layout figcaption,.site .sv-story-hero figcaption{position:absolute;bottom:10px;left:10px;background:#19352be8;color:#fffefa;font-size:11px;padding:4px 8px}
-.site .sv-account-signin-layout .sv-account-panel{border:0;border-radius:0;box-shadow:none;padding:clamp(20px,4vw,48px);align-self:center}
-.site .sv-account-welcome{border-radius:0;background:#18392d}
-.site .sv-account-dashboard :is(.sv-account-panel,.sv-account-stat){border-radius:0}
 .site :is(.sv-my-orders,.sv-tracking-page,.sv-public-policy){max-width:1100px;margin-inline:auto}
 .site .sv-tracking-panel,.site .sv-my-orders .sv-panel,.site .sv-public-policy article{border-radius:0;background:#fffefa;padding:clamp(16px,3vw,36px);border:1px solid #e4ddce}
 .site .sv-public-policy article{line-height:1.8;margin-bottom:20px}
@@ -358,20 +315,14 @@
 .site .public-footer{background:#17372b}
 @media(max-width:700px){
  .site .sv-account-signin-layout,.site .sv-story-hero{grid-template-columns:minmax(0,1fr)}
- .site .sv-account-signin-layout figure img{max-height:180px;object-fit:cover}
  .site .sv-story-hero figure{order:-1}
 }
 @media(prefers-reduced-motion:reduce){.site .sv-retail-category-photo{transition:none}}
-.site .sv-checkout-quote{min-width:0;margin:0}
 .site .sv-tile .sv-profile-preview{font:inherit;letter-spacing:0;color:inherit}
 .site .collection-card{background:#fffefa;border:1px solid #e4ddce}
 .site .collection-card>div:last-child{text-align:left;padding:clamp(16px,2.5vw,30px)}
 .site .collection-card a{color:#214d36;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 .site .sv-story-hero + .two-column{padding-block:clamp(26px,5vw,70px)}
-@media(max-width:700px){
- .site .sv-account-signin-layout .sv-account-panel{order:-1}
- .site .sv-account-signin-layout figure img{height:140px}
-}
 
 /* Image-led collections and original fragrance mood editorials. */
 .site .sv-retail-categories .sv-retail-category-grid{
@@ -389,8 +340,6 @@
 .site .sv-retail-categories .sv-retail-category:hover .sv-retail-category-photo{transform:scale(1.025)}
 .site .sv-retail-categories .sv-retail-category strong{font-size:clamp(18px,1.8vw,26px);padding:0 0 0 14px}
 .site .sv-retail-categories .sv-retail-category small{grid-column:1/-1;padding:0 14px;color:#596459}
-.site .sv-retail-categories .sv-retail-category-count{grid-column:2;grid-row:2;padding:0 12px 0 0;white-space:nowrap;font-size:11px}
-.site .sv-retail-categories .sv-retail-category-symbol{grid-column:1/-1;min-height:100px;display:grid;place-items:center}
 .site .sv-category-disclosure{font-size:12px;color:#6d705f}
 .site .sv-retail-editorial .sv-editorial-collection .sv-cloud-campaign{background:#1a2f25}
 .site .sv-retail-editorial .sv-editorial-collection img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}
@@ -411,7 +360,6 @@
  .site .sv-retail-categories .sv-retail-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .site .sv-retail-categories .sv-retail-category{grid-template-columns:minmax(0,1fr);padding-bottom:10px}
  .site .sv-retail-categories .sv-retail-category strong{padding:0 10px}
- .site .sv-retail-categories .sv-retail-category-count{grid-column:1;grid-row:auto;padding:0 10px;justify-content:flex-start}
  .site .sv-retail-categories .sv-retail-category small{display:none}
  .site .sv-collection-heading,.site .sv-scent-editorial{grid-template-columns:minmax(0,1fr)}
  .site .sv-collection-heading figure img{max-height:190px}

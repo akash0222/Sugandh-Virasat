@@ -1,3 +1,4 @@
+import "./secondary-pages.css";
 import React,{useState} from "react";
 const steps=["New","Confirmed","Packed","Shipped","Delivered"];
 const money=amount=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(amount||0);

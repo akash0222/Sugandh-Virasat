@@ -93,7 +93,6 @@
 /* Consistent purchase, account, order and support surfaces. */
 .site:not(.sv-admin-site) :is(.sv-cart-list,.sv-cart-checkout,.sv-account-panel,.sv-tracking-panel,.contact-card,.sv-product-secondary>div){border:1px solid var(--atelier-line);background:#fffdf8;box-shadow:none}
 .site:not(.sv-admin-site) :is(.sv-cart-page,.sv-customer-account,.sv-tracking-page,.sv-my-orders,.sv-public-policy,.contact-page) .page-heading{max-width:none;text-align:left}
-.site:not(.sv-admin-site) .sv-account-signin-layout figure img{object-position:50% 50%}
 .site:not(.sv-admin-site) .sv-detail .modal-info h1{font-family:Georgia,"Times New Roman",serif;font-weight:400}
 .site:not(.sv-admin-site) .sv-detail .modal-info .sv-product-purchase-actions .btn{background:#182f24;color:#fff8eb}
 .site:not(.sv-admin-site) .sv-pack-picker button{min-height:44px}

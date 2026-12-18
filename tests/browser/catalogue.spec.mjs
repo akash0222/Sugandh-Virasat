@@ -477,17 +477,14 @@ test('generated product gallery keeps illustrative labels and real merchant imag
  await expect(gallery.getByText(/AI-generated/)).toHaveCount(0);
 });
 
-test('startup shortcuts work while CSS is pending and honor a route change',async({page})=>{
- let release;
- const pending=new Promise(resolve=>{release=resolve});
- await page.route('**/assets/index-*.css',async route=>{await pending;await route.continue()});
- try{
-  await page.goto('/',{waitUntil:'commit'});
-  const shortcuts=page.getByRole('navigation',{name:'Shop shortcuts'});
-  await expect(shortcuts).toBeVisible();
-  await shortcuts.getByText('Shop all products').click({noWaitAfter:true});
-  await expect(page).toHaveURL(/#shop$/);
- }finally{release()}
- await expect(cards(page)).toHaveCount(3);
- await expect(page.locator('link[data-store-style]')).toHaveAttribute('rel','stylesheet');
+test('only home requests the default hero on a fresh page',async({page})=>{
+ const images=[];
+ page.on('request',request=>{
+  if(request.url().includes('/campaign/palace-hero'))images.push(request.url());
+ });
+ await shop(page);
+ expect(images).toEqual([]);
+ await page.goto('/');
+ await expect(page.locator('.sv-reference-hero-photo')).toBeVisible();
+ await expect.poll(()=>images.length).toBe(1);
 });

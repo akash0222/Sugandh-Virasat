@@ -1,20 +1,12 @@
 import {defineConfig,loadEnv} from "vite";
 
-// The initial navigation uses inline styles. Fetch the full CSS immediately,
-// but let the browser paint the shortcuts while it downloads.
-export function startupHtml(html,customCampaign){
- if(customCampaign)html=html.replace("<head>",'<head><meta name="custom-campaign" content="true">');
- return html.replace(/<link\b[^>]*rel="stylesheet"[^>]*>/g,tag=>{
-  const href=tag.match(/href="([^"]+)"/)?.[1];
-  if(!href||!href.startsWith("/assets/"))return tag;
-  return tag.replace('rel="stylesheet"','rel="preload" as="style" data-store-style');
- });
-}
+// Keep the JSX and hooks API shared across storefront and admin.
 export default defineConfig(({mode})=>{
  const env=loadEnv(mode,process.cwd(),"VITE_");
+ const customHero=env.VITE_HERO_IMAGE_URL||env.VITE_HERO_VIDEO_URL;
  return {
- plugins:[{name:"storefront-startup",apply:"build",transformIndexHtml:{
-  order:"post",handler:html=>startupHtml(html,env.VITE_HERO_IMAGE_URL||env.VITE_HERO_VIDEO_URL)
+ plugins:[{name:"campaign-hint",transformIndexHtml(html){
+  return customHero?html.replace("<head>",'<head><meta name="custom-campaign" content="true">'):html;
  }}],
  resolve:{alias:[
   {find:/^react-dom\/client$/,replacement:"preact/compat/client"},
