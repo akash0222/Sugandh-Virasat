@@ -279,20 +279,27 @@ test('Phase 43: dropdown labels remain readable and menus stay inside desktop vi
  }
 });
 
-test('reference layout keeps hero artwork uncropped, with the centered copy underneath',async({page})=>{
+test('Phase 49 hero keeps the shopping CTA in the compact campaign',async({page})=>{
  for(const width of [375,768,1366]){
   await page.setViewportSize({width,height:900});
   await page.goto('/');
   const image=page.locator('.sv-home-campaign .sv-cloud-campaign img');
   await expect(image).toBeVisible();
   await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
-  await expect(image).toHaveCSS('object-fit','contain');
+  await expect(image).toHaveCSS('object-fit',width>800?'cover':'contain');
   const label=await page.locator('.sv-home-campaign .sv-campaign-disclosure').boundingBox();
   const art=await image.boundingBox();
   expect(label.width).toBeLessThan(art.width*.8);
   const copy=await page.locator('.sv-home-campaign .hero-copy').boundingBox();
-  expect(copy.y).toBeGreaterThanOrEqual(art.y+art.height-1);
-  expect(art.width/art.height).toBeCloseTo(16/9,1);
+  if(width>800){
+   expect(copy.x+copy.width).toBeLessThanOrEqual(art.x+1);
+   expect(Math.abs(copy.y-art.y)).toBeLessThanOrEqual(1);
+  }else{
+   expect(copy.y).toBeGreaterThanOrEqual(art.y+art.height-1);
+   expect(art.width/art.height).toBeCloseTo(16/9,1);
+  }
+  const cta=await page.getByRole('link',{name:/Explore collection/}).boundingBox();
+  expect(cta.y+cta.height).toBeLessThanOrEqual(900);
  }
 });
 
@@ -407,11 +414,12 @@ test('reference homepage shows four collection cards and real signature product 
  await page.route('**/api/products*',route=>route.fulfill({json:{items:[...items,...extras]}}));
  await page.goto('/');
  await expect(page.locator('.sv-retail-category strong')).toHaveText(['Attar','Gulab Jal','Dhoop Batti','Agarbatti']);
- await expect(page.locator('.sv-signature-card')).toHaveCount(3);
+ await expect(page.locator('.sv-signature-card')).toHaveCount(4);
  const heritage=page.locator('.sv-retail-editorial .sv-editorial-collection');
  const story=await page.locator('.sv-retail-editorial').boundingBox();
  const art=await heritage.boundingBox();
- expect(art.width).toBeGreaterThanOrEqual(story.width-2);
+ expect(art.width).toBeGreaterThan(story.width*.45);
+ expect(art.width).toBeLessThanOrEqual(story.width+1);
  await expect(page.locator('.sv-retail-category strong').first()).toHaveCSS('text-align','center');
  await page.locator('.sv-retail-category').filter({hasText:'Gulab Jal'}).click();
  await expect(cards(page)).toHaveText(['Fixture Rose Water']);
@@ -532,5 +540,23 @@ test('catalogue cards retain the bag count across pack choices',async({page})=>{
   if(count===2)await expect(tile.locator('.tile-meta a')).toHaveText('1 in bag');
   await tile.getByRole('button',{name:'Add to bag'}).click();
   await expect(tile.locator('.tile-meta a')).toHaveText(count+' in bag');
+ }
+});
+
+test('Phase 49 preserves all four gallery views on narrow and wide screens',async({page})=>{
+ const four={...items[0],gallery:[photo('green'),photo('blue'),photo('gold')]};
+ await page.route('**/api/products*',route=>route.fulfill({json:{items:[four]}}));
+ for(const width of [320,390,768,1366]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/product/TEST-ROSE');
+  const gallery=page.getByRole('region',{name:'Product gallery'});
+  await expect(gallery.getByRole('button',{name:/Show photo/})).toHaveCount(4);
+  for(let i=1;i<=4;i++){
+   const button=gallery.getByRole('button',{name:'Show photo '+i,exact:true});
+   await button.click();
+   await expect(button).toHaveAttribute('aria-pressed','true');
+   await expect(gallery.locator('.sv-zoom img')).toHaveAttribute('alt','Fixture Rose view '+i);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  }
 });
