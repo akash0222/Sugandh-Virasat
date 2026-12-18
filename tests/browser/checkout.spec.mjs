@@ -228,3 +228,19 @@ test('default delivery and opt-in checkout stages',async({page})=>{
  expect(stages.map(x=>Object.keys(x))).toEqual(Array(4).fill(['stage']));
  expect(stages.map(x=>x.stage).sort()).toEqual(['confirmed','eligible','opened','submitted']);
 });
+
+test('saved addresses respect existing drafts and analytics stay off by default',async({page})=>{
+ await setup(page);
+ const sent=[];
+ await page.addInitScript(()=>sessionStorage.setItem('sv_delivery',JSON.stringify({until:Date.now()+60000,name:'Existing Buyer'})));
+ await page.route('**/api/checkout-stats',route=>{sent.push(route.request().postDataJSON());return route.fulfill({status:204})});
+ await page.route('**/api/customer/addresses',route=>route.fulfill({json:{revision:1,items:[{label:'Home',name:'Saved Buyer',phone:'9999999999',address:'Test Street 22',city:'Delhi',state:'Delhi',pincode:'110001'}]}}));
+ await cart(page);
+ const saved=page.getByRole('button',{name:/Home · Default/});
+ await expect(saved).toBeVisible();
+ await expect(page.getByLabel('Full name')).toHaveValue('Existing Buyer');
+ await saved.click();
+ await expect(page.getByLabel('Full name')).toHaveValue('Saved Buyer');
+ await expect(place(page)).toBeEnabled();
+ expect(sent).toEqual([]);
+});

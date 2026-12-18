@@ -27,7 +27,7 @@ export default function Addresses({email,setForm,busy=false}){
    if(!live)return;
    setBook(data);
    if(setForm&&data.items.length)setForm(old=>{
-    if(old.name||old.phone||old.address||old.notes||old.pincode&&old.pincode!==data.items[0].pincode)return old;
+    if(old.name||old.phone||old.address||old.notes||old.city||old.state||old.pincode&&old.pincode!==data.items[0].pincode)return old;
     return fill(old,data.items[0]);
    });
   }).catch(e=>{if(live)setError(e.message)});
@@ -58,7 +58,7 @@ export default function Addresses({email,setForm,busy=false}){
  }
  return <section className="sv-addresses sv-panel" aria-label="Saved delivery addresses">
   <h2>Delivery addresses</h2>
-  <p>Your default fills an empty checkout. Changes here apply to future orders.</p>
+  <p>Your first address is the default for empty checkouts. Save up to 10 addresses in your account and remove them here at any time.</p>
   {items.map((a,i)=><article key={a.label}>
    <strong>{a.label}</strong>{i===0&&<small>Default</small>}
    <p>{a.name} · {a.phone}<br/>{a.address}, {a.city}, {a.state} {a.pincode}</p>
@@ -71,7 +71,7 @@ export default function Addresses({email,setForm,busy=false}){
   {editing===null?items.length<10&&<button className="sv-address-primary" disabled={saving} onClick={()=>{setMessage("");setEditing(items.length)}}>Add address</button>:
    <form onSubmit={submit}>
     {fields.map(([key,title,max,auto])=><label key={key}>{title}
-     <input required name={key} autoComplete={auto} maxLength={max} minLength={key==="address"?10:key==="label"?1:2}
+     <input disabled={saving} required name={key} autoComplete={auto} maxLength={max} minLength={key==="address"?10:key==="label"?1:2}
       placeholder={key==="label"?"Home or office":undefined} type={key==="phone"?"tel":"text"}
       inputMode={key==="pincode"?"numeric":undefined} pattern={key==="pincode"?"[1-9][0-9]{5}":undefined}
       defaultValue={items[editing]?.[key]||""}/>

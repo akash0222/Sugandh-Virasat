@@ -55,11 +55,11 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const home={label:"Home",name:"Test Buyer",phone:"9999999999",address:"Fixture street 42",pincode:"110001",city:"New Delhi",state:"Delhi"};
  await api.get("/api/customer/addresses").expect(401);
  await customer("get","customer/addresses").expect(200,{revision:0,items:[]}).expect("Cache-Control",/no-store/);
- const first={email,revision:0,items:[home]};
- await customer("put","customer/addresses").send({...first,email:"other@example.test"}).expect(403);
- await customer("put","customer/addresses").send({...first,items:[home,home]}).expect(400);
- await customer("put","customer/addresses").send(first).expect(200,{revision:1,items:[home]});
- await customer("put","customer/addresses").send(first).expect(409);
+ const initialBook={email,revision:0,items:[home]};
+ await customer("put","customer/addresses").send({...initialBook,email:"other@example.test"}).expect(403);
+ await customer("put","customer/addresses").send({...initialBook,items:[home,home]}).expect(400);
+ await customer("put","customer/addresses").send(initialBook).expect(200,{revision:1,items:[home]});
+ await customer("put","customer/addresses").send(initialBook).expect(409);
  await customer("get","customer/addresses").expect(200,{revision:1,items:[home]});
  await customer("put","customer/addresses").send({email,revision:1,items:[]}).expect(200,{revision:2,items:[]});
  await api.get("/api/admin/checkout-stats").expect(401);
