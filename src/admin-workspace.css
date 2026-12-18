@@ -417,3 +417,18 @@
 .sv-admin .sv-report-bar i{display:block;height:100%;background:#3b6a50;border-radius:4px}
 .sv-admin .sv-report-scroll:focus-visible,.sv-admin .sv-report-panels .sv-table-wrap:focus-visible{outline:2px solid #96713d;outline-offset:2px}
 @media(max-width:570px){.sv-admin .sv-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-admin .sv-report-metrics .sv-metric{padding:12px}.sv-admin .sv-report-metrics .sv-metric strong{font-size:clamp(19px,5vw,24px)}.sv-admin .sv-sales-toolbar{width:100%}.sv-admin .sv-sales-toolbar label{width:100%}}
+
+.sv-admin .sv-launch{padding:17px 21px;border:1px solid #d8d0bf;border-left:4px solid #9d783e;background:#fffdf8;border-radius:8px;margin-bottom:22px}
+.sv-admin .sv-launch-top,.sv-admin .sv-launch li{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.sv-admin .sv-launch-top>div,.sv-admin .sv-launch li>div{flex:1 1 230px;min-width:0}
+.sv-admin .sv-launch h2{font:500 22px Georgia,serif;margin:0;color:#102d23}
+.sv-admin .sv-launch p{font-size:13px;line-height:1.5;color:#485950;margin:4px 0 0}
+.sv-admin .sv-launch ul{list-style:none;padding:0;margin:14px 0 0}
+.sv-admin .sv-launch li{border-top:1px solid #e5dece;padding:12px 0;font-size:14px}
+.sv-admin .sv-launch li:last-child{padding-bottom:0}
+.sv-admin .sv-launch li>span{min-width:102px;text-align:center;padding:5px 8px;font-size:12px;font-weight:650;border-radius:5px}
+.sv-admin .sv-launch .is-ready{background:#e4efe7;color:#17482e}
+.sv-admin .sv-launch .is-blocked{background:#fbe9e3;color:#892f22}
+.sv-admin .sv-launch .is-optional{background:#f5efdf;color:#70531f}
+.sv-admin .sv-launch button{min-height:44px}
+@media(max-width:560px){.sv-admin .sv-launch{padding:14px}.sv-admin .sv-launch li{align-items:flex-start;flex-direction:column}.sv-admin .sv-launch li>div{flex-basis:auto}}

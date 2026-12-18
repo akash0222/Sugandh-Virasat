@@ -1,5 +1,6 @@
 import {installInvoices,invoiceProfile} from "./order-invoice.js";
 import {pendingNotice,deliverNotice} from "./order-notices.js";
+import {launchChecks} from "./launch-checks.js";
 import {installAddresses} from "./address-book.js";
 import {installStats} from "./checkout-stats.js";
 import {measurement,reportPipeline} from "./field-performance.js";
@@ -121,7 +122,8 @@ export function productBody(x){
 // Only publish pricing when the administrator explicitly enables it AND every
 // listed size has a complete, valid amount. Hidden prices never leave the API.
 export function publicProduct(product,id){
- const {prices,sizes,stock,...rest}=product;
+ const {prices,sizes:rawSizes,stock,...rest}=product;
+ const sizes=Array.isArray(rawSizes)?rawSizes:[];
  const valid=product.showPrice===true&&Array.isArray(sizes)&&sizes.length>0&&
   sizes.every(size=>allowedSizes.includes(size)&&typeof prices?.[size]==="number"&&
     Number.isFinite(prices[size])&&prices[size]>0&&prices[size]<=9999999);
@@ -174,6 +176,20 @@ app.get("/api/storefront/business",async(req,res,next)=>{
   const settings=saved?{categories:saved.categories,profile:saved.profile}:defaultBusinessSettings();
   res.set("Cache-Control","public, max-age=60");
   res.json({categories:settings.categories,profile:{displayName:settings.profile.displayName,supportEmail:settings.profile.supportEmail,supportPhone:settings.profile.supportPhone}});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/launch-checks",auth,ownerOnly,async(req,res,next)=>{
+ try{
+  const db=await database();
+  const [rows,activeCount,config,business]=await Promise.all([
+   db.collection("products").find({active:true},{projection:{code:1,sizes:1,prices:1,showPrice:1,stock:1,trackInventory:1}}).sort({code:1}).limit(200).toArray(),
+   db.collection("products").countDocuments({active:true}),
+   readCommerce(db),
+   db.collection("store_settings").findOne({_id:"business_profile"},{projection:{profile:1}})
+  ]);
+  const items=rows.map(row=>publicProduct(row,String(row._id)));
+  res.json(launchChecks({items,activeCount,config,profile:business?.profile||defaultBusinessSettings().profile,
+   auth:{googleEnabled:googleEnabled(),emailEnabled:emailEnabled()}}));
  }catch(e){next(e)}
 });
 app.get("/api/admin/business-settings",auth,async(req,res,next)=>{

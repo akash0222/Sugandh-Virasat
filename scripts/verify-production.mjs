@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {launchChecks} from '../api/launch-checks.js';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const origin='https://sugandhvirasat.vercel.app';
@@ -35,7 +36,8 @@ for(;;){
   assert.equal((await proxy.json()).ok,true);
   const {items}=await (await read(origin+'/api/products')).json();
   assert.ok(Array.isArray(items)&&items.length,'Catalogue empty');
-  assert.ok((await (await read(origin+'/api/storefront-config')).json()) instanceof Object);
+  const config=await (await read(origin+'/api/storefront-config')).json();
+  assert.ok(config?.shipping&&config?.policies,'Storefront configuration incomplete');
   const home=await (await read(origin)).text();
   assert.match(home,/id="root"/);
   const uniqueCodes=new Set(items.map(p=>p.code));
@@ -44,10 +46,21 @@ for(;;){
   const authConfig=await (await read(origin+'/api/customer/config')).json();
   assert.equal(typeof authConfig.emailEnabled,'boolean','Customer sign-in configuration unavailable');
   console.log('Email provider configured:',authConfig.emailEnabled);
-  const code=encodeURIComponent(items[0].code);
-  await read(origin+'/product/'+code);
-  await read(origin+'/product-sitemap.xml');
-  console.log('Verified Render, API proxy, catalogue, settings, home, product and sitemap.',items.length,'products');
+  const report=launchChecks({items,config,auth:authConfig});
+  console.log('Orderable products:',report.products,'Available packs:',report.packs);
+  for(const check of report.checks.filter(c=>!c.ok))console.log((check.required?'::warning::':'Optional: ')+check.title+' — '+check.detail);
+  const [robots,siteMap,productMap]=await Promise.all(['/robots.txt','/sitemap.xml','/product-sitemap.xml'].map(async path=>(await read(origin+path)).text()));
+  assert.ok(robots.includes(origin+'/product-sitemap.xml')&&robots.includes(origin+'/sitemap.xml'),'Crawler sitemap links missing');
+  assert.ok(siteMap.includes('<loc>'+origin+'/</loc>'),'Homepage missing from sitemap');
+  const urls=new Set([...productMap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]));
+  const missing=items.filter(p=>!urls.has(origin+'/product/'+p.code));
+  if(missing.length||urls.size!==items.length)console.log('::warning::Product sitemap and catalogue differ. Check again after the sitemap cache expires.');
+  const categories=new Map(items.map(p=>[p.category,p.code]));
+  for(const code of categories.values()){
+   const html=await (await read(origin+'/product/'+encodeURIComponent(code))).text();
+   assert.match(html,/id="root"/,'Product page shell missing');
+  }
+  console.log('Verified both revisions, API proxy, store configuration, home, product routes and sitemaps.',items.length,'products,',categories.size,'categories,',urls.size,'sitemap entries.');
   break;
  }catch(error){
   console.log(error.message.slice(0,150));
