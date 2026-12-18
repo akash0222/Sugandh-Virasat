@@ -17,6 +17,19 @@ test.beforeEach(async({page})=>{
 });
 const cards=page=>page.locator('.collection-page .sv-tile h3');
 async function shop(page){await page.goto('/#shop');await expect(cards(page)).toHaveCount(3)}
+test('early catalogue recovers from a gateway timeout without reloading',async({page})=>{
+ let calls=0;
+ await page.route('**/api/products',route=>++calls===1?route.fulfill({status:504,body:''}):route.fulfill({json:{items}}));
+ await shop(page);
+ expect(calls).toBe(2);
+});
+test('permanent catalogue errors go directly to manual recovery',async({page})=>{
+ let calls=0;
+ await page.route('**/api/products',route=>{calls++;return route.fulfill({status:403,json:{}})});
+ await page.goto('/#shop');
+ await expect(page.getByRole('button',{name:'Retry loading products'})).toBeVisible();
+ expect(calls).toBe(1);
+});
 test('search, empty results and reset',async({page})=>{
  await shop(page);
  const search=page.getByRole('combobox',{name:'Search all products',exact:true});

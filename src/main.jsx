@@ -105,12 +105,29 @@ const loadProductLayout=()=>import("./ProductLayout.jsx");
 if(readRoute(location).page==="product")loadProductLayout().catch(()=>{});
 const ProductLayout=React.lazy(loadProductLayout);
 const EnquiryForm=React.lazy(()=>import("./EnquiryForm.jsx"));
+// Only idempotent, public startup reads can be replayed during a cold start.
+async function readStorefront(path,early){
+ for(let attempt=0;attempt<3;attempt++){
+  let data;
+  try{
+   data=attempt===0&&early?await early:await fetch(path,{
+    cache:"no-store",signal:AbortSignal.timeout?.(attempt===2?15000:attempt===1?30000:45000)
+   }).then(r=>r.ok?r.json():{httpError:r.status});
+  }catch(error){
+   if(error.name==="SyntaxError")throw error;
+  }
+  if(data&&!data.httpError)return data;
+  if(data?.httpError&&![408,502,503,504].includes(data.httpError))break;
+  if(attempt<2)await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
+ }
+ throw new Error("Store temporarily unavailable");
+}
 let catalogueInFlight=null;
 function requestCatalogue(){
  if(catalogueInFlight)return catalogueInFlight;
  const early=window.svInitialCatalogue;
  delete window.svInitialCatalogue;
- catalogueInFlight=(early||fetch("/api/products",{cache:"no-store",signal:AbortSignal.timeout?.(45000)}).then(r=>r.ok?r.json():null)).finally(()=>{catalogueInFlight=null});
+ catalogueInFlight=readStorefront("/api/products",early).finally(()=>{catalogueInFlight=null});
  return catalogueInFlight;
 }
 function ProductDeliveryCheck({subtotal}){
@@ -254,7 +271,7 @@ useEffect(()=>{
  return()=>{document.removeEventListener("keydown",close);document.removeEventListener("pointerdown",close)};
 },[]);
 useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json?.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState(previous=>previous==="ready"?"ready":"offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
-useEffect(()=>{let alive=true;fetch("/api/storefront-config").then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()}).then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
+useEffect(()=>{let alive=true;readStorefront("/api/storefront-config").then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
 useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
 const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
 const filtered=useMemo(()=>discoverProducts(products,{category,search,sort,codOnly,minPrice,maxPrice}),[products,category,search,sort,codOnly,minPrice,maxPrice]);
@@ -284,6 +301,12 @@ const recentlyViewed=useMemo(()=>resolveCodes(recent,products).slice(0,6),[recen
 function toggleSaved(e,code){e.stopPropagation();setWishlist(current=>toggleWishlist(current,code))}
 function clearRecent(){setRecent([])}
 const loadingCatalogue=catalogueState==="loading";
+const [slowStart,setSlowStart]=useState(false);
+useEffect(()=>{
+ if(!loadingCatalogue){setSlowStart(false);return}
+ const timer=setTimeout(()=>setSlowStart(true),6000);
+ return ()=>clearTimeout(timer);
+},[loadingCatalogue]);
 const offlineCatalogue=catalogueState==="offline";
 const waitingForProducts=(loadingCatalogue||offlineCatalogue)&&!products.length;
 const catalogueNotice=loadingCatalogue?<p role="status" className="section-block">Checking latest prices and stock…</p>:
@@ -329,6 +352,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
  if(e.target.closest("a"))setMenu(false);
 }}>{[["home","Home"],["shop","Shop"],["categories","Categories"],["gallery","Collections"],["about","Our Story"]].map(([key,label])=>key==="categories"?<Categories key={key} open={shopFamily} categories={categoriesWithProducts.filter(c=>c.count>0&&c.display?.enabled!==false).map(c=>c.name)}/>:<a key={key} onClick={key==="shop"?resetCatalogueFilters:undefined} href={"#"+key} aria-current={page===key&&(key!=="shop"||category==="All")?"page":undefined} className={page===key&&(key!=="shop"||category==="All")?"active":""}>{label}</a>)}<Support/><details ref={customerMenuRef} className={"sv-customer-nav "+(["account","my-orders","wishlist","track-order"].includes(page)?"sv-customer-nav-current":"")}><summary aria-label="Customer menu"><Icon name="user"/>My Account<Icon name="down"/></summary><div className="sv-customer-menu" aria-label="Customer pages"><a href="#account" className={page==="account"?"active":""}>Account dashboard</a><a href="#my-orders" className={page==="my-orders"?"active":""}>Saved order references</a></div></details></nav></header></>}
 <main id="sv-main" tabIndex={-1} style={page==="product"?{minHeight:"100vh"}:undefined}>
+{loadingCatalogue&&slowStart&&["shop","product","home","wishlist","cart","gallery"].includes(page)&&<p role="status" style={{textAlign:"center",padding:"12px 16px",background:"#faf5e9",color:"#204537"}}>Still loading the collection. This can take a minute. You can stay on this page.</p>}
 <RouteBoundary key={page}><React.Suspense fallback={<p role="status" className="section-block">Loading page…</p>}>
 {["shipping-policy","return-policy","privacy-policy"].includes(page)&&<section className="section-block sv-public-policy"><div className="page-heading"><h1>{page==="shipping-policy"?"Shipping & Delivery":page==="return-policy"?"Returns & Cancellations":"Privacy"} <em>Policy</em></h1></div><article>{policy&&!isPlaceholder(policy)?<p>{policy}</p>:<p>{storeConfigState==="loading"?"Loading policy details…":storeConfigState==="offline"?"Policy details are temporarily unavailable. Please contact us for current terms.":"This policy has not yet been published."}</p>}{(!policy||isPlaceholder(policy))&&storeConfigState!=="loading"&&<p>{page==="shipping-policy"?"Check your PIN on the product page for delivery coverage and charges. Contact us for dispatch timing.":page==="return-policy"?"Before ordering, ask us about cancellation deadlines, return eligibility and refunds.":"Contact us about how your information is used before sharing personal details."}</p>}</article>{page==="privacy-policy"&&<MeasurementChoice/>}<a className="outline" href="#contact">Contact us ↗</a></section>}
 {page==="admin"&&<Admin/>}

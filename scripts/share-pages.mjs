@@ -46,6 +46,8 @@ async function card(code,name,id=code){
 }
 async function build(){
  const html=await readFile('dist/index.html','utf8');
+ const revision=process.env.VERCEL_GIT_COMMIT_SHA;
+ if(/^[a-f0-9]{40}$/.test(revision||''))await writeFile('dist/store-revision.txt',revision);
  // Retain the existing crop and dimensions for each hero variant.
  for(const name of ['palace-hero-mobile','palace-hero']){
   const file='dist/campaign/'+name;

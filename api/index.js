@@ -125,7 +125,7 @@ export function publicProduct(product,id){
     Number.isFinite(prices[size])&&prices[size]>0&&prices[size]<=9999999);
  return {...rest,sizes,showPrice:valid,availability:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])&&stock[size]>0])):{},maxOrderQuantity:rest.trackInventory===true?Object.fromEntries(sizes.map(size=>[size,Number.isInteger(stock?.[size])?Math.min(10,Math.max(0,stock[size])):0])):{},...(valid?{prices:Object.fromEntries(sizes.map(size=>[size,prices[size]]))}:{}),id};
 }
-app.get("/api/health",async(req,res)=>{try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
+app.get("/api/health",async(req,res)=>{res.set("Cache-Control","no-store");if(/^[0-9a-f]{40}$/i.test(process.env.RENDER_GIT_COMMIT||""))res.set("X-Store-Revision",process.env.RENDER_GIT_COMMIT);try{await database();res.json({ok:true,database:"connected"})}catch{res.status(503).json({ok:false,database:"unavailable"})}});
 app.get("/api/product-sitemap.xml",async(req,res,next)=>{
  try{
   const db=await database();
