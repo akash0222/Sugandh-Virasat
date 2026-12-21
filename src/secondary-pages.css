@@ -475,3 +475,6 @@
  .site .sv-account-signin-layout .sv-account-panel{order:-1}
  .site .sv-account-signin-layout figure img{height:140px}}
 .site:not(.sv-admin-site) .sv-account-signin-layout figure img{object-position:50% 50%}
+.site .sv-account-panel .sv-order-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0;font:600 13px/1.5 system-ui;color:#294333}
+.site .sv-account-panel .sv-order-filter select{min-height:44px;max-width:100%;min-width:0;padding:7px 12px;border:1px solid #d5c7b0;background:#fffdf8;color:#294333}
+.site .sv-account-panel .sv-order-filter small{font-weight:400;color:#536255}

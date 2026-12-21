@@ -560,3 +560,20 @@ test('Phase 49 preserves all four gallery views on narrow and wide screens',asyn
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  }
 });
+
+test('Phase 50 pack choices expose prices and unavailable stock without changing gallery',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const packs=page.getByRole('group',{name:'Choose pack / bottle size'});
+ const first=packs.getByRole('button',{name:'3 ml',exact:true});
+ const second=packs.getByRole('button',{name:'6 ml',exact:true});
+ await expect(first).toContainText('₹200');
+ await expect(second).toContainText('₹350');
+ await expect(second).toContainText('Unavailable');
+ await expect(second).toHaveAccessibleDescription(/₹350.*Unavailable/);
+ await second.click();
+ await expect(second).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Show photo 2'})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Buy now/i})).toHaveCount(0);
+ await expect(page.getByRole('navigation',{name:'Breadcrumb'}).locator('[aria-current=page]')).toHaveText('Fixture Rose');
+});

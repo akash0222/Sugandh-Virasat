@@ -238,3 +238,21 @@ test('fulfilment dashboard does not request or show sales data',async({page})=>{
  await expect(page.getByText('Loaded enquiries',{exact:true})).toHaveCount(0);
  expect(calls).toBe(0);
 });
+
+test('Phase 50 module search respects permissions and clears after navigation',async({page})=>{
+ const writes=await setup(page,{role:'fulfillment'});
+ await expect(page.getByRole('heading',{name:'Business dashboard'})).toBeVisible();
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ const search=page.getByRole('searchbox',{name:'Find a module'});
+ const menu=page.getByRole('navigation',{name:'Admin sections'});
+ await search.fill('products');
+ await expect(menu.getByText('No matching modules')).toBeVisible();
+ await expect(menu.getByRole('button')).toHaveCount(0);
+ await search.fill('orders');
+ await expect(menu.getByRole('button')).toHaveCount(1);
+ await menu.getByRole('button',{name:'Orders',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'COD order management'})).toBeVisible();
+ await expect(search).toHaveValue('');
+ expect(writes).toEqual([]);
+});

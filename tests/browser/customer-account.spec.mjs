@@ -175,3 +175,20 @@ test('account shows shipment events and a private invoice only after confirmatio
  await expect(shipped.getByRole('link',{name:/Print order copy/})).toHaveAttribute('href','/api/customer/orders/FIXTURE-00000002/invoice');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('Phase 50 order status filter is local and preserves complete history',async({page})=>{
+ const calls=await setup(page);
+ const rows=page.locator('.sv-account-order');
+ const filter=page.getByLabel('Filter orders by status');
+ await expect(filter).toBeVisible();
+ await filter.selectOption('New');
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText('Order #00000001');
+ await filter.selectOption('Shipped');
+ await expect(rows).toHaveCount(5);
+ await expect(rows.first()).toContainText('Order #00000002');
+ await filter.selectOption('All');
+ await page.getByRole('button',{name:/View all 6 orders/}).click();
+ await expect(rows).toHaveCount(6);
+ expect(calls).toEqual([]);
+});
