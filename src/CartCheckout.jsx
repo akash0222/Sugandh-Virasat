@@ -79,7 +79,7 @@ export default function CartCheckout({cart,products,onChange,onCompleted,onCheck
    if(response.status===401){if(active)setAccount({state:"signed-out",email:null});return}
    if(!response.ok)throw Error("Unable to check sign-in status");
    const data=await response.json();
-   if(!data?.email)throw Error("Invalid session");
+   if(typeof data?.email!=="string"||!data.email.trim()||!data.email.includes("@"))throw Error("Invalid session");
    if(active)setAccount({state:"signed-in",email:data.email,paymentTest:data.paymentTest===true,orderEmailAvailable:data.orderEmailAvailable===true});
   }).catch(()=>{if(active)setAccount({state:"error",email:null})});
   return()=>{active=false};
@@ -140,6 +140,7 @@ export default function CartCheckout({cart,products,onChange,onCompleted,onCheck
   try{
    const response=await fetch("/api/customer/coupon/preview",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal:Math.round(total*100)/100})});
    const value=await response.json().catch(()=>({}));if(!response.ok)throw Error(value.error||"Coupon unavailable");
+   if(typeof value.code!=="string"||!value.code.trim()||!Number.isFinite(value.discount)||value.discount<0||value.discount>total)throw Error("Could not verify the coupon discount. Please try again.");
    if(id===attempt.current)setAppliedCoupon({code:value.code,discount:value.discount,subtotal:total});
   }catch(e){if(id===attempt.current)setCouponError(e.message||"Could not apply coupon")}finally{if(id===attempt.current)setCouponBusy(false)}
  }
@@ -161,7 +162,7 @@ export default function CartCheckout({cart,products,onChange,onCompleted,onCheck
    const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>({}));
    if(result.code==="REVIEW_TOTAL")setPriceChanged(true);
-   if(!response.ok){if(response.status===401)setAccount({state:"signed-out",email:null});throw Error(result.error||"Order request failed")}
+   if(!response.ok){if(response.status===401){attempt.current++;setAppliedCoupon(null);setCouponInput("");setCouponBusy(false);setEmailUpdates(false);setAccount({state:"signed-out",email:null});}throw Error(result.error||"Order request failed")}
    if(!result.orderId||!Number.isFinite(result.total)||!Number.isFinite(result.shipping))throw Error("Order confirmation unavailable. Check saved order references before retrying.");
    record("confirmed");
    clearDraft();setReceipt({...result,timing:deliveryTiming(shipping)});try{writeReferences(localStorage,addReference(readReferences(localStorage),result.orderId))}catch{}try{sessionStorage.removeItem("sv_checkout_request_id")}catch{}onCompleted();

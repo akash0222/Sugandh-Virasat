@@ -282,3 +282,47 @@ test('Phase 50 checkout readiness explains delivery and authentication gates',as
  await expect(place(page)).toHaveAccessibleDescription(/Verified sign-in is required/);
  expect(orders).toHaveLength(0);
 });
+
+test('malformed signed-in session cannot unlock checkout',async({page})=>{
+ const orders=await setup(page);
+ await page.route('**/api/customer/session',route=>route.fulfill({json:{email:true}}));
+ await cart(page);await address(page);
+ await expect(page.getByText('Unable to verify customer sign-in')).toBeVisible();
+ await expect(place(page)).toBeDisabled();
+ expect(orders).toHaveLength(0);
+});
+
+test('invalid coupon discount cannot change the reviewed COD total',async({page})=>{
+ const orders=await setup(page);
+ await page.route('**/api/customer/coupon/preview',route=>route.fulfill({json:{code:'SAVE50',discount:9999}}));
+ await cart(page);await address(page);await coupon(page,'SAVE50');
+ await expect(page.getByText('Could not verify the coupon discount. Please try again.')).toBeVisible();
+ await expect(payable(page)).toHaveText('₹260');
+ expect(orders).toHaveLength(0);
+});
+
+test('sign-in from shopping bag resumes checkout with draft and submits once',async({page})=>{
+ const orders=await setup(page,{signedIn:false});
+ let signedIn=false;
+ await page.route('**/api/customer/session',route=>route.fulfill(signedIn?{json:{email:'fixture@example.invalid'}}:{status:401,json:{}}));
+ await page.route('**/api/customer/config',route=>route.fulfill({json:{emailEnabled:true,googleEnabled:false}}));
+ await page.route('**/api/customer/email/send',route=>route.fulfill({json:{ok:true}}));
+ await page.route('**/api/customer/email/check',route=>{signedIn=true;return route.fulfill({json:{email:'fixture@example.invalid'}})});
+ await cart(page);await address(page);
+ await expect(place(page)).toBeDisabled();
+ await page.getByRole('link',{name:'Sign in to continue checkout ↗'}).click();
+ await page.getByLabel('Email address').fill('fixture@example.invalid');
+ await page.getByRole('button',{name:'Send email code'}).click();
+ await page.getByLabel('Verification code').fill('123456');
+ await page.getByRole('button',{name:'Verify and sign in'}).click();
+ await expect(page).toHaveURL(/#cart$/);
+ await expect(page.getByLabel('Delivery address')).toHaveValue('Fixture test address only');
+ await expect(page.getByLabel('PIN code')).toHaveValue('110001');
+ await expect(payable(page)).toHaveText('₹260');
+ await coupon(page,'SAVE50');
+ await expect(payable(page)).toHaveText('₹210');
+ await place(page).click();
+ await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();
+ expect(orders).toHaveLength(1);
+ expect(orders[0].review.total).toBe(21000);
+});

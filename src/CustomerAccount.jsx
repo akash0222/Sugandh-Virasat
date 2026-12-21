@@ -40,8 +40,10 @@ export default function CustomerAccount({onSignedIn}){
    if(options.status==="fulfilled"&&typeof options.value.emailEnabled==="boolean"&&typeof options.value.googleEnabled==="boolean"&&(!options.value.googleEnabled||typeof options.value.googleClientId==="string"&&options.value.googleClientId.trim())){
     setConfig(options.value);setConfigState("ready");
    }else setConfigState("error");
-   if(session.status==="fulfilled"&&typeof session.value.email==="string"&&session.value.email)setVerified(session.value.email);
-   else if(session.status!=="rejected"||session.reason?.status!==401)setSessionUnavailable(true);
+   if(session.status==="fulfilled"){
+    try{setVerified(verifiedEmail(session.value));onSignedIn?.()}catch{setSessionUnavailable(true)}
+   }else if(session.reason?.status!==401)setSessionUnavailable(true);
+   else setVerified(null);
   }).finally(()=>{if(alive)setChecking(false)});
   return()=>{alive=false};
  },[authAttempt]);

@@ -29,3 +29,10 @@ test('admin-only and packaging routes do not add public initial CSS, but negated
  assert.equal(home,'.site:not(.sv-admin-site) .site-header{display:flex}.sv-home-campaign{padding:12px}');
  assert.equal(cssForRoute(css,'product'),'.site:not(.sv-admin-site) .site-header{display:flex}');
 });
+
+test('homepage omits catalogue-only card rules but product recommendations retain them',()=>{
+ const css='.sv-tile .tile-packs{display:flex}.sv-signature-card{display:grid}.tile-price,.hero-copy{color:green}.site:not(.sv-tile){color:red}';
+ assert.equal(cssForRoute(css,'home'),'.sv-signature-card{display:grid}.hero-copy{color:green}.site:not(.sv-tile){color:red}');
+ const product=cssForRoute(css,'product');
+ assert.equal(product,'.sv-tile .tile-packs{display:flex}.tile-price{color:green}.site:not(.sv-tile){color:red}');
+});

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {launchChecks} from '../api/launch-checks.js';
 import {setTimeout as delay} from 'node:timers/promises';
 
@@ -56,6 +57,25 @@ for(;;){
    assert.ok(asset.headers.get('content-type')?.startsWith(type),'Campaign media type mismatch: '+path);
    assert.ok((await asset.arrayBuffer()).byteLength>0,'Campaign media is empty: '+path);
   }
+  // Check bundled galleries only when the live listing still matches their identity.
+  // Merchant-provided photos and newly created products remain independent.
+  const manifest=JSON.parse(await readFile(new URL('../public/products/gallery-manifest.json',import.meta.url),'utf8'));
+  const galleryPaths=[];
+  let matchedGalleries=0;
+  for(const item of items){
+   const listing=manifest[item.code];
+   if(!listing||listing.name!==item.name||listing.category!==item.category)continue;
+   matchedGalleries++;
+   assert.equal(listing.views.length,3,'Unexpected bundled gallery view count: '+item.code);
+   galleryPaths.push('/products/'+item.code+'.webp',...listing.views.map(view=>'/products/gallery/'+item.code+'-'+view+'.webp'));
+  }
+  for(let i=0;i<galleryPaths.length;i+=8){
+   await Promise.all(galleryPaths.slice(i,i+8).map(async path=>{
+    const asset=await fetch(origin+path,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(20000)});
+    assert.ok(asset.ok&&asset.headers.get('content-type')?.startsWith('image/'),'Gallery asset unavailable: '+path);
+   }));
+  }
+  console.log('Verified bundled galleries:',matchedGalleries,'products,',galleryPaths.length,'image URLs.');
   const uniqueCodes=new Set(items.map(p=>p.code));
   assert.equal(uniqueCodes.size,items.length,'Duplicate product codes');
   assert.ok(items.every(p=>typeof p.code==='string'&&p.code.trim()&&typeof p.name==='string'&&p.name.trim()),'Catalogue product name or code missing');
