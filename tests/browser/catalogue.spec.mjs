@@ -577,3 +577,34 @@ test('Phase 50 pack choices expose prices and unavailable stock without changing
  await expect(page.getByRole('button',{name:/Buy now/i})).toHaveCount(0);
  await expect(page.getByRole('navigation',{name:'Breadcrumb'}).locator('[aria-current=page]')).toHaveText('Fixture Rose');
 });
+
+test('Phase 52 direct product CSS preserves gallery controls and restores full styles',async({page})=>{
+ const requests=[];
+ page.on('request',req=>{if(new URL(req.url()).pathname.endsWith('.css'))requests.push(new URL(req.url()).pathname)});
+ await page.goto('/product/TEST-ROSE');
+ await expect(page.getByRole('heading',{name:'Fixture Rose'})).toBeVisible();
+ expect(requests.filter(url=>/\/assets\/route-product-[^/]+\.css$/.test(url))).toHaveLength(1);
+ expect(requests.filter(url=>/\/assets\/index-[^/]+\.css$/.test(url))).toHaveLength(0);
+ await page.getByRole('button',{name:'Show photo 2'}).click();
+ await expect(page.getByRole('button',{name:'Show photo 2'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Shop'}).click();
+ await expect(page.locator('.collection-page')).toBeVisible();
+ expect(requests.filter(url=>/\/assets\/index-[^/]+\.css$/.test(url))).toHaveLength(1);
+});
+
+for(const [name,path,heading] of [['home','/','Fragrance rooted in heritage.'],['product','/product/TEST-ROSE','Fixture Rose']]){
+ test('Phase 52 '+name+' optimized styles agree with the full styles on rendered content',async({page})=>{
+  await page.goto(path);
+  await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  if(name==='home')await expect(page.locator('.sv-signature-card').first()).toBeVisible();
+  const differences=await page.evaluate(async()=>{
+   const nodes=[...document.querySelectorAll('.site *')].filter(el=>el.getClientRects().length);
+   const properties=['display','position','color','backgroundColor','fontFamily','fontSize','fontWeight','lineHeight','textAlign','paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginBottom','borderTopWidth','borderTopColor','borderRadius','overflowX','overflowY','gap','gridTemplateColumns','flexDirection','alignItems','justifyContent','objectFit','aspectRatio'];
+   const snapshot=el=>{const css=getComputedStyle(el);return properties.map(p=>css[p])};
+   const before=nodes.map(snapshot);
+   await window.svRouteStyles.ensure('shop');
+   return nodes.flatMap((el,i)=>{if(!el.isConnected)return [];const after=snapshot(el);return properties.flatMap((property,j)=>before[i][j]===after[j]?[]:[{selector:el.tagName+'.'+String(el.className).slice(0,80),property,before:before[i][j],after:after[j]}])});
+  });
+  expect(differences).toEqual([]);
+ });
+}

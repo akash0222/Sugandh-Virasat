@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/prepare-images.mjs && vite build && node scripts/share-pages.mjs",
+    "build": "node scripts/prepare-images.mjs && vite build && node scripts/route-styles.mjs && node scripts/share-pages.mjs",
     "preview": "vite preview",
     "start": "node server.js",
     "test:workflows": "node --test --test-force-exit tests/workflows/auth.mjs",
@@ -26,6 +26,7 @@
     "vite": "8.4.3",
     "mongodb-memory-server-core": "12.0.0",
     "supertest": "^7.0.0",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "postcss": "8.5.35"
   }
 }

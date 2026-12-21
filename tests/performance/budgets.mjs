@@ -14,7 +14,17 @@ metrics.entryJavascriptGzip=entryJs.reduce((n,a)=>n+a.gzipBytes,0);
 metrics.entryCssGzip=entryCss.reduce((n,a)=>n+a.gzipBytes,0);
 metrics.entryCombinedGzip=metrics.entryJavascriptGzip+metrics.entryCssGzip;
 Object.assign(limits,{entryJavascriptGzip:40*1024,entryCssGzip:40*1024,entryCombinedGzip:76*1024});
+for(const route of ['home','product']){
+ const variants=assets.filter(a=>new RegExp('^dist[/\\\\]assets[/\\\\]route-'+route+'-[^/\\\\]+\\.css$').test(a.file));
+ const key=route+'RouteCssGzip';
+ metrics[key]=variants.reduce((n,a)=>n+a.gzipBytes,0);
+ limits[key]=28*1024;
+}
 const failures=Object.keys(limits).filter(k=>metrics[k]>limits[k]);
+for(const route of ['home','product']){
+ const key=route+'RouteCssGzip';
+ if(!metrics[key]||metrics[key]>=metrics.entryCssGzip)failures.push('missing or non-reduced '+route+' route styles');
+}
 if(!entryJs.length||!entryCss.length)failures.push('missing storefront entry assets');
 await mkdir('performance-report',{recursive:true});await writeFile('performance-report/budgets.json',JSON.stringify({metrics,limits,failures,assets},null,2));
 console.log({metrics,limits,failures});if(!assets.some(a=>a.file.endsWith('.js'))||failures.length)process.exitCode=1;
