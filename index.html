@@ -18,7 +18,7 @@
     }
     // Start the public request during parsing. React consumes it once, then revalidates normally.
     if (!location.hash || location.hash === "#home" || location.hash === "#shop") {
-      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store",priority:location.pathname.startsWith("/product/")?"high":"auto",signal:AbortSignal.timeout?.(45000)})
+      window.svInitialCatalogue = fetch("/api/products",{cache:"no-store",priority:location.pathname.startsWith("/product/")?"high":(!location.hash||location.hash==="#home")&&location.pathname==="/"?"low":"auto",signal:AbortSignal.timeout?.(45000)})
         .then(response=>response.ok?response.json():{httpError:response.status}).catch(()=>null);
       window.svInitialCatalogue.then(data=>{
         if(!Array.isArray(data?.items))return;

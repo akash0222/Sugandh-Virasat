@@ -12,6 +12,8 @@ const scopes={
  shop:new Set(['collection-page','collection-tools','sv-luxury-shop','sv-catalogue-results','sv-price-range','catalogue-cod-filter','catalogue-sort','sv-refine-filters','sv-refine-fields','sv-refine-active','sv-reset-catalogue','sv-collection-heading','sv-recent-section','sv-recent-horizontal','sv-recent-mini','sv-recent-mini-info','sv-recent-mini-photo','sv-recent-note']),
  other:new Set(['sv-admin-site','sv-admin','admin-fields','admin-box','sv-customer-account','sv-cart-page','sv-cart-checkout','sv-my-orders','sv-tracking-page','sv-public-policy','contact-page','enquiry-page','sv-story-hero','collection-gallery','collection-card','gallery-card','gallery-media','enquiry-form','enquiry-layout','contact-card','contact-intro','sv-tracking-panel','sv-tracking-summary','order-guide']),
 };
+// The homepage uses dedicated signature cards, not ShopCard; product recommendations still use ShopCard.
+const catalogueCardClasses=new Set(["sv-tile","sv-tile-grid","tile-media","tile-picture","tile-badge","tile-heart","tile-info","tile-meta","sv-choice","tile-price","sv-selected-size","tile-packs","tile-action"]);
 function positiveClasses(selector){
  // An escaped selector is uncommon and intentionally retained, rather than interpreted.
  if(selector.includes('\\'))return [];
@@ -33,6 +35,7 @@ export function cssForRoute(css,route){
   if(rule.parent?.type==='atrule'&&/keyframes$/i.test(rule.parent.name))return;
   const keep=rule.selectors.filter(selector=>{
    const classes=positiveClasses(selector);
+   if(route==="home"&&classes.some(name=>catalogueCardClasses.has(name)))return false;
    return !Object.entries(scopes).some(([page,exclusive])=>page!==route&&classes.some(name=>exclusive.has(name)));
   });
   if(!keep.length)rule.remove();
@@ -67,7 +70,7 @@ export async function buildRouteStyles(dir='dist'){
  function load(href,initialLoad){
   return new Promise(function(resolve,reject){
    var link=document.createElement("link");link.rel="stylesheet";link.href=href;link.crossOrigin="anonymous";
-   if(initialLoad)link.setAttribute("blocking","render");
+   if(initialLoad){link.setAttribute("blocking","render");link.fetchPriority="high";}
    link.onload=function(){var previous=current;current=link;if(previous)previous.remove();resolve();};
    link.onerror=function(){link.remove();reject(new Error("Stylesheet unavailable"));};
    if(current)current.before(link);else document.head.append(link);
