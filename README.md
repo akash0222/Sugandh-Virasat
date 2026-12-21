@@ -61,3 +61,12 @@ production data, outgoing email or payment transfers. It covers sign-in, saved
 products, COD checkout retries, fulfilment, review moderation, returns, manual
 refund recording, cancellation, inventory and logout. Run `npm test` separately
 for the standard suite.
+
+
+### Production release verification
+
+Both Vercel and Render are linked to `main`. The production verification job checks the exact deployed revision on both hosts, same-origin API health, the public catalogue, sign-in provider configuration, anonymous customer/admin session rejection, and sitemap routes. It does not place live orders or send email.
+
+If Render auto-deploy does not start, configure the optional GitHub Actions repository secret `RENDER_DEPLOY_HOOK_URL` using the existing service's deploy hook in the Render dashboard. Do not commit or paste the hook URL into logs. The verification job will request a single fallback deploy after waiting three minutes for automatic deployment. Without the secret it reports the stale revision and fails if the services do not synchronize within the polling deadline. Manually rerun the verification workflow against `main` after the intended revision is live.
+
+Google and email-code sign-in are independently configured. Google requires `GOOGLE_CLIENT_ID`, the production website's authorized origin in Google Cloud, and a valid `SESSION_SECRET`. Email verification requires an approved Resend sender and `RESEND_API_KEY` / `RESEND_FROM_EMAIL`. Configure these credentials directly in Render; never expose them in frontend variables. A provider configuration check is not proof that a real customer's OAuth or email delivery works. Complete a controlled real sign-in before launch.

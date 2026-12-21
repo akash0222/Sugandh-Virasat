@@ -8,7 +8,7 @@ const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).
 async function call(path,options={}){
  const response=await fetch(path,{...(!options.method?{signal:AbortSignal.timeout?.(30000)}:{}),credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},...options});
  const data=await response.json().catch(()=>null);
- if(!response.ok)throw Error(data?.error||"Request failed");
+ if(!response.ok)throw Object.assign(Error(data?.error||"Request failed"),{status:response.status});
  if(!data||typeof data!=="object")throw Error("Invalid account response. Please refresh.");
  return data;
 }
@@ -23,34 +23,53 @@ function openPanel(id){
 export default function CustomerAccount({onSignedIn}){
  const googleButton=useRef(null);
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
+ const [authAttempt,setAuthAttempt]=useState(0),[configState,setConfigState]=useState("loading"),[sessionUnavailable,setSessionUnavailable]=useState(false),[googleState,setGoogleState]=useState("loading"),[googleAttempt,setGoogleAttempt]=useState(0);
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
  const [orders,setOrders]=useState([]),[returns,setReturns]=useState([]),[returnReasons,setReturnReasons]=useState({}),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [orderStatus,setOrderStatus]=useState("All");
  const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(true);
- useEffect(()=>{let alive=true;Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
-  if(!alive)return;
-  if(results[0].status==="fulfilled")setConfig(results[0].value);
-  else if(results[1].status==="rejected")setError("Sign-in options could not load. Refresh this page to try again.");
-  if(results[1].status==="fulfilled")setVerified(results[1].value.email);
- }).finally(()=>{if(alive)setChecking(false)});return()=>{alive=false}},[]);
  useEffect(()=>{
-  if(!config.googleEnabled||!config.googleClientId||verified||checking)return;
-  let active=true;
+  let alive=true;setChecking(true);setConfigState("loading");setSessionUnavailable(false);setError("");
+  Promise.allSettled([call("/api/customer/config"),call("/api/customer/session")]).then(results=>{
+   if(!alive)return;
+   const [options,session]=results;
+   if(options.status==="fulfilled"&&typeof options.value.emailEnabled==="boolean"&&typeof options.value.googleEnabled==="boolean"&&(!options.value.googleEnabled||typeof options.value.googleClientId==="string"&&options.value.googleClientId.trim())){
+    setConfig(options.value);setConfigState("ready");
+   }else setConfigState("error");
+   if(session.status==="fulfilled"&&typeof session.value.email==="string"&&session.value.email)setVerified(session.value.email);
+   else if(session.status!=="rejected"||session.reason?.status!==401)setSessionUnavailable(true);
+  }).finally(()=>{if(alive)setChecking(false)});
+  return()=>{alive=false};
+ },[authAttempt]);
+ useEffect(()=>{
+  if(configState!=="ready"||!config.googleEnabled||!config.googleClientId||verified||checking||sessionUnavailable)return;
+  let active=true;setGoogleState("loading");
+  let timeout;
+  function failed(){if(active){clearTimeout(timeout);setGoogleState("error")}}
   function setup(){
    if(!active||!googleButton.current||!window.google?.accounts?.id)return;
-   window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
-    setBusy(true);setError("");setNotice("");
-    try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(result.email);onSignedIn?.()}}
-    catch(e){if(active)setError(e.message)}finally{if(active)setBusy(false)}
-   }});
-   googleButton.current.replaceChildren();
-   window.google.accounts.id.renderButton(googleButton.current,{theme:"outline",size:"large",text:"signin_with",width:260});
+   try{
+    window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
+     if(!active)return;
+     setBusy(true);setError("");setNotice("");
+     try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(result.email);onSignedIn?.()}}
+     catch(e){if(active)setError(e.message)}finally{if(active)setBusy(false)}
+    }});
+    googleButton.current.replaceChildren();
+    window.google.accounts.id.renderButton(googleButton.current,{theme:"outline",size:"large",text:"signin_with",width:260});
+    clearTimeout(timeout);setGoogleState("ready");
+   }catch{failed()}
   }
   let script=document.querySelector('script[data-sv-google="true"]');
   if(!script){script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;script.dataset.svGoogle="true";document.head.appendChild(script)}
-  script.addEventListener("load",setup);setup();
-  return()=>{active=false;script.removeEventListener("load",setup)};
- },[config.googleClientId,config.googleEnabled,verified,checking]);
+  script.addEventListener("load",setup);script.addEventListener("error",failed);
+  timeout=setTimeout(failed,12000);setup();
+  return()=>{active=false;clearTimeout(timeout);script.removeEventListener("load",setup);script.removeEventListener("error",failed)};
+ },[configState,config.googleClientId,config.googleEnabled,verified,checking,sessionUnavailable,googleAttempt]);
+ function retryGoogle(){
+  if(!window.google?.accounts?.id)document.querySelector('script[data-sv-google="true"]')?.remove();
+  setGoogleAttempt(n=>n+1);
+ }
  const [failedPanels,setFailedPanels]=useState([]);
  const wishlistReady=verified&&!ordersLoading&&!failedPanels.includes("wishlist");
  useEffect(()=>{if(!verified)return;let active=true;setOrdersLoading(true);setFailedPanels([]);
@@ -123,8 +142,8 @@ export default function CustomerAccount({onSignedIn}){
    <p className="sv-account-privacy-note">Only COD orders placed while signed in to this account appear here. Older guest orders are not automatically linked by email.</p>
   </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/atelier-collection.webp" alt="Illustrative attar, rose water and incense arrangement" loading="lazy"/><figcaption>Illustrative collection</figcaption></figure><div className="sv-panel sv-account-panel">
    <h2>Customer sign-in</h2>
-   {!config.googleEnabled&&!config.emailEnabled?<><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p></>:<>
-    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/><small>{busy?"Signing in…":"Uses your verified Google account email."}</small></div>}
+   {configState==="error"||sessionUnavailable?<div className="sv-signin-recovery"><p role="alert">{sessionUnavailable?"We could not verify your customer session. Please retry before signing in.":"Sign-in options could not load. Please retry."}</p><button type="button" className="outline" onClick={()=>setAuthAttempt(n=>n+1)}>Retry sign-in check</button></div>:!config.googleEnabled&&!config.emailEnabled?<div className="sv-signin-recovery"><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p><a className="outline" href="#contact">Contact support</a></div>:<>
+    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/>{googleState==="loading"&&<p role="status">Loading Google sign-in…</p>}{googleState==="error"?<div className="sv-signin-recovery"><p role="alert">Google sign-in could not load. Check your connection and retry.</p><button type="button" className="outline" onClick={retryGoogle}>Retry Google sign-in</button></div>:<small>{busy?"Signing in…":"Uses your verified Google account email."}</small>}</div>}
     {config.emailEnabled&&<div className="sv-email-login">{config.googleEnabled&&<p className="sv-muted">Or use email verification</p>}{step==="email"?<form onSubmit={requestCode}><h3>Sign in with email</h3><label>Email address<input type="email" required autoComplete="email" value={email} maxLength={254} placeholder="you@example.com" onChange={e=>setEmail(e.target.value)}/></label><button className="btn" disabled={busy}>{busy?"Sending…":"Send email code"}</button></form>:<form onSubmit={verify}><h3>Verify email code</h3><p>Enter the six-digit code sent to your email. Codes expire after 10 minutes.</p><label>Verification code<input inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label><div className="sv-account-actions"><button className="btn" disabled={busy}>{busy?"Verifying…":"Verify and sign in"}</button><button type="button" className="outline" onClick={()=>{setStep("email");setCode("");setError("")}}>Change email</button></div></form>}</div>}
    </>}
   </div></div>}

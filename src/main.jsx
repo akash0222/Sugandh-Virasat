@@ -34,6 +34,8 @@ import "./product-page.css";
 import "./storefront-layout.css";
 import "./atelier-storefront.css";
 import "./phase-49-storefront.css";
+// Product layout is tiny; resolve it with the entry rather than delaying its first image.
+import ProductLayout from "./ProductLayout.jsx";
 
 class RouteBoundary extends React.Component {
  state={failed:false};
@@ -102,9 +104,6 @@ function CloudCampaignMedia({kind,children,priority=false}){
 function ProductPlaceholder(){
  return <article className="detail-layout sv-detail-loading sv-premium-product" role="status" aria-label="Loading product"><div className="sv-photos" aria-hidden="true"><div className="sv-zoom sv-loading-block"/><div className="sv-loading-caption"/></div><div className="modal-info"><h1 className="sv-loading-heading">Loading product…</h1><div className="sv-loading-block sv-loading-line"/><div className="sv-loading-block sv-loading-line"/><div className="sv-loading-block sv-loading-controls"/></div></article>;
 }
-const loadProductLayout=()=>import("./ProductLayout.jsx");
-if(readRoute(location).page==="product")loadProductLayout().catch(()=>{});
-const ProductLayout=React.lazy(loadProductLayout);
 const EnquiryForm=React.lazy(()=>import("./EnquiryForm.jsx"));
 // Only idempotent, public startup reads can be replayed during a cold start.
 async function readStorefront(path,early){
@@ -198,7 +197,7 @@ const [bestSellerCodes,setBestSellerCodes]=useState([]);
 const [businessInfo,setBusinessInfo]=useState(null);
 const [homeContent,setHomeContent]=useState({announcement:{enabled:false,text:""},banners:[]});
 const [enquirySent,setEnquirySent]=useState(false);
-useEffect(()=>{let live=true;fetch("/api/storefront/business",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():null).then(d=>{if(live&&d?.categories)setBusinessInfo(d)}).catch(()=>{});return()=>{live=false}},[]);
+useEffect(()=>{let live=true;fetch("/api/storefront/business",{cache:"default",credentials:"omit",priority:"low"}).then(r=>r.ok?r.json():null).then(d=>{if(live&&d?.categories)setBusinessInfo(d)}).catch(()=>{});return()=>{live=false}},[]);
 
 const [storeConfig,setStoreConfig]=useState(null),[storeConfigState,setStoreConfigState]=useState("loading"),[catalogueAttempt,setCatalogueAttempt]=useState(0);
 const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[packChoice,setPackChoice]=useState(null),[bag,setBag]=useState([]),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
@@ -275,7 +274,7 @@ useEffect(()=>{
 },[]);
 useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json?.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState(previous=>previous==="ready"?"ready":"offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
 useEffect(()=>{let alive=true;readStorefront("/api/storefront-config").then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
-useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
+useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit",priority:"low"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
 const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
 const filtered=useMemo(()=>discoverProducts(products,{category,search,sort,codOnly,minPrice,maxPrice}),[products,category,search,sort,codOnly,minPrice,maxPrice]);
 const activeBanners=(homeContent.banners||[]).filter(b=>b.enabled&&b.title);

@@ -14,11 +14,19 @@ async function read(url){
 const start=Date.now();
 const deadline=start+420000;
 let requested=false;
+let explainedMissingHook=false;
 for(;;){
  try{
-  const health=await read(backend+'/api/health');
+  // Diagnose the two hosts independently so a stale Render revision does not hide a failed Vercel release.
+  const [backendResult,frontendResult]=await Promise.allSettled([read(backend+'/api/health'),read(origin+'/store-revision.txt?release='+expected)]);
+  const frontendText=frontendResult.status==='fulfilled'?(await frontendResult.value.text()).trim():null;
+  const frontendRevision=/^[a-f0-9]{40}$/.test(frontendText||'')?frontendText:null;
+  const health=backendResult.status==='fulfilled'?backendResult.value:null;
+  const backendText=health?.headers.get('x-store-revision');
+  const revision=/^[a-f0-9]{40}$/.test(backendText||'')?backendText:null;
+  console.log('Release revisions:',JSON.stringify({expected,frontend:frontendRevision,backend:revision}));
+  if(backendResult.status==='rejected')throw backendResult.reason;
   assert.equal((await health.json()).ok,true);
-  const revision=health.headers.get('x-store-revision');
   // Optional fallback only for a healthy service still on an older revision.
   if(revision!==expected&&!requested&&Date.now()-start>180000&&process.env.RENDER_DEPLOY_HOOK_URL){
    requested=true;
@@ -28,9 +36,11 @@ for(;;){
    const result=await fetch(hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000)}).catch(()=>null);
    console.log(result?.ok?'Requested Render fallback deploy':'Render fallback request failed');
   }
+  if(revision!==expected&&!explainedMissingHook&&Date.now()-start>180000&&!process.env.RENDER_DEPLOY_HOOK_URL){
+   explainedMissingHook=true;console.log('::warning::Render is still on an older revision and RENDER_DEPLOY_HOOK_URL is not configured. Verify the Git integration or manually deploy the expected main revision in Render.');
+  }
   assert.equal(revision,expected,'Render revision mismatch');
-  const frontend=await read(origin+'/store-revision.txt?release='+expected);
-  assert.ok((await frontend.text()).trim()===expected,'Vercel revision mismatch');
+  assert.equal(frontendRevision,expected,'Vercel revision mismatch');
   const proxy=await read(origin+'/api/health');
   assert.equal(proxy.headers.get('x-store-revision'),expected,'Storefront API revision mismatch');
   assert.equal((await proxy.json()).ok,true);
@@ -45,7 +55,13 @@ for(;;){
   assert.ok(items.every(p=>typeof p.code==='string'&&p.code.trim()&&typeof p.name==='string'&&p.name.trim()),'Catalogue product name or code missing');
   const authConfig=await (await read(origin+'/api/customer/config')).json();
   assert.equal(typeof authConfig.emailEnabled,'boolean','Customer sign-in configuration unavailable');
-  console.log('Email provider configured:',authConfig.emailEnabled);
+  assert.equal(typeof authConfig.googleEnabled,'boolean','Google sign-in configuration unavailable');
+  assert.ok(authConfig.googleEnabled||authConfig.emailEnabled,'No customer sign-in provider configured');
+  if(authConfig.googleEnabled)assert.ok(typeof authConfig.googleClientId==='string'&&authConfig.googleClientId.trim(),'Google client configuration missing');
+  const [customerSession,adminSession]=await Promise.all(['/api/customer/session','/api/admin/session'].map(path=>fetch(origin+path,{signal:AbortSignal.timeout(30000),cache:'no-store',redirect:'error'})));
+  assert.equal(customerSession.status,401,'Anonymous customer session must be rejected');
+  assert.equal(adminSession.status,401,'Anonymous admin session must be rejected');
+  console.log('Customer sign-in provider configuration:',JSON.stringify({google:authConfig.googleEnabled,email:authConfig.emailEnabled}));
   const report=launchChecks({items,config,auth:authConfig});
   console.log('Orderable products:',report.products,'Available packs:',report.packs);
   for(const check of report.checks.filter(c=>!c.ok))console.log((check.required?'::warning::':'Optional: ')+check.title+' — '+check.detail);
