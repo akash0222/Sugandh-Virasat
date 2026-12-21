@@ -55,8 +55,11 @@ async function build(){
   console.log(name,'AVIF bytes',result.size);
  }
  // Smaller candidates match the actual image column rather than the full viewport.
- for(const [stem,width] of [['palace-hero-mobile',480],['palace-hero',1024]]){
+ for(const [stem,width] of [['palace-hero-mobile',480],['palace-hero-mobile',640],['palace-hero',1024]]){
   await sharp('dist/campaign/'+stem+'.webp').resize({width,withoutEnlargement:true}).avif({quality:43,effort:4}).toFile('dist/campaign/'+stem+'-'+width+'.avif');
+ }
+ for(const width of [480,768]){
+  await sharp('dist/campaign/atelier-heritage.webp').resize({width,withoutEnlargement:true}).webp({quality:76}).toFile('dist/campaign/atelier-heritage-'+width+'.webp');
  }
  for(const name of ['attar','gulab','dhoop','agarbatti']){
   await sharp('dist/campaign/palace-'+name+'.webp').resize({width:360,withoutEnlargement:true}).webp({quality:75}).toFile('dist/campaign/palace-'+name+'-360.webp');

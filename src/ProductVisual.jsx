@@ -18,7 +18,7 @@ const scentStyles={
 };
 // Photo assets are served as ordinary optimized WebP files from public/products.
 // Keep admin-selected image URLs authoritative and fall back to the drawn bottle.
-export function ProductVisual({product,priority=false,photoCodes=[],imageSizes}){
+export function ProductVisual({product,priority=false,photoCodes=[],imageSizes,background=false}){
  const [failed,setFailed]=useState(false);
  const nonAttar=["Rose Water","Dhoop Batti","Agarbatti"].includes(product.category);
  const code=String(product.code||"");
@@ -27,7 +27,7 @@ export function ProductVisual({product,priority=false,photoCodes=[],imageSizes})
  const localPhoto=hasConcept?"/products/"+code+".webp":lifestyleConcept(product);
  const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
+ if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":background?"low":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
  if(nonAttar)return <div className="sv-lifestyle-placeholder" role="img" aria-label={product.name+" — product photo pending"}><span aria-hidden="true">{product.category==="Rose Water"?"✿":product.category==="Dhoop Batti"?"♨":"❋"}</span><strong>{product.category}</strong><small>PRODUCT PHOTO COMING SOON</small></div>;
  if(hasConcept&&Number(code.slice(3))<=10){
   const index=Number(code.slice(3))-1;

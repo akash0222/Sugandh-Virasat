@@ -229,3 +229,16 @@ test('Phase 51 blocked Google script shows retry and leaves email fallback avail
  await expect(page.getByText('Fixture Google sign-in')).toBeVisible();
  await expect(page.getByRole('button',{name:'Retry Google sign-in'})).toHaveCount(0);
 });
+
+test('malformed successful email response cannot navigate to checkout or show a signed-in account',async({page})=>{
+ await setup(page,{signedIn:false});
+ await page.route('**/api/customer/email/check',route=>route.fulfill({json:{ok:true}}));
+ await page.getByLabel('Email address').fill(email);
+ await page.getByRole('button',{name:'Send email code'}).click();
+ await page.getByLabel('Verification code').fill('123456');
+ await page.getByRole('button',{name:'Verify and sign in'}).click();
+ await expect(page.getByRole('alert')).toContainText('Sign-in could not be verified');
+ await expect(page.getByRole('heading',{name:'Verify email code'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Welcome back.'})).toHaveCount(0);
+ expect(new URL(page.url()).hash).toBe('#account');
+});
