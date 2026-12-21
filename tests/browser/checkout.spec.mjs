@@ -274,3 +274,11 @@ test('email preference is optional and tracking inherits only the receipt refere
  await page.getByRole('button',{name:/^Track order/}).click();
  await expect(page.locator('.sv-tracking-totals')).toContainText('Coupon discount');
 });
+
+test('Phase 50 checkout readiness explains delivery and authentication gates',async({page})=>{
+ const orders=await setup(page,{signedIn:false});
+ await cart(page);await address(page);
+ await expect(place(page)).toBeDisabled();
+ await expect(place(page)).toHaveAccessibleDescription(/Verified sign-in is required/);
+ expect(orders).toHaveLength(0);
+});

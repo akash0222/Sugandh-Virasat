@@ -8,3 +8,5 @@
 .site .sv-cart-checkout .pin-guide{font:13px/1.5 system-ui;color:#495b50;margin:8px 0 12px}
 .site .sv-cart-checkout .bag-signin{display:flex;justify-content:center;text-align:center;width:100%;margin:10px 0;white-space:normal}
 @media(max-width:680px){.site .sv-cart-line .bag-item{width:100%}}
+
+.site .sv-cart-checkout .sv-checkout-readiness{margin:10px 0 4px;color:#39503e;font:13px/1.5 system-ui;border-left:3px solid #b18a53;padding:7px 10px;background:#f7f2e8;overflow-wrap:anywhere}

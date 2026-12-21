@@ -432,3 +432,7 @@
 .sv-admin .sv-launch .is-optional{background:#f5efdf;color:#70531f}
 .sv-admin .sv-launch button{min-height:44px}
 @media(max-width:560px){.sv-admin .sv-launch{padding:14px}.sv-admin .sv-launch li{align-items:flex-start;flex-direction:column}.sv-admin .sv-launch li>div{flex-basis:auto}}
+
+.sv-admin .sv-admin-module-search{display:grid;gap:5px;padding:0 12px 12px;color:inherit;font:12px/1.4 system-ui}
+.sv-admin .sv-admin-module-search input{min-width:0;width:100%;background:#fffdf8;border:1px solid #d6c9b2;color:#203b2d;padding:8px 10px;min-height:40px;border-radius:5px;font-size:14px}
+.sv-admin .sv-module-no-match{padding:8px 12px;font:13px/1.4 system-ui;color:inherit}
