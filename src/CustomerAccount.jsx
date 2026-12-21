@@ -12,6 +12,10 @@ async function call(path,options={}){
  if(!data||typeof data!=="object")throw Error("Invalid account response. Please refresh.");
  return data;
 }
+function verifiedEmail(data){
+ if(typeof data?.email!=="string"||!data.email.trim()||!data.email.includes("@"))throw Error("Sign-in could not be verified. Please retry.");
+ return data.email;
+}
 function openPanel(id){
  const panel=document.getElementById(id);
  if(!panel)return;
@@ -52,7 +56,7 @@ export default function CustomerAccount({onSignedIn}){
     window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
      if(!active)return;
      setBusy(true);setError("");setNotice("");
-     try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(result.email);onSignedIn?.()}}
+     try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(verifiedEmail(result));onSignedIn?.()}}
      catch(e){if(active)setError(e.message)}finally{if(active)setBusy(false)}
     }});
     googleButton.current.replaceChildren();
@@ -87,7 +91,7 @@ export default function CustomerAccount({onSignedIn}){
  },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
- function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});setCode("");setVerified(result.email);onSignedIn?.()})}
+ function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});const confirmed=verifiedEmail(result);setCode("");setVerified(confirmed);onSignedIn?.()})}
  function cancelOrder(id){
   if(!window.confirm("Request cancellation of this order? The store will review it before dispatch."))return;
   run(async()=>{

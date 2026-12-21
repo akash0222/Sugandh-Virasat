@@ -9,10 +9,10 @@ Set `SESSION_SECRET` (minimum 32 random characters) and `MONGODB_URI` as require
 
 ## Important rules and limitations
 
-- **Guest checkout is unchanged.** The COD order is associated with a customer account only when that customer is already signed in at the moment of checkout.
+- **New COD orders require verified customer sign-in.** Customers may browse and prepare their shopping bag before sign-in; checkout resumes afterward. Historical guest orders remain trackable by reference and phone.
 - Historical guest orders are **not** automatically claimed by someone just because they use a matching email address. Guests can still track specific orders with their existing reference and checkout phone via My Orders.
 - Account wishlists can be transferred explicitly between local device storage and the authenticated cloud account; they are not overwritten automatically.
 - Admin authentication and customer authentication have separate session audiences. A customer token cannot authorize admin endpoints.
 - Legacy Twilio SMS OTP endpoints are removed. A real Google OAuth client or verified Resend sender is required; without either, customer login is unavailable.
 - Google sign-in does not have per-SMS-OTP fees. Email delivery service quotas and pricing can change.
-- Before enabling: test Google login, valid/invalid/expired email OTP, resend rate limits, sign out, separate customer identities, account-scoped orders, wishlist changes and guest COD checkout in the deployed environment.
+- Before enabling: test Google login, valid/invalid/expired email OTP, resend rate limits, sign out, separate customer identities, account-scoped orders, wishlist changes and authenticated COD checkout in the deployed environment (use a designated test account and avoid real fulfillment).

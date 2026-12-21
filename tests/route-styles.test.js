@@ -22,3 +22,10 @@ test('unclassifiable selectors and cascade order are retained',()=>{
  assert.equal(cssForRoute(css,'home'),'.example{color:red}.example{color:green}.example:has(.sv-cart-page){color:gold}.example\\.sv-detail{color:black}');
  assert.throws(()=>cssForRoute(css,'admin'),/Unsupported/);
 });
+
+test('admin-only and packaging routes do not add public initial CSS, but negated admin scope stays',()=>{
+ const css='.sv-admin-site .site-header{display:none}.site:not(.sv-admin-site) .site-header{display:flex}.gallery-card{padding:8px}.sv-collection-heading{display:grid}.sv-home-campaign{padding:12px}';
+ const home=cssForRoute(css,'home');
+ assert.equal(home,'.site:not(.sv-admin-site) .site-header{display:flex}.sv-home-campaign{padding:12px}');
+ assert.equal(cssForRoute(css,'product'),'.site:not(.sv-admin-site) .site-header{display:flex}');
+});

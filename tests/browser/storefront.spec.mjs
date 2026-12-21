@@ -127,3 +127,15 @@ test('Phase 52 initial homepage uses smaller CSS and switches safely on navigati
  const after=await page.locator('.sv-home-campaign').evaluate(el=>({display:getComputedStyle(el).display,background:getComputedStyle(el).backgroundColor,layout:el.getBoundingClientRect().width}));
  expect(after).toEqual(before);
 });
+
+test('hero preload matches the responsive picture and the heritage image is lower priority',async({page})=>{
+ await page.goto('/');
+ const hero=page.locator('.sv-reference-hero-photo');
+ await expect(hero).toBeVisible();
+ await expect(hero).toHaveAttribute('fetchpriority','high');
+ const hint=await page.evaluate(()=>({preload:document.querySelector('link[rel="preload"][as="image"][type="image/avif"]')?.imageSrcset,picture:document.querySelector('.sv-home-campaign picture source')?.srcset}));
+ expect(hint.preload).toEqual(hint.picture);
+ expect(hint.picture).toContain('640w');
+ await expect(page.locator('.sv-retail-editorial-art img')).toHaveAttribute('fetchpriority','low');
+ await expect(page.locator('.sv-retail-editorial-art img')).toHaveAttribute('srcset',/atelier-heritage-480\.webp 480w/);
+});
