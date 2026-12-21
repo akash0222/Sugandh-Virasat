@@ -109,3 +109,21 @@ test('atelier campaign artwork loads and shopping remains accessible',async({pag
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
  }
 });
+
+test('Phase 52 initial homepage uses smaller CSS and switches safely on navigation',async({page})=>{
+ const requests=[];
+ page.on('request',req=>{if(new URL(req.url()).pathname.endsWith('.css'))requests.push(new URL(req.url()).pathname)});
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:/Fragrance rooted/})).toBeVisible();
+ const full=()=>requests.filter(url=>/\/assets\/index-[^/]+\.css$/.test(url));
+ expect(requests.filter(url=>/\/assets\/route-home-[^/]+\.css$/.test(url))).toHaveLength(1);
+ expect(full()).toHaveLength(0);
+ const before=await page.locator('.sv-home-campaign').evaluate(el=>({display:getComputedStyle(el).display,background:getComputedStyle(el).backgroundColor,layout:el.getBoundingClientRect().width}));
+ await page.getByRole('link',{name:/Explore collection/}).click();
+ await expect(page.locator('.collection-page')).toBeVisible();
+ expect(full()).toHaveLength(1);
+ await page.goto('/#home');
+ await expect(page.getByRole('heading',{name:/Fragrance rooted/})).toBeVisible();
+ const after=await page.locator('.sv-home-campaign').evaluate(el=>({display:getComputedStyle(el).display,background:getComputedStyle(el).backgroundColor,layout:el.getBoundingClientRect().width}));
+ expect(after).toEqual(before);
+});

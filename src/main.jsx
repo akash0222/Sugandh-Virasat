@@ -234,6 +234,8 @@ useEffect(()=>{
  function navigate(){
   if(last===location.href)return;
   const next=readRoute(location);
+  const pendingStyles=window.svRouteStyles?.ensure(next.page);
+  if(pendingStyles){const intended=location.href;pendingStyles.then(()=>{if(location.href===intended)navigate()},()=>{if(location.href===intended)location.reload()});return;}
   if(next.page==="product"&&next.code&&location.hash)history.replaceState(history.state,"",productPath(next.code));
   else if(next.page!=="product"&&location.pathname.startsWith("/product/"))history.replaceState(history.state,"","/#"+next.page);
   const lastNavigation=last;last=location.href;
@@ -431,6 +433,12 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {page!=="admin"&&<footer className="public-footer"><div className="footer-top"><div><a className="brand footer-brand" href="#home"><span className="brand-icon">❦</span><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><p>Indian attars · Gulab Jal · Incense</p></div><div><h3>EXPLORE</h3><a href="#shop" onClick={resetCatalogueFilters}>Shop all products</a><a href="#account">My account</a><a href="#gallery">Packaging concepts</a><a href="#about">Our story</a></div><div><h3>CUSTOMER SUPPORT</h3><a href="#contact">Contact us</a><a href="#track-order">Track an order</a><a href={tel}>{phone}</a><a href={"mailto:"+email}>{email}</a></div><div><h3>POLICIES</h3><a href="#shipping-policy">Shipping and delivery</a><a href="#return-policy">Returns and cancellations</a><a href="#privacy-policy">Privacy policy</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sugandh Virasat</span><span>Illustrative mockups; actual products and packaging may differ.</span></div></footer>}
 
 </div>}
-createRoot(document.getElementById("root")).render(<App/>);
+const mount=()=>createRoot(document.getElementById("root")).render(<App/>);
+if(window.svRouteStyles){
+ window.svRouteStyles.ready.then(()=>window.svRouteStyles.ensure(readRoute(location).page)).then(mount,()=>{
+  const status=document.querySelector("#root [role=status]");
+  if(status){status.textContent="The storefront styles could not load. Please refresh the page.";status.setAttribute("role","alert")}
+ });
+}else mount();
 
 
