@@ -192,3 +192,40 @@ test('Phase 50 order status filter is local and preserves complete history',asyn
  await expect(rows).toHaveCount(6);
  expect(calls).toEqual([]);
 });
+
+test('Phase 51 sign-in options outage can recover without reloading',async({page})=>{
+ await setup(page,{signedIn:false});
+ await expect(page.getByLabel('Email address')).toBeVisible();
+ let checks=0;
+ await page.route('**/api/customer/config',route=>++checks===1?route.fulfill({status:503,json:{error:'Unavailable'}}):route.fulfill({json:{emailEnabled:true,googleEnabled:false}}));
+ await page.reload();
+ await expect(page.getByRole('alert')).toContainText('Sign-in options could not load');
+ await expect(page.getByLabel('Email address')).toHaveCount(0);
+ await page.getByRole('button',{name:'Retry sign-in check'}).click();
+ await expect(page.getByLabel('Email address')).toBeVisible();
+ expect(checks).toBe(2);
+});
+test('Phase 51 session outage stays distinct from signed out and recovers',async({page})=>{
+ await setup(page,{signedIn:false});
+ await expect(page.getByLabel('Email address')).toBeVisible();
+ let checks=0;
+ await page.route('**/api/customer/session',route=>++checks===1?route.fulfill({status:503,json:{error:'Unavailable'}}):route.fulfill({status:401,json:{error:'Sign in required'}}));
+ await page.reload();
+ await expect(page.getByRole('alert')).toContainText('could not verify your customer session');
+ await expect(page.getByLabel('Email address')).toHaveCount(0);
+ await page.getByRole('button',{name:'Retry sign-in check'}).click();
+ await expect(page.getByLabel('Email address')).toBeVisible();
+});
+test('Phase 51 blocked Google script shows retry and leaves email fallback available',async({page})=>{
+ await setup(page,{signedIn:false});
+ await expect(page.getByLabel('Email address')).toBeVisible();
+ await page.route('**/api/customer/config',route=>route.fulfill({json:{emailEnabled:true,googleEnabled:true,googleClientId:'fixture.apps.googleusercontent.com'}}));
+ let loads=0;
+ await page.route('https://accounts.google.com/gsi/client',route=>{loads++;return loads===1?route.abort():route.fulfill({contentType:'application/javascript',body:'window.google={accounts:{id:{initialize(){},renderButton(el){el.textContent="Fixture Google sign-in"}}}}'})});
+ await page.reload();
+ await expect(page.getByRole('alert')).toContainText('Google sign-in could not load');
+ await expect(page.getByLabel('Email address')).toBeVisible();
+ await page.getByRole('button',{name:'Retry Google sign-in'}).click();
+ await expect(page.getByText('Fixture Google sign-in')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Retry Google sign-in'})).toHaveCount(0);
+});
