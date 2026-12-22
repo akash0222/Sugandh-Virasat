@@ -31,6 +31,7 @@ export function usePages({rows,source,kind,api,filters,active=true}){
  const {query="",status="All",type="All"}=filters;
  const key=JSON.stringify([filters,dates,limit]);
  const page=key===position.key?position.number:1;
+ useEffect(()=>{setPosition({key,number:1})},[key]);
  const invalid=from&&to&&from>to;
  const remote=source?.total>source?.items?.length;
  const first=page===1&&limit===25&&!query.trim()&&status==="All"&&type==="All"&&!from&&!to;
@@ -53,7 +54,7 @@ export function usePages({rows,source,kind,api,filters,active=true}){
   },query?220:0);
   return ()=>{live=false;clearTimeout(timer)};
  },[source,requestKey,fetchPage]);
- const result=response?.source===source&&response.requestKey===requestKey?response:null;
+ const result=response&&response.source===source&&response.requestKey===requestKey?response:null;
  const error=invalid?"End date must be on or after the start date.":fetchPage&&result?.error;
  const loading=fetchPage&&!result;
  const data=first?source:result?.data;
