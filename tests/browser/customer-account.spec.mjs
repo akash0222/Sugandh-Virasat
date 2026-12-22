@@ -242,3 +242,18 @@ test('malformed successful email response cannot navigate to checkout or show a 
  await expect(page.getByRole('heading',{name:'Welcome back.'})).toHaveCount(0);
  expect(new URL(page.url()).hash).toBe('#account');
 });
+
+test('email resend waits, resets the entered code and keeps the destination',async({page})=>{
+ const calls=await setup(page,{signedIn:false});
+ await page.clock.install();
+ await page.getByLabel('Email address').fill(email);
+ await page.getByRole('button',{name:'Send email code'}).click();
+ const resend=page.getByRole('button',{name:/Resend/});
+ await expect(resend).toBeDisabled();
+ await page.getByLabel('Verification code').fill('123456');
+ await page.clock.fastForward(62000);
+ await expect(resend).toBeEnabled();
+ await resend.click();
+ await expect(page.getByLabel('Verification code')).toHaveValue('');
+ expect(calls.filter(c=>c.path==='/api/customer/email/send').map(c=>c.body.email)).toEqual([email,email]);
+});

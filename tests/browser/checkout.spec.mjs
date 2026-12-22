@@ -311,6 +311,9 @@ test('sign-in from shopping bag resumes checkout with draft and submits once',as
  await cart(page);await address(page);
  await expect(place(page)).toBeDisabled();
  await page.getByRole('link',{name:'Sign in to continue checkout ↗'}).click();
+ await expect(page.getByRole("link",{name:"Back to bag",exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole("link",{name:"Back to bag",exact:true})).toBeVisible();
  await page.getByLabel('Email address').fill('fixture@example.invalid');
  await page.getByRole('button',{name:'Send email code'}).click();
  await page.getByLabel('Verification code').fill('123456');
@@ -325,4 +328,33 @@ test('sign-in from shopping bag resumes checkout with draft and submits once',as
  await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();
  expect(orders).toHaveLength(1);
  expect(orders[0].review.total).toBe(21000);
+});
+
+test('session retry keeps the checkout form and does not reload',async({page})=>{
+ const orders=await setup(page);
+ let calls=0;
+ await page.route('**/api/customer/session',route=>route.fulfill(++calls===1?{status:503,json:{}}:{json:{email:'fixture@example.invalid'}}));
+ await cart(page);
+ await page.getByLabel('Full name').fill('Test Buyer');
+ const original=await page.evaluate(()=>performance.timeOrigin);
+ await page.getByRole('button',{name:'Retry account check'}).click();
+ await expect(page.locator('.sv-checkout-identity')).toContainText('fixture@example.invalid');
+ await expect(page.getByLabel('Full name')).toHaveValue('Test Buyer');
+ expect(await page.evaluate(()=>performance.timeOrigin)).toBe(original);
+ expect(orders).toHaveLength(0);
+});
+
+test('returning to a product quotes the saved PIN and clears stale availability',async({page})=>{
+ await setup(page,{seed:false});
+ await page.goto('/product/TEST-ROSE');
+ const pin=page.getByPlaceholder('6-digit PIN');
+ await pin.fill('110 001');
+ await expect(pin).toHaveValue('110001');
+ await page.reload();
+ const result=page.locator('.sv-product-delivery');
+ await expect(result).toContainText('COD available for 110001');
+ await pin.fill('201307');
+ await expect(result).not.toContainText('New Delhi');
+ await result.getByRole('button',{name:'Check',exact:true}).click();
+ await expect(result.locator('.sv-delivery-unavailable')).toBeVisible();
 });
