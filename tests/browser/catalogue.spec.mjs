@@ -532,6 +532,7 @@ test('signature shopping shows orderable pricing and saves without navigating',a
  await page.goto('/');
  const card=page.locator('.sv-signature-card').filter({hasText:'Fixture Rose'});
  await expect(card.locator('.sv-signature-meta')).toContainText('₹350');
+ await expect(card.locator(".sv-signature-packs")).toHaveText("6 ml");
  await card.getByRole('button',{name:'Save Fixture Rose to wishlist'}).click();
  await expect(card.getByRole('button')).toHaveAttribute('aria-pressed','true');
  for(const width of [320,390,768,1366]){

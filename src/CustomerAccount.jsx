@@ -30,6 +30,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
  const [authAttempt,setAuthAttempt]=useState(0),[configState,setConfigState]=useState("loading"),[sessionUnavailable,setSessionUnavailable]=useState(false),[googleState,setGoogleState]=useState("loading"),[googleAttempt,setGoogleAttempt]=useState(0);
  const [checking,setChecking]=useState(true),[email,setEmail]=useState(""),[code,setCode]=useState(""),[step,setStep]=useState("email"),[verified,setVerified]=useState(null);
  const [orders,setOrders]=useState([]),[returns,setReturns]=useState([]),[returnReasons,setReturnReasons]=useState({}),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [orderQuery,setOrderQuery]=useState("");
  const [orderStatus,setOrderStatus]=useState("All");
  const [refreshCount,setRefreshCount]=useState(0),[showAllOrders,setShowAllOrders]=useState(false),[ordersLoading,setOrdersLoading]=useState(true);
  useEffect(()=>{
@@ -108,7 +109,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
    setNotice("Cancellation requested. Your order is awaiting review.");
   });
  }
- function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});clearDraft();setOrdersLoading(true);setFailedPanels([]);setVerified(null);setOrders([]);setOrderStatus("All");setShowAllOrders(false);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
+ function signOut(){run(async()=>{await call("/api/customer/logout",{method:"POST"});clearDraft();setOrdersLoading(true);setFailedPanels([]);setVerified(null);setOrders([]);setOrderQuery("");setOrderStatus("All");setShowAllOrders(false);setReturns([]);setCodes([]);setEmail("");setStep("email");setNotice("Signed out.")})}
  function requestReturn(e,orderId){
   e.preventDefault();
   const reason=(returnReasons[orderId]||"").trim();
@@ -123,7 +124,12 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
  function useCloudWishlist(){run(async()=>{localStorage.setItem("sv_wishlist",JSON.stringify(codes));window.dispatchEvent(new Event("sv-wishlist-sync"));setNotice("Account wishlist loaded on this device.")})}
  const orderStatuses=[...new Set(orders.map(o=>o.status).filter(Boolean))];
  const activeOrderStatus=orderStatuses.includes(orderStatus)?orderStatus:"All";
- const filteredOrders=activeOrderStatus==="All"?orders:orders.filter(o=>o.status===activeOrderStatus);
+ const searchOrders=orders.length>1&&!ordersLoading&&!failedPanels.includes("orders");
+ const term=searchOrders?orderQuery.trim().toLowerCase():"";
+ const filteredOrders=orders.filter(o=>
+  (activeOrderStatus==="All"||o.status===activeOrderStatus)&&
+  (!term||[o.id,"Order #"+o.id.slice(-8),...o.items.map(i=>i.name)].some(value=>String(value).toLowerCase().includes(term)))
+ );
  return <section className="section-block sv-customer-account">
   <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":checkout?"Sign in to return to your bag and review your COD order.":"Sign in to view your orders and saved fragrances."}</p></div>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p role="status" className="form-success">{notice}</p>}
@@ -137,7 +143,13 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
    <Addresses email={verified} key={verified}/>
    <div className="sv-account-dashboard-grid">
     <section tabIndex={-1} id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading||busy} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
-     {orders.length>1&&!ordersLoading&&!failedPanels.includes("orders")&&<label className="sv-order-filter">Filter orders by status<select value={activeOrderStatus} onChange={e=>{setOrderStatus(e.target.value);setShowAllOrders(false)}}><option value="All">All statuses</option>{orderStatuses.map(status=><option key={status} value={status}>{status}</option>)}</select><small role="status">{filteredOrders.length} of {orders.length} orders</small></label>}
+     {searchOrders&&<div className="sv-order-tools">
+      <label>Find an order<input type="search" placeholder="Order number or product" autoComplete="off" value={orderQuery} onChange={e=>{setOrderQuery(e.target.value);setShowAllOrders(false)}}/></label>
+      <label>Filter orders by status<select value={activeOrderStatus} onChange={e=>{setOrderStatus(e.target.value);setShowAllOrders(false)}}><option value="All">All statuses</option>{orderStatuses.map(status=><option key={status} value={status}>{status}</option>)}</select></label>
+      <small role="status">{filteredOrders.length} of {orders.length} orders</small>
+      {(orderQuery||activeOrderStatus!=="All")&&<button type="button" className="outline" onClick={()=>{setOrderQuery("");setOrderStatus("All");setShowAllOrders(false)}}>Clear filters</button>}
+     </div>}
+     {searchOrders&&!filteredOrders.length&&<p>No orders match these filters.</p>}
      {failedPanels.includes("orders")?<p role="alert">Order history unavailable. Refresh to retry.</p>:ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?filteredOrders:filteredOrders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>
      {!ordersLoading&&<AccountShipment order={o}/>}
      {!ordersLoading&&o.canRequestCancellation&&<button className="outline" disabled={busy} onClick={()=>cancelOrder(o.id)}>Request cancellation</button>}

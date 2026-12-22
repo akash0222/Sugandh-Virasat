@@ -408,6 +408,7 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
    <div className="sv-signature-copy">
     <span className="sv-family-label">{p.category}</span>
     <h3>{p.name}</h3>
+    {packs.length>0&&<span className="sv-signature-packs">{packs.join(" · ")}</span>}
     <div className="sv-signature-meta"><span>{price===null?(p.showPrice?"Sold out":"Price on request"):<>{packs.length>1&&<small>From </small>}{currency(price)}</>}</span></div>
     <span className="sv-signature-cta">View product <span aria-hidden="true">→</span></span>
    </div>

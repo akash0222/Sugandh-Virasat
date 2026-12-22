@@ -257,3 +257,24 @@ test('email resend waits, resets the entered code and keeps the destination',asy
  await expect(page.getByLabel('Verification code')).toHaveValue('');
  expect(calls.filter(c=>c.path==='/api/customer/email/send').map(c=>c.body.email)).toEqual([email,email]);
 });
+
+test('order search combines with status, finds older purchases and clears on a compact phone',async({page})=>{
+ const calls=await setup(page);
+ await page.setViewportSize({width:320,height:700});
+ const query=page.getByRole('searchbox',{name:'Find an order'});
+ const rows=page.locator('.sv-account-order');
+ await query.fill('#00000006');
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText('Order #00000006');
+ await page.getByLabel('Filter orders by status').selectOption('New');
+ await expect(page.getByText('No orders match these filters.')).toBeVisible();
+ await query.fill(' rose ');
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText('Order #00000001');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.locator('.sv-order-tools').getByRole('button',{name:'Clear filters'}).click();
+ await expect(query).toHaveValue('');
+ await expect(rows).toHaveCount(5);
+ await expect(page.getByRole('button',{name:/View all 6 orders/})).toBeVisible();
+ expect(calls).toEqual([]);
+});
