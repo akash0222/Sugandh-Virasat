@@ -440,3 +440,14 @@
 @media(max-width:800px){
  .site.sv-admin-site .sv-sidebar:not(.sv-sidebar-open){visibility:hidden}
 }
+.sv-admin .sv-record-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:12px 0 18px;color:#204332}
+.sv-admin .sv-record-controls label{display:grid;gap:5px;font:600 12px system-ui;max-width:100%}
+.sv-admin .sv-record-controls :is(select,input,button){border:1px solid #869e90;background:white;color:#193c2e;border-radius:6px;min-height:44px;min-width:0;padding:8px 12px;font:14px system-ui}
+.sv-admin .sv-record-controls button:disabled{background:#f1f3ef;color:#556457;cursor:default}
+.sv-admin .sv-record-controls span{align-self:center;margin-left:auto;font:500 14px system-ui}
+@media(max-width:700px){
+ .sv-admin .sv-record-controls label{flex:1 1 140px;min-width:0}
+ .sv-admin .sv-record-controls :is(select,input){width:100%;font-size:16px}
+ .sv-admin .sv-record-controls span{width:100%}
+ .sv-admin .sv-record-controls button{flex:1}
+}

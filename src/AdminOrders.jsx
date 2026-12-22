@@ -1,3 +1,4 @@
+import {usePages} from "./AdminPages.jsx";
 import React,{useMemo,useState} from "react";
 import {statusTransitions} from "../api/order-workflow.js";
 import {orderHistory,publicDispatch} from "../api/order-detail.js";
@@ -78,21 +79,23 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
   </div>}
  </article>;
 }
-export default function AdminOrders({orders,busy,onStatus,onDispatch,onRetryEmail}){
+export default function AdminOrders({api,source,orders,busy,onStatus,onDispatch,onRetryEmail}){
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("All");
  const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter||(filter==="Cancellation requests"&&o.cancellation?.status==="Requested"))&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
+ const records=usePages({rows:visible,source,kind:"orders",api,filters:{query,status:filter}});
+ const counts=source?.counts;
  return <section className="sv-admin-orders">
   <div className="sv-page-title sv-orders-fixed-heading"><div><small>COMMERCE OPERATIONS</small><h1>COD order management</h1><p>Review requests, dispatch details and recorded status changes.</p></div><a className="sv-secondary" href="/api/admin/orders/export" download="sugandh-virasat-orders.csv">↓ Export order history (CSV)</a></div>
   <div className="sv-metric-grid sv-metric-grid-three">
-   <div className="sv-metric sv-metric-accent"><span>Total order requests</span><strong>{orders.length}</strong><small>Up to 200 · Requests first</small></div>
-   <div className="sv-metric"><span>Awaiting confirmation</span><strong>{orders.filter(o=>o.status==="New").length}</strong><small>New requests</small></div>
-   <div className="sv-metric"><span>In fulfilment</span><strong>{orders.filter(o=>["Confirmed","Packed","Shipped"].includes(o.status)).length}</strong><small>Accepted orders</small></div>
+   <div className="sv-metric sv-metric-accent"><span>Total order requests</span><strong>{source?.total??orders.length}</strong><small>Cancellation requests first</small></div>
+   <div className="sv-metric"><span>Awaiting confirmation</span><strong>{counts?counts.New||0:orders.filter(o=>o.status==="New").length}</strong><small>New requests</small></div>
+   <div className="sv-metric"><span>In fulfilment</span><strong>{counts?["Confirmed","Packed","Shipped"].reduce((n,k)=>n+(counts[k]||0),0):orders.filter(o=>["Confirmed","Packed","Shipped"].includes(o.status)).length}</strong><small>Accepted orders</small></div>
   </div>
   <div className="sv-panel">
    <div className="sv-panel-heading"><div><small>ORDER WORKSPACE</small><h2>Customer orders</h2></div></div>
    <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" aria-label="Search orders" value={query} placeholder="Order reference, customer or fragrance" onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter order status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All","Cancellation requests",...statuses].map(s=><option key={s} value={s}>{s}</option>)}</select></div>
-   {visible.length?visible.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch} onRetryEmail={onRetryEmail}/>):<p className="sv-empty">No orders match your search and filters.</p>}
-   <p className="sv-results">Showing {visible.length} of {orders.length} orders.</p>
+   {records.controls}
+   {records.items.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch} onRetryEmail={onRetryEmail}/>)}{records.empty&&<p className="sv-empty">No orders match your search and filters.</p>}
   </div>
  </section>;
 }

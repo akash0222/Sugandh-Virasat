@@ -249,5 +249,29 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  }
  await api.get("/api/admin/products").expect(401);
  await api.put("/api/admin/storefront/content").send({}).expect(401);
+ // Verify bounded lists on the same disposable replica, including records past the old caps.
+ const stamp=new Date("2026-01-01T18:30:00Z");
+ await db.collection("enquiries").insertMany(Array.from({length:205},(_,i)=>({
+  name:"Batch "+i,phone:"",type:"Retail",status:"New",message:i===0?"[literal]":"Other",createdAt:stamp
+ })));
+ const inboxPage=await owner("get","enquiries?page=9&limit=25&from=2026-01-02&to=2026-01-02").expect(200);
+ assert.equal(inboxPage.body.items.length,5);
+ assert.equal(inboxPage.body.total,205);
+ assert.equal(inboxPage.body.items.at(-1).name,"Batch 0");
+ const literal=await owner("get","enquiries?page=1&type=Retail").set("X-Store-Search",encodeURIComponent("[literal]")).expect(200);
+ assert.equal(literal.body.total,1);
+ assert.ok(literal.body.counts.New>=205);
+ await owner("get","enquiries?page=1&from=2026-02-30").expect(400);
+ await owner("get","orders?page=0").expect(400);
+ await owner("get","orders?page=1&limit=50000").expect(400);
+ await api.get("/api/admin/orders?page=1").expect(401);
+ await db.collection("products").insertMany(Array.from({length:305},(_,i)=>({code:"ZZ-"+i,name:"Batch "+i,active:false})));
+ const batch=await owner("get","products?page=4&limit=100").expect(200);
+ assert.ok(batch.body.total>=305);
+ assert.ok(batch.body.items.length>=5);
+ const seed=await db.collection("orders").insertOne({name:"Order sample",createdAt:stamp,status:"New",cancellation:{status:"Requested"}});
+ const matching=await owner("get","orders?page=1&status=Cancellation%20requests").set("X-Store-Search",seed.insertedId.toString()).expect(200);
+ assert.equal(matching.body.items[0].id,seed.insertedId.toString());
+ assert.equal(matching.body.total,1);
  await owner("post","logout").expect(200).expect("Set-Cookie",/Max-Age=0/);
 });
