@@ -84,3 +84,4 @@
 .site #sv-main .sv-luxury-shop .tile-action{margin-top:6px}
 .site #sv-main .sv-luxury-shop .sv-choice{min-width:0;grid-template-columns:minmax(0,1fr)}
 .site .sv-applied button{max-width:100%;overflow-wrap:anywhere}
+.site .sv-signature-copy .sv-signature-packs{font:500 13px/1.5 system-ui;color:#475e52;overflow-wrap:anywhere;text-wrap:balance}
