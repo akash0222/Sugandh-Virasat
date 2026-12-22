@@ -12,8 +12,9 @@ async function read(url){
  assert.ok(response.ok,new URL(url).pathname+' returned '+response.status);
  return response;
 }
+const monitor=process.env.GITHUB_EVENT_NAME==='schedule';
 const start=Date.now();
-const deadline=start+420000;
+const deadline=start+(monitor?180000:420000);
 let requested=false;
 let explainedMissingHook=false;
 for(;;){
@@ -29,7 +30,7 @@ for(;;){
   if(backendResult.status==='rejected')throw backendResult.reason;
   assert.equal((await health.json()).ok,true);
   // Optional fallback only for a healthy service still on an older revision.
-  if(revision!==expected&&!requested&&Date.now()-start>180000&&process.env.RENDER_DEPLOY_HOOK_URL){
+  if(!monitor&&frontendRevision===expected&&revision&&revision!==expected&&!requested&&Date.now()-start>120000&&process.env.RENDER_DEPLOY_HOOK_URL){
    requested=true;
    let hook;
    try{hook=new URL(process.env.RENDER_DEPLOY_HOOK_URL)}catch{throw Error('Invalid deploy hook configuration')}
@@ -37,7 +38,7 @@ for(;;){
    const result=await fetch(hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000)}).catch(()=>null);
    console.log(result?.ok?'Requested Render fallback deploy':'Render fallback request failed');
   }
-  if(revision!==expected&&!explainedMissingHook&&Date.now()-start>180000&&!process.env.RENDER_DEPLOY_HOOK_URL){
+  if(!monitor&&revision!==expected&&!explainedMissingHook&&Date.now()-start>180000&&!process.env.RENDER_DEPLOY_HOOK_URL){
    explainedMissingHook=true;console.log('::warning::Render is still on an older revision and RENDER_DEPLOY_HOOK_URL is not configured. Verify the Git integration or manually deploy the expected main revision in Render.');
   }
   if(explainedMissingHook&&process.env.GITHUB_STEP_SUMMARY&&Date.now()>=deadline&&revision!==expected){
@@ -112,10 +113,21 @@ for(;;){
    assert.match(html,/id="root"/,'Product page shell missing');
   }
   console.log('Verified both revisions, API proxy, store configuration, home, product routes and sitemaps.',items.length,'products,',categories.size,'categories,',urls.size,'sitemap entries.');
+  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,[
+   '### Production verified',
+   'Vercel, Render and the API proxy match `'+expected+'`.',
+   items.length+' products · '+categories.size+' categories · '+galleryPaths.length+' image checks · '+urls.size+' sitemap entries',
+   (monitor?'Scheduled read-only check':requested?'Render fallback attempted':'Release check')+' · '+Math.ceil((Date.now()-start)/1000)+' seconds',
+   ''
+  ].join('\n\n'));
   break;
  }catch(error){
   console.log(error.message.slice(0,150));
-  if(Date.now()>=deadline)throw error;
+  if(Date.now()>=deadline){
+   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,
+    '### Production verification failed\n\nExpected `'+expected+'`. Check the failed assertion and both host revisions in the job log.\n');
+   throw error;
+  }
   await delay(20000);
  }
 }
