@@ -109,7 +109,7 @@ test('cancellation confirmation and duplicate prevention',async({page})=>{
  const calls=await setup(page);
  const cancel=page.getByRole('button',{name:'Request cancellation'});
  await expect(cancel).toHaveCount(1);
- page.once('dialog',d=>d.dismiss());await cancel.click();
+ page.once('dialog',d=>{expect(d.message()).toContain('#00000001');return d.dismiss()});await cancel.click();
  expect(calls).toHaveLength(0);
  page.once('dialog',d=>d.accept());await cancel.click();
  await expect(page.getByText('Cancellation: Requested',{exact:true})).toBeVisible();
@@ -150,6 +150,10 @@ test('manage delivery addresses and choose a default',async({page})=>{
   await panel.getByRole('button',{name:'Save address'}).click();
   await expect(panel.getByRole('button',{name:'Edit '+label})).toBeVisible();
  }
+ const search=panel.getByRole('searchbox',{name:'Find saved address'});
+ await search.fill('work');
+ await expect(panel.locator('article')).toHaveCount(1);
+ await expect(panel.locator('article')).not.toContainText('Default');
  await panel.getByRole('button',{name:'Make default'}).click();
  await expect(panel.locator('article').first()).toContainText('Work');
  await panel.getByRole('button',{name:'Edit Work'}).click();
@@ -277,4 +281,25 @@ test('order search combines with status, finds older purchases and clears on a c
  await expect(rows).toHaveCount(5);
  await expect(page.getByRole('button',{name:/View all 6 orders/})).toBeVisible();
  expect(calls).toEqual([]);
+});
+
+test('return reason counts trimmed text and submits once for a delivered order',async({page})=>{
+ await setup(page);
+ let posted=[];
+ await page.route('**/api/customer/orders',r=>r.fulfill({json:{items:[{id:'DELIVERED-12345678',status:'Delivered',items:[],total:200,canReturn:true,returnUntil:'2030-01-01T10:00:00Z'}]}}));
+ await page.route('**/api/customer/returns',r=>{
+  if(r.request().method()==='POST'){posted.push(r.request().postDataJSON());return r.fulfill({json:{ok:true}})}
+  return r.fulfill({json:{items:posted.map(p=>({...p,status:'Requested'}))}});
+ });
+ await page.reload();
+ const reason=page.getByPlaceholder('Describe the reason for returning this delivered order');
+ await reason.fill('   short   ');
+ await expect(page.getByText('10 more characters required')).toBeVisible();
+ const submit=page.getByRole('button',{name:'Submit return request'});
+ await expect(submit).toBeDisabled();
+ await reason.fill('  Bottle arrived damaged  ');
+ await submit.click();
+ await expect(page.locator('.sv-account-return-status')).toContainText('Requested');
+ await expect(submit).toHaveCount(0);
+ expect(posted).toEqual([{orderId:'DELIVERED-12345678',reason:'Bottle arrived damaged'}]);
 });

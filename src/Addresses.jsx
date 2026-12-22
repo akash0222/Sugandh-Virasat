@@ -19,6 +19,7 @@ function fill(previous,{label,...delivery}){
 }
 export default function Addresses({email,setForm,busy=false}){
  const [book,setBook]=useState(null),[error,setError]=useState(""),[retry,setRetry]=useState(0);
+ const [query,setQuery]=useState("");
  const [editing,setEditing]=useState(null),[saving,setSaving]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{
   let live=true;
@@ -35,6 +36,8 @@ export default function Addresses({email,setForm,busy=false}){
  },[retry]);
  if(!book)return error?<p role="status">{error} {setForm&&"Enter your details below."} <button type="button" className="outline" onClick={()=>setRetry(n=>n+1)}>Retry addresses</button></p>:<p role="status">Checking saved addresses…</p>;
  const {items}=book;
+ const term=items.length>1&&editing===null?query.trim().toLowerCase():"";
+ const matches=a=>[a.label,a.name,a.city,a.state,a.address,a.pincode].some(value=>String(value).toLowerCase().includes(term));
  if(setForm)return items.length?<section className="sv-addresses sv-address-picker">
   <h3>Saved delivery addresses</h3>
   <p>Select an address to replace the delivery details below.</p>
@@ -47,7 +50,7 @@ export default function Addresses({email,setForm,busy=false}){
   setSaving(true);setError("");setMessage("");
   try{
    setBook(await request({email,items:next,revision:book.revision}));
-   setEditing(null);setMessage(notice);
+   setEditing(null);setQuery("");setMessage(notice);
   }catch(e){setError(e.message)}finally{setSaving(false)}
  }
  function submit(event){
@@ -59,7 +62,9 @@ export default function Addresses({email,setForm,busy=false}){
  return <section className="sv-addresses sv-panel" aria-label="Saved delivery addresses">
   <h2>Delivery addresses</h2>
   <p>Your first address is the default for empty checkouts. Save up to 10 addresses in your account and remove them here at any time.</p>
-  {items.map((a,i)=><article key={a.label}>
+  {items.length>1&&editing===null&&<label>Find saved address<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Label, recipient, city or PIN"/></label>}
+  {term&&!items.some(matches)&&<p role="status">No saved address matches. <button type="button" onClick={()=>setQuery("")}>Clear search</button></p>}
+  {items.map((a,i)=>matches(a)&&<article key={a.label}>
    <strong>{a.label}</strong>{i===0&&<small>Default</small>}
    <p>{a.name} · {a.phone}<br/>{a.address}, {a.city}, {a.state} {a.pincode}</p>
    {editing===null&&<div className="sv-address-actions">
