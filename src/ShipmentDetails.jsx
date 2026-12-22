@@ -11,14 +11,15 @@ export function CopyReference({value,label="Copy reference"}){
 }
 export function ShipmentDetails({order}){
  const dispatch=publicDispatch(order?.dispatch);
- if(!dispatch||order.status==="Cancelled")return null;
+ if(order.status==="Cancelled")return null;
+ if(!dispatch)return order.status==="Shipped"?<p>Courier details are pending.</p>:null;
  if(order.status==="Delivered"&&!dispatch.courier&&!dispatch.trackingNumber&&!dispatch.trackingUrl)return null;
  return <section className="sv-shipment"><h3>Dispatch details</h3>
   {dispatch.estimatedDispatchDate&&order.status!=="Delivered"&&order.status!=="Shipped"&&<p>Estimated dispatch date <strong>{dispatch.estimatedDispatchDate}</strong></p>}
   {dispatch.courier&&<p>Courier <strong>{dispatch.courier}</strong></p>}
   {dispatch.trackingNumber&&<div className="sv-tracking-code"><span>Tracking number <strong>{dispatch.trackingNumber}</strong></span><CopyReference value={dispatch.trackingNumber} label="Copy tracking number"/></div>}
   {dispatch.trackingUrl&&<a className="sv-courier-action" href={dispatch.trackingUrl} target="_blank" rel="noopener noreferrer">Track with courier ↗</a>}
-  {!dispatch.courier&&!dispatch.trackingNumber&&!dispatch.trackingUrl&&order.status==="Shipped"&&<p>The store has not provided a courier reference yet.</p>}
+  {!dispatch.trackingNumber&&!dispatch.trackingUrl&&order.status==="Shipped"&&<p>The store has not provided a courier reference yet.</p>}
  </section>;
 }
 export function AccountShipment({order}){
@@ -27,7 +28,6 @@ export function AccountShipment({order}){
   <details><summary>Order updates</summary>
    <div className="sv-reference-line"><span>{order.id}</span><CopyReference value={order.id}/></div>
    <ShipmentDetails order={order}/>
-   {order.status==="Shipped"&&!order.dispatch&&<p>Courier details are pending.</p>}
    {order.statusHistory?.length>0&&<ol className="sv-order-timeline">{order.statusHistory.map((event,i)=><li key={i}><strong>{event.status}</strong><time dateTime={event.at}>{new Date(event.at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})} IST</time></li>)}</ol>}
   </details>
   {canInvoice&&<a href={"/api/customer/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer" className="sv-invoice-action">Print order copy ↗</a>}

@@ -19,3 +19,5 @@
  .site .sv-cart-checkout h2[tabindex]{scroll-margin-top:clamp(120px,22vh,180px)}
  .site .sv-cart-checkout :is(input,textarea,select){font-size:16px}
 }
+.site .sv-cart-qty .sv-save-bag{min-height:44px;padding:6px 8px;background:transparent;border:1px solid #b3bcae;border-radius:6px;color:#254333;font:600 13px system-ui}
+.site .sv-cart-qty .sv-save-bag[aria-pressed=true]{background:#eff5ec}

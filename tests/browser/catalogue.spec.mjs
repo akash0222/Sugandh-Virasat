@@ -699,3 +699,19 @@ test('gallery keeps original photos when responsive files fail and centers keybo
  await viewer.press('Escape');
  await expect(viewer).toHaveAttribute('aria-pressed','false');
 });
+
+test('pack filter selects an available pack and mobile Shop returns to the top without resetting it',async({page})=>{
+ await page.setViewportSize({width:375,height:700});
+ await shop(page);
+ await page.locator('.sv-refine-filters summary').click();
+ const packs=page.getByLabel('Available pack',{exact:true});
+ await expect(packs.locator('option')).toHaveText(['All sizes','3 ml']);
+ await packs.selectOption({label:'3 ml'});
+ await expect(cards(page)).toHaveCount(2);
+ await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+ await page.getByRole('navigation',{name:'Mobile shopping shortcuts'}).getByRole('link',{name:'Shop',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ await expect(packs).toHaveValue('3 ml');
+ await page.getByRole('button',{name:'Remove pack filter'}).click();
+ await expect(cards(page)).toHaveCount(3);
+});

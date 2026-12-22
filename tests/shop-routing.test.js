@@ -18,7 +18,7 @@ test("cart and support links leave product pages and malformed codes do not thro
 });
 test("suggestions and catalogue match hyphens, codes and fragrance notes consistently",()=>{
  const item={name:"Gulab-e-Shahi",code:"SV-001",notes:"Rose fragrance",category:"Floral"};
- for(const q of ["  Gulab Shahi ","SV 001","rose floral","GULAB-E-SHAHI"]){
+ for(const q of ["  Gulab Shahi ","SV 001","sv001","rose floral","GULAB-E-SHAHI"]){
   assert.ok(matchesSearch(item,q));
   assert.deepEqual(discoverProducts([item],{search:q}),[item]);
  }
