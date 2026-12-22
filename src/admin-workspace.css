@@ -44,7 +44,7 @@
 .sv-admin .sv-mobile-nav{display:none}
 .sv-admin .sv-workspace-inner{padding:clamp(22px,3vw,46px);max-width:1580px;margin:0 auto}
 .sv-admin .sv-page-title{display:flex;justify-content:space-between;align-items:center;gap:22px;margin-bottom:30px}
-.sv-admin .sv-page-title small,.sv-admin .sv-panel-heading small{font-size:10px;letter-spacing:.19em;color:#a48155;font-weight:750}
+.sv-admin .sv-page-title small,.sv-admin .sv-panel-heading small{font-size:10px;letter-spacing:.19em;color:#79572e;font-weight:750}
 .sv-admin .sv-page-title h1{font-size:clamp(29px,3.3vw,43px);color:#283d30;margin:9px 0 5px}
 .sv-admin .sv-page-title p{color:#7b8b7e;margin:0;font-size:14px}
 .sv-admin .sv-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#29543a;color:#fff;border:1px solid #29543a;padding:13px 20px;font-weight:650;min-height:44px;border-radius:7px;font-size:13px;white-space:nowrap}
@@ -55,7 +55,7 @@
 .sv-admin .sv-metric{display:flex;flex-direction:column;gap:5px;padding:23px 22px;min-width:0;background:#fff;border:1px solid #e6eae3;border-radius:10px;box-shadow:0 4px 20px #263b2c07}
 .sv-admin .sv-metric>span{color:#667969;font-size:12px;font-weight:650}
 .sv-admin .sv-metric strong{font:36px Georgia,serif;color:#2a4532;line-height:1.3}
-.sv-admin .sv-metric small{color:#859587;font-size:11px;letter-spacing:0}
+.sv-admin .sv-metric small{color:#516455;font-size:11px;letter-spacing:0}
 .sv-admin .sv-metric-accent{background:#2e503b;border-color:#2e503b}
 .sv-admin .sv-metric-accent>span,.sv-admin .sv-metric-accent strong{color:#fff}
 .sv-admin .sv-metric-accent small{color:#d2dfd0}
@@ -68,12 +68,12 @@
 .sv-admin .sv-pipeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:29px}
 .sv-admin .sv-pipeline>div{display:flex;flex-direction:column;padding:17px;background:#f5f7f2;border-radius:7px}
 .sv-admin .sv-pipeline strong{font:27px Georgia,serif;color:#31533b}
-.sv-admin .sv-pipeline span{font-size:11px;color:#738474}
+.sv-admin .sv-pipeline span{font-size:11px;color:#516455}
 .sv-admin .sv-panel h3{font:17px Georgia,serif;margin:0 0 10px}
 .sv-admin .sv-activity-row{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #edf0e9}
 .sv-admin .sv-activity-row>div{display:flex;flex-direction:column;flex:1;min-width:0}
 .sv-admin .sv-activity-row>div strong{font-size:13px}
-.sv-admin .sv-activity-row>div small{font-size:11px;letter-spacing:0;color:#849186}
+.sv-admin .sv-activity-row>div small{font-size:11px;letter-spacing:0;color:#516455}
 .sv-admin .sv-activity-initial{display:grid;place-items:center;border-radius:50%;background:#e8eee3;color:#396248;width:34px;height:34px;font-weight:700}
 .sv-admin .sv-status{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;background:#eef3ea;color:#48674e;font-size:11px;font-weight:650;padding:5px 10px;white-space:nowrap}
 .sv-admin .sv-status-new{background:#fff0db;color:#946123}
@@ -82,7 +82,7 @@
 .sv-admin .sv-inactive{background:#f1f1ef;color:#6b746c}
 .sv-admin .sv-catalogue-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .sv-admin .sv-catalogue-facts>div{background:#f5f7f2;display:flex;flex-direction:column;gap:6px;text-align:center;padding:17px 8px;border-radius:6px}
-.sv-admin .sv-catalogue-facts span{font-size:11px;color:#788779}
+.sv-admin .sv-catalogue-facts span{font-size:11px;color:#516455}
 .sv-admin .sv-catalogue-facts strong{font:25px Georgia,serif}
 .sv-admin .sv-quick-links{margin-top:23px;border-top:1px solid #edf0e9;padding-top:15px;display:flex;flex-direction:column}
 .sv-admin .sv-quick-links button{background:transparent;border:0;border-bottom:1px solid #edf0e9;padding:13px 0;text-align:left;color:#365340;font-weight:600;font-size:13px}
@@ -95,7 +95,7 @@
 .sv-admin input:focus,.sv-admin select:focus,.sv-admin textarea:focus{outline:2px solid #b6cbb5;outline-offset:0}
 .sv-admin .sv-table-wrap{overflow-x:auto;width:100%}
 .sv-admin .sv-product-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
-.sv-admin .sv-product-table th{background:#f7f9f5;color:#7c8b7d;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;padding:13px 15px}
+.sv-admin .sv-product-table th{background:#f7f9f5;color:#516455;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;padding:13px 15px}
 .sv-admin .sv-product-table td{padding:13px 15px;border-bottom:1px solid #edf0ea;color:#435247;font-size:12px;vertical-align:middle}
 .sv-admin .sv-product-identity{display:flex;gap:12px;align-items:center}
 .sv-admin .sv-product-identity strong{font-weight:700;font-size:13px;color:#2c4534}
@@ -104,7 +104,7 @@
 .sv-admin .sv-row-actions{display:flex;gap:7px}
 .sv-admin .sv-row-actions button,.sv-admin .sv-mini-action{border:1px solid #dce5d9;border-radius:5px;background:#f9faf7;color:#365443;font-weight:650;font-size:11px;padding:8px 10px}
 .sv-admin .sv-row-actions .danger,.sv-admin .sv-mini-action.danger{color:#a24d4c;border-color:#eedcda;background:#fffafa}
-.sv-admin .sv-results,.sv-admin .sv-muted{color:#859487;font-size:12px;margin:17px 0 0}
+.sv-admin .sv-results,.sv-admin .sv-muted{color:#516455;font-size:12px;margin:17px 0 0}
 .sv-admin .sv-empty{padding:30px;color:#7a8c7b;text-align:center}
 .sv-admin .sv-enquiry-total{border:1px solid #dbe6db;border-radius:8px;padding:12px 20px;background:#fff;display:flex;align-items:center;gap:12px}
 .sv-admin .sv-enquiry-total strong{font:30px Georgia,serif;color:#386342}
