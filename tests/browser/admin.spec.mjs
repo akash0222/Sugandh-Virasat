@@ -311,3 +311,27 @@ test('order totals, server pages, date filters and recovery',async({page})=>{
  await expect(page.locator('.sv-order-card')).toHaveCount(1);
  await expect(page.locator('.sv-order-card')).toContainText('Filtered customer');
 });
+
+test('bulk PIN drafts deduplicate, protect zones and preview shipping thresholds',async({page})=>{
+ const writes=await setup(page);
+ await page.route('**/api/admin/store-settings',route=>route.fulfill({json:{shipping:{enabled:true,flatRate:60,freeShippingThreshold:500,pincodes:['201307'],zoneText:'201307,Noida,UP'},policies:{shipping:'',returns:'',privacy:''}}}));
+ await nav(page,'Inventory & Delivery');
+ const tools=page.getByRole('group',{name:'Bulk PIN management'});
+ const batch=tools.getByLabel('Paste PIN codes');
+ await batch.fill('201307,123');
+ await expect(tools.getByRole('alert')).toContainText('Invalid PINs');
+ await batch.fill('201307,110001\n110001');
+ await expect(tools.getByRole('button',{name:/Remove 1 matching/})).toBeDisabled();
+ await tools.getByRole('button',{name:/Add 1 new/}).click();
+ await expect(page.getByLabel('Serviceable six-digit PIN codes')).toHaveValue('201307, 110001');
+ await tools.getByLabel('Test PIN').fill('110001');
+ await tools.getByLabel('Test subtotal').fill('499');
+ await expect(tools).toContainText('Shipping ₹60');
+ await tools.getByLabel('Test subtotal').fill('500');
+ await expect(tools).toContainText('Shipping ₹0');
+ await batch.fill('110001');
+ page.once('dialog',d=>d.accept());
+ await tools.getByRole('button',{name:/Remove 1 matching/}).click();
+ await expect(tools).toContainText('COD delivery is not available');
+ expect(writes).toHaveLength(0);
+});
