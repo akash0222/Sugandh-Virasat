@@ -2,7 +2,7 @@ import {localImageProps} from "./responsive-images.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productConceptGallery} from "./catalogue-media.js";
 import {matchesSearch} from "./catalogue-discovery.js";
-import React,{useState,useEffect,useRef} from "react";
+import React,{useState,useEffect,useRef,useLayoutEffect} from "react";
 import {attributes} from "../api/merchandising.js";
 const paths={
  heart:"M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 6 0 8l8 8 8-8c2-2 2-6 0-8Z",
@@ -71,7 +71,23 @@ export function Photos({product,children,concept}){
  const currentIndex=index<links.length?index:0;
  const current=links[currentIndex];
  function show(i){setZoom(false);setIndex((i+links.length)%links.length)}
- useEffect(()=>{viewer.current?.scrollTo(0,0);large.current?.scrollTo(0,0)},[zoom,current]);
+ const focalPoint=useRef(null);
+ useLayoutEffect(()=>{
+  const area=expanded?large.current:viewer.current;
+  if(!area)return;
+  const {x,y}=focalPoint.current||{x:.5,y:.5};
+  focalPoint.current=null;
+  area.scrollTo(zoom?area.scrollWidth*x-area.clientWidth/2:0,zoom?area.scrollHeight*y-area.clientHeight/2:0);
+ },[zoom,current,expanded]);
+ function imageFailed(img,url){
+  if(img.hasAttribute("srcset")){
+   img.removeAttribute("srcset");
+   img.src=url;
+   return;
+  }
+  setBroken(old=>old.includes(url)?old:[...old,url]);
+  if(url===current)show(0);
+ }
  const swipeHandlers={
    onTouchCancel:()=>{swipe.current=null},
    onTouchStart:e=>{swipe.current=e.touches.length===1?e.touches[0]:null},
@@ -85,15 +101,20 @@ export function Photos({product,children,concept}){
  if(!current)return children;
  return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
   if(e.key==="Escape")setZoom(false);
-  if((!zoom||(dialog.current?.open&&e.target!==large.current))&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
-   e.preventDefault();show(currentIndex+(e.key==="ArrowRight"?1:-1));
+  if((!zoom||(dialog.current?.open&&e.target!==large.current))&&links.length>1&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){
+   e.preventDefault();show(e.key==="Home"?0:e.key==="End"?links.length-1:currentIndex+(e.key==="ArrowRight"?1:-1));
   }
  }}>
   <div className="sv-gallery-image-area">
   <button ref={viewer} className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"}
    {...swipeHandlers}
-   onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
-   <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+   onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}
+    if(!zoom&&e.detail){
+     const box=e.currentTarget.getBoundingClientRect();
+     focalPoint.current={x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height};
+    }
+    setZoom(v=>!v)}}>
+   <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={e=>imageFailed(e.currentTarget,current)}/>
   </button>
   <div className="sv-photo-tools"><span className="sv-screen-reader" role="status">{`Image ${currentIndex+1} of ${links.length}`}</span>
    <button type="button" aria-label="Full screen" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}><span aria-hidden="true">⛶</span></button>
@@ -103,7 +124,7 @@ export function Photos({product,children,concept}){
    {expanded&&<><div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
    <div ref={large} {...swipeHandlers} className="sv-large-view" tabIndex={zoom?0:-1} data-zoom={zoom}>
     { /* Use the original asset only when the viewer opens. */ }
-    <img src={current} alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} referrerPolicy="no-referrer" onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
+    <img src={current} alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} referrerPolicy="no-referrer" onError={e=>imageFailed(e.currentTarget,current)}/>
    </div>
    <div className="sv-view-foot">
     {links.length>1&&<button type="button" aria-label="Previous image" onClick={()=>show(currentIndex-1)}>‹</button>}
@@ -114,7 +135,7 @@ export function Photos({product,children,concept}){
   </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(currentIndex-1)}>‹</button>
-   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={()=>setBroken(old=>old.includes(url)?old:[...old,url])}/></button>)}
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={e=>imageFailed(e.currentTarget,url)}/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(currentIndex+1)}>›</button>
   </div>}
  </section>

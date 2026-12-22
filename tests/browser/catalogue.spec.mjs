@@ -680,3 +680,21 @@ test('home catalogue link, category scrolling and independent filter removal',as
  await page.getByRole('button',{name:'Remove COD filter'}).click();
  await expect(cards(page)).toHaveCount(3);
 });
+
+test('gallery keeps original photos when responsive files fail and centers keyboard zoom',async({page})=>{
+ const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose]}}));
+ await page.route('**/products/responsive/**',r=>r.abort());
+ await page.goto('/product/SV-001');
+ const gallery=page.locator('.sv-photos');
+ const viewer=gallery.locator('.sv-zoom');
+ await expect(gallery.getByRole('button',{name:/^Show photo/})).toHaveCount(4);
+ await viewer.press('End');
+ await expect(gallery.getByRole('button',{name:'Show photo 4'})).toHaveAttribute('aria-pressed','true');
+ await viewer.press('Home');
+ await expect.poll(()=>viewer.locator('img').evaluate(i=>i.currentSrc.endsWith('/products/SV-001.webp')&&i.naturalWidth>0)).toBe(true);
+ await viewer.press('Enter');
+ await expect.poll(()=>viewer.evaluate(el=>el.scrollLeft>0&&el.scrollTop>0)).toBe(true);
+ await viewer.press('Escape');
+ await expect(viewer).toHaveAttribute('aria-pressed','false');
+});

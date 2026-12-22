@@ -10,3 +10,12 @@
 @media(max-width:680px){.site .sv-cart-line .bag-item{width:100%}}
 
 .site .sv-cart-checkout .sv-checkout-readiness{margin:10px 0 4px;color:#39503e;font:13px/1.5 system-ui;border-left:3px solid #b18a53;padding:7px 10px;background:#f7f2e8;overflow-wrap:anywhere}
+
+.sv-bag-jump{display:none}
+@media(max-width:900px){
+ .site .sv-bag-jump{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;background:#eff5ec;color:#254333;border-radius:8px;font:14px/1.4 system-ui}
+ .site .sv-bag-jump strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+ .site .sv-bag-jump button{min-height:44px;border:0;border-radius:6px;padding:8px 12px;background:#254333;color:#fffaf0;font:600 14px system-ui}
+ .site .sv-cart-checkout h2[tabindex]{scroll-margin-top:clamp(120px,22vh,180px)}
+ .site .sv-cart-checkout :is(input,textarea,select){font-size:16px}
+}
