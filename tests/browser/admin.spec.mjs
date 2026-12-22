@@ -184,6 +184,7 @@ test('malformed inventory is recoverable without logging out',async({page})=>{
  await expect(page.getByText(/Incomplete list returned/)).toBeVisible();
  await page.getByRole('button',{name:'Retry data loading'}).click();
  await expect(page.getByText(/Incomplete list returned/)).toHaveCount(0);
+ const toggle=page.getByRole("button",{name:"Toggle admin navigation"});if(await toggle.isVisible())await toggle.click();
  await expect(page.getByRole('navigation',{name:'Admin sections'})).toBeVisible();
 });
 
@@ -252,7 +253,27 @@ test('Phase 50 module search respects permissions and clears after navigation',a
  await search.fill('orders');
  await expect(menu.getByRole('button')).toHaveCount(1);
  await menu.getByRole('button',{name:'Orders',exact:true}).click();
- await expect(page.getByRole('heading',{name:'COD order management'})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"COD order management"})).toBeVisible();
+ if(await toggle.isVisible()){
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await toggle.click();
+ }
  await expect(search).toHaveValue('');
  expect(writes).toEqual([]);
+});
+
+test('closed mobile navigation stays out of keyboard navigation',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await setup(page);
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ const menu=page.getByRole('navigation',{name:'Admin sections'});
+ await expect(toggle).toBeVisible();
+ await expect(menu).toHaveCount(0);
+ await toggle.press('Enter');
+ await expect(menu.locator('[aria-current="page"]')).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(toggle).toBeFocused();
+ await expect(menu).toHaveCount(0);
+ await page.setViewportSize({width:1024,height:768});
+ await expect(menu).toBeVisible();
 });

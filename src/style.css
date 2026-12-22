@@ -148,7 +148,7 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 .public-footer{background:#1f3027;color:#e9e8da;text-align:left;padding:0}
 .footer-top{display:grid;grid-template-columns:2fr 1fr 1fr;gap:60px;padding:75px clamp(24px,7vw,120px) 65px}
 .footer-brand{color:#f7eace}
-.footer-brand small{color:#d1b98a}
+.site .public-footer .brand.footer-brand small{color:#e5cd9e}
 .footer-top>div{display:flex;flex-direction:column;align-items:start;gap:8px}
 .footer-top>div:first-child p{color:#b9c6b7;font-size:13px}
 .footer-top h3{font:700 10px system-ui;letter-spacing:.2em;color:#dfc493;margin:0 0 12px}
@@ -783,3 +783,4 @@ body{background:var(--sv-cream);color:var(--sv-ink);font-family:system-ui,-apple
 
 /* Mobile form legibility and resilient dashboard content. */
 @media(max-width:800px){.site :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}.sv-admin :is(.sv-panel-heading,.sv-page-title,.sv-quick-links){flex-wrap:wrap}.sv-admin :is(.sv-activity-row,.sv-breadcrumb){overflow-wrap:anywhere}}
+.site .section-block > div > .eyebrow{color:#79572e}

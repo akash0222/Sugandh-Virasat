@@ -72,23 +72,26 @@ export function Photos({product,children,concept}){
  const current=links[currentIndex];
  function show(i){setZoom(false);setIndex((i+links.length)%links.length)}
  useEffect(()=>{viewer.current?.scrollTo(0,0);large.current?.scrollTo(0,0)},[zoom,current]);
+ const swipeHandlers={
+   onTouchCancel:()=>{swipe.current=null},
+   onTouchStart:e=>{swipe.current=e.touches.length===1?e.touches[0]:null},
+   onTouchEnd:e=>{
+    const start=swipe.current,end=e.changedTouches[0];
+    if(!start||!end||zoom||links.length<2)return;
+    const dx=start.clientX-end.clientX;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(currentIndex+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
+   }
+ };
  if(!current)return children;
  return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
   if(e.key==="Escape")setZoom(false);
-  if((!zoom||dialog.current?.open)&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
+  if((!zoom||(dialog.current?.open&&e.target!==large.current))&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
    e.preventDefault();show(currentIndex+(e.key==="ArrowRight"?1:-1));
   }
  }}>
   <div className="sv-gallery-image-area">
   <button ref={viewer} className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"}
-   onTouchCancel={()=>{swipe.current=null}}
-   onTouchStart={e=>{swipe.current=e.touches[0]}}
-   onTouchEnd={e=>{
-    const start=swipe.current,end=e.changedTouches[0];
-    if(!start||!end||zoom||links.length<2)return;
-    const dx=start.clientX-end.clientX;
-    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(currentIndex+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
-   }}
+   {...swipeHandlers}
    onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
    <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
   </button>
@@ -98,7 +101,7 @@ export function Photos({product,children,concept}){
   </div>
   <dialog className="sv-gallery-dialog" ref={dialog} aria-label={product.name+" gallery"} onClose={()=>{setZoom(false);setExpanded(false)}}>
    {expanded&&<><div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
-   <div ref={large} className="sv-large-view" data-zoom={zoom}>
+   <div ref={large} {...swipeHandlers} className="sv-large-view" tabIndex={zoom?0:-1} data-zoom={zoom}>
     { /* Use the original asset only when the viewer opens. */ }
     <img src={current} alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} referrerPolicy="no-referrer" onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
    </div>

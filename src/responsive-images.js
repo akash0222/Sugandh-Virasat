@@ -3,5 +3,6 @@ export function localImageProps(url,sizes){
  const match=/^\/products\/(?:gallery\/)?(SV-(?:00[1-9]|01[0-9]|020|AG-00[12]|DB-001|RW-001)(?:-(?:angle|lifestyle|detail))?)\.webp$/.exec(url||'');
  if(!match)return {};
  const base='/products/responsive/'+match[1];
- return {srcSet:base+'-240.webp 240w, '+base+'-480.webp 480w',sizes};
+ const thumbnail=['56px','68px'].includes(sizes)?base+'-112.webp 112w, ':'';
+ return {srcSet:thumbnail+base+'-240.webp 240w, '+base+'-480.webp 480w',sizes};
 }
