@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,appendFile} from 'node:fs/promises';
 import {launchChecks} from '../api/launch-checks.js';
 import {setTimeout as delay} from 'node:timers/promises';
 
@@ -39,6 +39,15 @@ for(;;){
   }
   if(revision!==expected&&!explainedMissingHook&&Date.now()-start>180000&&!process.env.RENDER_DEPLOY_HOOK_URL){
    explainedMissingHook=true;console.log('::warning::Render is still on an older revision and RENDER_DEPLOY_HOOK_URL is not configured. Verify the Git integration or manually deploy the expected main revision in Render.');
+  }
+  if(explainedMissingHook&&process.env.GITHUB_STEP_SUMMARY&&Date.now()>=deadline&&revision!==expected){
+   await appendFile(process.env.GITHUB_STEP_SUMMARY,[
+    '### Render deployment needs attention',
+    'Expected `'+expected+'` · Render `'+(revision||'unknown')+'` · Vercel `'+(frontendRevision||'unknown')+'`',
+    'Check [Render deployments](https://dashboard.render.com/web/srv-dcciesmc6qcc73drqgk0) for the latest main commit. Once live, rerun this job.',
+    'For automatic recovery, save the service deploy hook as `RENDER_DEPLOY_HOOK_URL` under [Actions secrets](https://github.com/akash0222/Sugandh-Virasat/settings/secrets/actions). Keep the URL private.',
+    ''
+   ].join('\n\n'));
   }
   assert.equal(revision,expected,'Render revision mismatch');
   assert.equal(frontendRevision,expected,'Vercel revision mismatch');

@@ -277,3 +277,37 @@ test('closed mobile navigation stays out of keyboard navigation',async({page})=>
  await page.setViewportSize({width:1024,height:768});
  await expect(menu).toBeVisible();
 });
+
+test('order totals, server pages, date filters and recovery',async({page})=>{
+ await setup(page);
+ let fail=true;
+ await page.route('**/api/admin/orders?*',route=>{
+  const params=new URL(route.request().url()).searchParams;
+  const number=Number(params.get('page'));
+  if(number===2&&fail){fail=false;return route.fulfill({status:503,json:{error:'Page unavailable'}})}
+  const narrow=params.get('from')||route.request().headers()['x-store-search'];
+  const rows=Array.from({length:narrow?1:number===1?25:2},(_,i)=>({
+   id:'FIXTURE-'+(10000000+(number-1)*25+i),name:narrow?'Filtered customer':'Buyer '+((number-1)*25+i),status:'New',
+   phone:'9999999999',createdAt:revision,items:[],subtotal:100,total:100,shipping:0
+  }));
+  return route.fulfill({json:{page:number,items:rows,total:narrow?1:27,counts:{New:27}}});
+ });
+ await page.reload();
+ await nav(page,'Orders');
+ const panel=page.locator('.sv-record-controls');
+ await expect(panel).toContainText('1–25 of 27 orders');
+ await panel.getByRole('button',{name:'Next'}).click();
+ await expect(panel).toContainText('Page unavailable');
+ await panel.getByRole('button',{name:'Retry'}).click();
+ await expect(panel).toContainText('26–27 of 27 orders');
+ await expect(page.locator('.sv-order-card')).toHaveCount(2);
+ await page.getByLabel('From (IST)').fill('2026-01-01');
+ await expect(panel).toContainText('1–1 of 1 orders');
+ await page.getByLabel('To (IST)').fill('2025-12-31');
+ await expect(panel.getByRole('alert')).toBeVisible();
+ await panel.getByRole('button',{name:'Clear dates'}).click();
+ await expect(panel).toContainText('1–25 of 27 orders');
+ await page.getByLabel('Search orders').fill('Filtered');
+ await expect(page.locator('.sv-order-card')).toHaveCount(1);
+ await expect(page.locator('.sv-order-card')).toContainText('Filtered customer');
+});

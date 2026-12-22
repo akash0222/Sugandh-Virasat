@@ -1,3 +1,4 @@
+import {adminPage} from "./admin-pages.js";
 import {installInvoices,invoiceProfile} from "./order-invoice.js";
 import {pendingNotice,deliverNotice} from "./order-notices.js";
 import {launchChecks} from "./launch-checks.js";
@@ -804,7 +805,7 @@ app.patch("/api/admin/returns/:id",auth,ownerOnly,async(req,res,next)=>{
  }catch(e){if(e?.status)return res.status(e.status).json({error:e.message});next(e)}
 });
 app.get("/api/admin/orders",auth,async(req,res,next)=>{
- try{const db=await database();const records=await db.collection("orders").aggregate([
+ try{const db=await database();if(req.query.page!==undefined)return await adminPage(db,req,res,"orders");const records=await db.collection("orders").aggregate([
   {$set:{pendingCancellation:{$eq:["$cancellation.status","Requested"]}}},
   {$sort:{pendingCancellation:-1,createdAt:-1}},{$limit:200},{$unset:"pendingCancellation"}
  ]).toArray();res.json({items:records.map(({_id,...r})=>({...r,id:String(_id)}))})}catch(e){next(e)}
@@ -959,7 +960,7 @@ app.get("/api/admin/inventory/export",auth,async(req,res,next)=>{
   res.send(inventoryCsv(items));
  }catch(e){next(e)}
 });
-app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("products").find({}).sort({code:1}).limit(300).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
+app.get("/api/admin/products",auth,async(req,res,next)=>{try{const db=await database();if(req.query.page!==undefined)return await adminPage(db,req,res,"products");const items=await db.collection("products").find({}).sort({code:1}).limit(300).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.post("/api/admin/products",auth,async(req,res,next)=>{try{const doc=productBody(req.body);if(!doc)return bad(res);const db=await database();if(await db.collection("products").findOne({code:doc.code}))return res.status(409).json({error:"Product code already exists"});const r=await db.collection("products").insertOne({...doc,trackInventory:false,stock:{},createdAt:new Date()});res.status(201).json({id:String(r.insertedId)})}catch(e){next(e)}});
 app.patch("/api/admin/products/bulk-prices",auth,async(req,res,next)=>{
  try{
@@ -994,7 +995,7 @@ app.post("/api/admin/image-upload-signature",auth,(req,res)=>{
  const signature=createHash("sha1").update(Object.entries(params).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("&")+apiSecret).digest("hex");
  return res.json({cloudName,apiKey,params,signature});
 });
-app.get("/api/admin/enquiries",auth,async(req,res,next)=>{try{const db=await database();const items=await db.collection("enquiries").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
+app.get("/api/admin/enquiries",auth,async(req,res,next)=>{try{const db=await database();if(req.query.page!==undefined)return await adminPage(db,req,res,"enquiries");const items=await db.collection("enquiries").find({}).sort({createdAt:-1}).limit(200).toArray();res.json({items:items.map(({_id,...x})=>({...x,id:String(_id)}))})}catch(e){next(e)}});
 app.patch("/api/admin/enquiries/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const status=clean(req.body?.status,40);if(!statuses.includes(status))return bad(res,"Invalid status");const db=await database();const r=await db.collection("enquiries").updateOne({_id:id},{$set:{status,updatedAt:new Date()}});res.status(r.matchedCount?200:404).json({ok:!!r.matchedCount})}catch(e){next(e)}});
 app.delete("/api/admin/enquiries/:id",auth,async(req,res,next)=>{try{const id=requireId(req,res);if(!id)return;const db=await database();const result=await db.collection("enquiries").deleteOne({_id:id});res.status(result.deletedCount?200:404).json({ok:!!result.deletedCount})}catch(e){next(e)}});
 app.use((err,req,res,next)=>{if(err?.code===11000)return res.status(409).json({error:"Product code already exists"});console.error("API request failed",{route:req.path,method:req.method,type:err?.name||"Error",code:err?.code||null});res.status(err?.status||500).json({error:err?.status===503?"Service is not configured":"Request failed"})});
