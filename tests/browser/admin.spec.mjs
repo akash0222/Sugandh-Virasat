@@ -253,7 +253,11 @@ test('Phase 50 module search respects permissions and clears after navigation',a
  await search.fill('orders');
  await expect(menu.getByRole('button')).toHaveCount(1);
  await menu.getByRole('button',{name:'Orders',exact:true}).click();
- await expect(page.getByRole('heading',{name:'COD order management'})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"COD order management"})).toBeVisible();
+ if(await toggle.isVisible()){
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await toggle.click();
+ }
  await expect(search).toHaveValue('');
  expect(writes).toEqual([]);
 });

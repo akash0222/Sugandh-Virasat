@@ -85,7 +85,7 @@ export function Photos({product,children,concept}){
  if(!current)return children;
  return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
   if(e.key==="Escape")setZoom(false);
-  if(!zoom&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
+  if((!zoom||(dialog.current?.open&&e.target!==large.current))&&links.length>1&&["ArrowLeft","ArrowRight"].includes(e.key)){
    e.preventDefault();show(currentIndex+(e.key==="ArrowRight"?1:-1));
   }
  }}>
