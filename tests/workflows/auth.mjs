@@ -105,6 +105,13 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await customer("post","orders").send(optedIn).expect(200).expect(r=>assert.equal(r.body.orderId,orderId));
  assert.equal(messages.length,1);
  assert.equal(order.body.emailStatus,"accepted");
+ const track=(id,phone=payload.phone)=>api.post("/api/orders/track").send({orderId:id,phone});
+ await track(orderId,"8888888888").expect(404);
+ await track(orderId).expect(200).expect("Cache-Control",/no-store/).expect(r=>{
+  assert.equal(r.body.order.status,"New");
+  assert.equal(r.body.order.total,195);
+  for(const field of ["phone","address","name","customerEmail"])assert.equal(field in r.body.order,false);
+ });
  const invoicePath="orders/"+orderId+"/invoice";
  await api.get("/api/customer/"+invoicePath).expect(401);
  await customer("get","customer/"+invoicePath).expect(409);
@@ -132,8 +139,13 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const beforeRepeat=messages.length;
  await owner("patch","orders/"+orderId+"/dispatch").send(shipment).expect(200);
  assert.equal(messages.length,beforeRepeat);
- for(const status of ["Packed","Shipped","Delivered"])
+ for(const status of ["Packed","Shipped","Delivered"]){
   await owner("patch","orders/"+orderId).send({status}).expect(200);
+  const {body:{order:tracked}}=await track(orderId).expect(200);
+  assert.equal(tracked.status,status);
+  assert.equal(tracked.dispatch.trackingNumber,shipment.trackingNumber);
+  assert.equal(tracked.total,195);
+ }
  assert.equal(messages.length,beforeRepeat+3);
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items[0].dispatch.trackingNumber,"TRACK123"));
  for(const invoice of [customer("get","customer/"+invoicePath),owner("get",invoicePath)]){
@@ -199,6 +211,10 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  await owner("patch","orders/"+cancel.body.orderId).send({action:"approveCancellation"}).expect(409);
  await customer("get","customer/orders").expect(200).expect(r=>assert.equal(r.body.items.find(o=>o.id===cancel.body.orderId).cancellation,"Approved"));
  assert.equal(await stock(),3);
+ await track(cancel.body.orderId).expect(200).expect(r=>{
+  assert.equal(r.body.order.status,"Cancelled");
+  assert.equal(r.body.order.dispatch,null);
+ });
  const coupon={code:"SAVE25",active:true,type:"fixed",value:25,minimumSubtotal:150,maxUses:5,startsAt:new Date(Date.now()-86400000).toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()};
  await owner("post","coupons").send(coupon).expect(201);
  await owner("post","coupons").send(coupon).expect(409);
@@ -212,6 +228,10 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  discounted.review={...payload.review,discount:2500,total:17000};
  const paid=await customer("post","orders").send(discounted).expect(201);
  assert.equal(paid.body.total,170);
+ await track(paid.body.orderId).expect(200).expect(r=>{
+  assert.equal(r.body.order.discount,25);
+  assert.equal(r.body.order.total,170);
+ });
  await customer("post","orders").send(discounted).expect(200);
  assert.equal(await stock(),2);
  assert.equal((await db.collection("coupons").findOne({_id:coupon.code})).usedCount,1);
