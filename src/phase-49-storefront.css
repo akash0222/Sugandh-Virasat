@@ -61,3 +61,26 @@
 /* Keep all thumbnail controls accessible, including four distinct gallery views. */
 .site:not(.sv-admin-site) .sv-photos .gallery-rail{max-width:100%;flex-wrap:wrap}
 .site:not(.sv-admin-site) .sv-photos .gallery-rail button{flex-shrink:0}
+
+.site #sv-main .sv-retail-categories .section-intro{display:flex;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.site .sv-view-catalogue{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#214533;font:600 13px system-ui;text-decoration:underline;text-underline-offset:4px}
+.site .sv-category-rail{display:flex;align-items:center;min-width:0;flex:1 0 100%;grid-column:1/-1;width:100%}
+.site .sv-category-rail>button{display:none}
+.site .sv-luxury-shop .sv-category-rail .filter-pills{flex:1 1 auto;min-width:0}
+.site .sv-applied{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.site .sv-applied button{background:#e9eee6;color:#193e2e;border:1px solid #c8d4c7;border-radius:4px;padding:8px 12px;min-height:44px;font:500 13px system-ui}
+@media(max-width:800px){
+ .site .sv-category-rail>button{display:block;flex:0 0 44px;height:44px;background:#fffaf0;color:#173b2a;border:1px solid #d2c6ae;font:24px Georgia}
+ .site .sv-category-rail>button:disabled{opacity:.45}
+ .site .sv-luxury-shop .sv-category-rail .filter-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px;border:0}
+ .site .sv-category-rail .filter-pills button{flex:none;white-space:nowrap}
+ .site #sv-main .sv-retail-categories .section-intro h2{font-size:clamp(21px,6.4vw,32px)}
+}
+.site #sv-main .sv-category-rail>button:focus-visible,
+.site #sv-main .sv-applied button:focus-visible,
+.site #sv-main .sv-view-catalogue:focus-visible{outline:2px solid #79572e;outline-offset:2px}
+.site #sv-main .sv-luxury-shop .tile-packs{align-items:stretch}
+.site #sv-main .sv-luxury-shop .tile-price{min-height:1.4em;font-variant-numeric:tabular-nums}
+.site #sv-main .sv-luxury-shop .tile-action{margin-top:6px}
+.site #sv-main .sv-luxury-shop .sv-choice{min-width:0;grid-template-columns:minmax(0,1fr)}
+.site .sv-applied button{max-width:100%;overflow-wrap:anywhere}

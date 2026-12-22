@@ -438,8 +438,9 @@ test('premium detail has one responsive purchase dock and wishlist, with stock-a
  await expect(dock).toHaveCSS('position','fixed');
  await expect(page.getByRole('button',{name:'Buy now',exact:true})).toHaveCount(1);
  const nav=page.getByRole('navigation',{name:'Mobile shopping shortcuts'});
- const [dockBox,navBox]=await Promise.all([dock.boundingBox(),nav.boundingBox()]);
- expect(dockBox.y+dockBox.height).toBeLessThanOrEqual(navBox.y+1);
+ await expect(nav).toBeHidden();
+ const dockBox=await dock.boundingBox();
+ expect(dockBox.y+dockBox.height).toBeCloseTo(844,0);
  await expect(dock).toContainText('₹200');
  const wishlist=page.getByRole('button',{name:'Save to wishlist'});
  await wishlist.click();
@@ -449,6 +450,7 @@ test('premium detail has one responsive purchase dock and wishlist, with stock-a
  await expect(dock).toContainText('Qty 2');
  const sizes=page.getByRole('group',{name:'Choose pack / bottle size'});
  await sizes.getByRole('button',{name:'6 ml',exact:true}).click();
+ await expect(nav).toBeVisible();
  await expect(dock).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Buy now',exact:true})).toHaveCount(0);
  await sizes.getByRole('button',{name:'3 ml',exact:true}).click();
@@ -641,4 +643,38 @@ test('full screen swipe, keyboard navigation and zoom',async({page})=>{
  await expect(image).toHaveAttribute('alt',/view 1/);
  await page.keyboard.press('Escape');
  await expect(dialog).toHaveCount(0);
+});
+
+test('compact phones keep four views and product title above the purchase bar',async({page})=>{
+ const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose]}}));
+ await page.goto('/product/SV-001');
+ await expect(page.locator('.gallery-rail button')).toHaveCount(6);
+ for(const [width,height] of [[320,640],[375,850],[390,844],[430,932]]){
+  await page.setViewportSize({width,height});
+  await expect.poll(()=>page.evaluate(()=>{
+   const bar=document.querySelector('.sv-purchase-dock').getBoundingClientRect();
+   const buttons=Array.from(document.querySelectorAll('.gallery-rail button'),b=>b.getBoundingClientRect());
+   return buttons.every(b=>b.left>=0&&b.right<=innerWidth&&b.bottom<=bar.top&&Math.abs(b.y+b.height/2-buttons[0].y-buttons[0].height/2)<2)
+    &&document.querySelector('h1').getBoundingClientRect().bottom<=bar.top;
+  }),{message:'Gallery and heading at '+width}).toBe(true);
+ }
+});
+
+test('home catalogue link, category scrolling and independent filter removal',async({page})=>{
+ await page.setViewportSize({width:375,height:850});
+ await page.goto('/');
+ await page.locator('.sv-view-catalogue').click();
+ await expect(cards(page)).toHaveCount(3);
+ await page.getByRole('button',{name:'More categories',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Previous categories',exact:true})).toBeEnabled();
+ await page.locator('.sv-refine-filters summary').click();
+ await page.getByRole('checkbox',{name:'Available for COD'}).check();
+ await page.locator('.sv-price-range input').last().fill('250');
+ await page.locator('.sv-refine-filters summary').click();
+ await expect(cards(page)).toHaveCount(1);
+ await page.getByRole('button',{name:'Remove maximum price'}).click();
+ await expect(cards(page)).toHaveCount(2);
+ await page.getByRole('button',{name:'Remove COD filter'}).click();
+ await expect(cards(page)).toHaveCount(3);
 });
