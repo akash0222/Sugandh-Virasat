@@ -92,7 +92,8 @@ test('rose water uses labelled artwork and compares available packs',async({page
  await page.goto('/product/SV-RW-001');
  const gallery=page.getByRole('region',{name:'Product gallery'});
  await expect(gallery.getByRole('img')).toHaveAttribute('src','/products/SV-RW-001.webp');
- await expect(gallery.getByText(/Illustrative product concept/)).toBeVisible();
+ await expect(gallery.getByText(/Illustrative product concept/)).toHaveCount(0);
+ await expect(page.getByText('Product images are illustrations; actual packaging may differ.')).toBeVisible();
  await page.getByText('Compare available packs',{exact:true}).click();
  await expect(page.getByRole('table',{name:'Available pack prices'})).toContainText('₹1.95 / ml');
 });
@@ -402,7 +403,7 @@ test('original editorial imagery supports category discovery without replacing p
  await expect(cards(page)).toHaveText(['Fixture Rose']);
  await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
  const editorial=page.getByRole('figure',{name:'Illustrative scent inspiration'});
- await expect(editorial).toContainText('not a photograph of this product or its ingredients');
+ await expect(editorial.locator('img')).toHaveAttribute('alt',/illustrative fragrance mood/);
  await editorial.scrollIntoViewIfNeeded();
  await expect.poll(()=>editorial.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
  await expect(page.locator('.sv-photos img').first()).toHaveAttribute('src',items[0].imageUrl);
@@ -465,18 +466,24 @@ test('premium detail has one responsive purchase dock and wishlist, with stock-a
  await expect(page.getByRole('button',{name:'Save to wishlist'})).toBeVisible();
 });
 
-test('generated product gallery keeps illustrative labels and real merchant images authoritative',async({page})=>{
+test('generated product gallery removes captions, preserves four photos and respects merchant images',async({page})=>{
  const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
  const other={...items[1],code:'SV-006',name:'Oud-e-Sultan',category:'Woody'};
  await page.route('**/api/products*',route=>route.fulfill({json:{items:[rose,other]}}));
  await page.goto('/product/SV-001');
  const gallery=page.getByRole('region',{name:'Product gallery'});
- await expect(gallery.getByText(/AI-generated/)).toBeVisible();
+ await expect(gallery.getByText(/AI-generated|Tap photo to zoom|Scroll to explore/)).toHaveCount(0);
+ await expect(gallery.getByText('Full screen',{exact:true})).toHaveCount(0);
+ await expect(page.locator('.sv-image-disclosure')).toBeVisible();
  const thumbnails=gallery.getByRole('button',{name:/^Show photo/});
  const count=await thumbnails.count();
  expect(count).toBe(4);
  for(const width of [320,375,430]){
   await page.setViewportSize({width,height:800});
+  await expect.poll(()=>gallery.getByRole('button',{name:'Full screen'}).evaluate(button=>{
+   const r=button.getBoundingClientRect(),image=button.closest('.sv-gallery-image-area').getBoundingClientRect();
+   return r.width>=44&&r.height>=44&&r.left>=image.left&&r.right<=image.right&&r.top>=image.top&&r.bottom<=image.bottom;
+  })).toBe(true);
   await expect.poll(()=>gallery.locator('.gallery-rail button').evaluateAll(buttons=>buttons.every(button=>{
    const rect=button.getBoundingClientRect();
    return rect.left>=0&&rect.right<=innerWidth&&rect.width>=40;
@@ -490,12 +497,17 @@ test('generated product gallery keeps illustrative labels and real merchant imag
  }
  await gallery.getByRole('button',{name:'Full screen'}).click();
  const dialog=page.getByRole('dialog',{name:'Gulab-e-Shahi gallery'});
- await expect(dialog).toContainText('AI-generated concept');
+ await expect(dialog).toBeVisible();
+ await expect(dialog.getByText(/AI-generated concept/)).toHaveCount(0);
+ await expect(dialog.locator('.sv-screen-reader')).toContainText('4 / 4');
+ await dialog.getByRole('button',{name:'Previous image'}).click();
+ await expect(dialog.locator('.sv-screen-reader')).toContainText('3 / 4');
  await page.keyboard.press('Escape');
  await page.goto('/product/SV-006');
  await expect(gallery.locator('.sv-zoom img')).toHaveAttribute('src',other.imageUrl);
  await expect(gallery.getByRole('button',{name:/^Show photo/})).toHaveCount(2);
  await expect(gallery.getByText(/AI-generated/)).toHaveCount(0);
+ await expect(page.locator('.sv-image-disclosure')).toHaveCount(0);
 });
 
 test('only home requests the default hero on a fresh page',async({page})=>{
