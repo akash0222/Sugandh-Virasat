@@ -311,7 +311,9 @@ test('Phase 43: price, purchase and delivery precede secondary product informati
  await expect(purchase).toBeVisible();
  const precedes=(a,b)=>a.evaluate((el,selector)=>Boolean(el.compareDocumentPosition(document.querySelector(selector))&Node.DOCUMENT_POSITION_FOLLOWING),b);
  expect(await precedes(price,'.sv-product-purchase-actions')).toBe(true);
- expect(await precedes(purchase,'.sv-product-delivery')).toBe(true);
+ expect(await precedes(price,'.sv-product-delivery')).toBe(true);
+ expect(await precedes(delivery,'.sv-product-purchase-actions')).toBe(true);
+ expect(await precedes(purchase,'.sv-order-guide')).toBe(true);
  expect(await precedes(delivery,'.sv-order-guide')).toBe(true);
  await page.getByRole('button',{name:'Increase product quantity'}).click();
  await expect(page.getByRole('button',{name:/Add 2 to bag/})).toBeEnabled();

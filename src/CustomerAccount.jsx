@@ -24,7 +24,7 @@ function openPanel(id){
  panel.focus({preventScroll:true});
  panel.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
 }
-export default function CustomerAccount({onSignedIn}){
+export default function CustomerAccount({onSignedIn,checkout=false}){
  const googleButton=useRef(null);
  const [config,setConfig]=useState({googleEnabled:false,emailEnabled:false,googleClientId:null});
  const [authAttempt,setAuthAttempt]=useState(0),[configState,setConfigState]=useState("loading"),[sessionUnavailable,setSessionUnavailable]=useState(false),[googleState,setGoogleState]=useState("loading"),[googleAttempt,setGoogleAttempt]=useState(0);
@@ -92,7 +92,13 @@ export default function CustomerAccount({onSignedIn}){
   return()=>{active=false};
  },[verified,refreshCount]);
  async function run(action){setBusy(true);setError("");setNotice("");try{await action()}catch(e){setError(e.message)}finally{setBusy(false)}}
- function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setNotice("Check your email for a six-digit verification code.")})}
+ const [resendIn,setResendIn]=useState(0),resendAfter=useRef(0);
+ useEffect(()=>{
+  if(step!=="code"||verified||resendIn<=0)return;
+  const timer=setTimeout(()=>setResendIn(Math.max(0,Math.ceil((resendAfter.current-Date.now())/1000))),1000);
+  return ()=>clearTimeout(timer);
+ },[step,verified,resendIn]);
+ function requestCode(e){e.preventDefault();run(async()=>{await call("/api/customer/email/send",{method:"POST",body:JSON.stringify({email})});setStep("code");setCode("");resendAfter.current=Date.now()+60000;setResendIn(60);setNotice("Check your email for a six-digit verification code.")})}
  function verify(e){e.preventDefault();run(async()=>{const result=await call("/api/customer/email/check",{method:"POST",body:JSON.stringify({email,code})});const confirmed=verifiedEmail(result);setCode("");setVerified(confirmed);onSignedIn?.()})}
  function cancelOrder(id){
   if(!window.confirm("Request cancellation of this order? The store will review it before dispatch."))return;
@@ -119,7 +125,7 @@ export default function CustomerAccount({onSignedIn}){
  const activeOrderStatus=orderStatuses.includes(orderStatus)?orderStatus:"All";
  const filteredOrders=activeOrderStatus==="All"?orders:orders.filter(o=>o.status===activeOrderStatus);
  return <section className="section-block sv-customer-account">
-  <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":"Sign in to see your saved fragrances, view orders or place a Cash on Delivery order."}</p></div>
+  <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":checkout?"Sign in to return to your bag and review your COD order.":"Sign in to view your orders and saved fragrances."}</p></div>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p role="status" className="form-success">{notice}</p>}
   {checking?<p role="status">Checking customer sign-in…</p>:verified?<div className="sv-account-content sv-account-dashboard">
    <div className="sv-account-welcome"><div className="sv-account-avatar" aria-hidden="true">{verified[0]?.toUpperCase()}</div><div className="sv-account-welcome-copy"><h2>Welcome back.</h2><p>Signed in as <strong>{verified}</strong></p><a className="sv-account-checkout-link" href="#cart">Return to shopping bag ↗</a></div><button type="button" className="outline sv-account-signout" onClick={signOut} disabled={busy}>Sign out</button></div>
@@ -147,10 +153,10 @@ export default function CustomerAccount({onSignedIn}){
    </div>
    <p className="sv-account-privacy-note">Only COD orders placed while signed in to this account appear here. Older guest orders are not automatically linked by email.</p>
   </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/atelier-collection.webp" alt="Illustrative attar, rose water and incense arrangement" loading="lazy"/></figure><div className="sv-panel sv-account-panel">
-   <h2>Customer sign-in</h2>
+   <h2>Customer sign-in</h2>{checkout&&<a className="outline" href="#cart">Back to bag</a>}
    {configState==="error"||sessionUnavailable?<div className="sv-signin-recovery"><p role="alert">{sessionUnavailable?"We could not verify your customer session. Please retry before signing in.":"Sign-in options could not load. Please retry."}</p><button type="button" className="outline" onClick={()=>setAuthAttempt(n=>n+1)}>Retry sign-in check</button></div>:!config.googleEnabled&&!config.emailEnabled?<div className="sv-signin-recovery"><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p><a className="outline" href="#contact">Contact support</a></div>:<>
-    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/>{googleState==="loading"&&<p role="status">Loading Google sign-in…</p>}{googleState==="error"?<div className="sv-signin-recovery"><p role="alert">Google sign-in could not load. Check your connection and retry.</p><button type="button" className="outline" onClick={retryGoogle}>Retry Google sign-in</button></div>:<small>{busy?"Signing in…":"Uses your verified Google account email."}</small>}</div>}
-    {config.emailEnabled&&<div className="sv-email-login">{config.googleEnabled&&<p className="sv-muted">Or use email verification</p>}{step==="email"?<form onSubmit={requestCode}><h3>Sign in with email</h3><label>Email address<input type="email" required autoComplete="email" value={email} maxLength={254} placeholder="you@example.com" onChange={e=>setEmail(e.target.value)}/></label><button className="btn" disabled={busy}>{busy?"Sending…":"Send email code"}</button></form>:<form onSubmit={verify}><h3>Verify email code</h3><p>Enter the six-digit code sent to your email. Codes expire after 10 minutes.</p><label>Verification code<input inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label><div className="sv-account-actions"><button className="btn" disabled={busy}>{busy?"Verifying…":"Verify and sign in"}</button><button type="button" className="outline" onClick={()=>{setStep("email");setCode("");setError("")}}>Change email</button></div></form>}</div>}
+    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/>{googleState==="loading"&&<p role="status">Loading Google sign-in…</p>}{googleState==="error"?<div className="sv-signin-recovery"><p role="alert">Google sign-in could not load. Check your connection and retry.</p><button type="button" className="outline" onClick={retryGoogle}>Retry Google sign-in</button>{config.emailEnabled?<p>Or use the email form below.</p>:<p>Still unable to sign in? <a href="#contact">Contact support</a></p>}</div>:<small>{busy?"Signing in…":"Uses your verified Google account email."}</small>}</div>}
+    {config.emailEnabled&&<div className="sv-email-login">{config.googleEnabled&&<p className="sv-muted">Or use email verification</p>}{step==="email"?<form onSubmit={requestCode}><h3>Sign in with email</h3><label>Email address<input type="email" required autoComplete="email" value={email} maxLength={254} placeholder="you@example.com" onChange={e=>setEmail(e.target.value)}/></label><button className="btn" disabled={busy}>{busy?"Sending…":"Send email code"}</button></form>:<form onSubmit={verify}><h3>Verify email code</h3><p>Enter the latest six-digit code for <strong style={{overflowWrap:"anywhere"}}>{email}</strong>. It expires in 10 minutes.</p><label>Verification code<input inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label><div className="sv-account-actions"><button className="btn" disabled={busy}>{busy?"Verifying…":"Verify and sign in"}</button><button type="button" className="outline" onClick={()=>{setStep("email");setCode("");setError("");setNotice("")}}>Change email</button><button type="button" className="outline" disabled={busy||resendIn>0} onClick={requestCode}>{resendIn?"Resend in "+resendIn+"s":"Resend code"}</button></div></form>}</div>}
    </>}
   </div></div>}
   {!checking&&!verified&&<nav className="sv-order-navigation" aria-label="Order help without sign-in"><a className="outline" href="#my-orders">Saved order references</a><a className="outline" href="#track-order">Track by order reference</a></nav>}
