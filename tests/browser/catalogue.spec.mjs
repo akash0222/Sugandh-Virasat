@@ -682,7 +682,7 @@ test('home catalogue link, category scrolling and independent filter removal',as
 });
 
 test('gallery keeps original photos when responsive files fail and centers keyboard zoom',async({page})=>{
- const rose={...items[0],code:'SV-001',imageUrl:'',gallery:[]};
+ const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
  await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose]}}));
  await page.route('**/products/responsive/**',r=>r.abort());
  await page.goto('/product/SV-001');
