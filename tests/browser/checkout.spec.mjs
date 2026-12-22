@@ -383,6 +383,7 @@ test('saving from the bag preserves the order and survives reload',async({page})
  await cart(page);
  const line=page.locator('.sv-cart-line');
  await line.getByRole('button',{name:/Save to wishlist/}).click();
+ await expect(line.getByRole("button",{name:/Remove from wishlist/})).toHaveAttribute("aria-pressed","true");
  await page.reload();
  await expect(line.getByRole('button',{name:/Remove from wishlist/})).toHaveAttribute('aria-pressed','true');
  await expect(line.locator('.sv-line-total')).toHaveText('₹200');
