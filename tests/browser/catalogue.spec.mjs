@@ -288,9 +288,9 @@ test('Phase 49 hero keeps the shopping CTA in the compact campaign',async({page}
   await expect(image).toBeVisible();
   await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
   await expect(image).toHaveCSS('object-fit',width>800?'cover':'contain');
-  const label=await page.locator('.sv-home-campaign .sv-campaign-disclosure').boundingBox();
+  await expect(page.locator('.sv-home-campaign .sv-campaign-disclosure')).toHaveCount(0);
+  await expect(page.locator('footer')).toContainText('Some imagery is AI-generated');
   const art=await image.boundingBox();
-  expect(label.width).toBeLessThan(art.width*.8);
   const copy=await page.locator('.sv-home-campaign .hero-copy').boundingBox();
   if(width>800){
    expect(copy.x+copy.width).toBeLessThanOrEqual(art.x+1);
