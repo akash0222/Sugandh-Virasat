@@ -358,3 +358,21 @@ test('returning to a product quotes the saved PIN and clears stale availability'
  await result.getByRole('button',{name:'Check',exact:true}).click();
  await expect(result.locator('.sv-delivery-unavailable')).toBeVisible();
 });
+
+test('compact bag shortcut tracks quantities and moves focus without submitting',async({page})=>{
+ const orders=await setup(page);
+ await page.setViewportSize({width:320,height:640});
+ await cart(page);
+ const summary=page.locator('.sv-bag-jump');
+ await expect(summary).toContainText('₹200');
+ await page.getByRole('button',{name:/Increase quantity for/}).click();
+ await expect(summary).toContainText('₹400');
+ await summary.getByRole('button',{name:'Go to delivery'}).click();
+ const heading=page.getByRole('heading',{name:'Delivery details'});
+ await expect(heading).toBeFocused();
+ await expect(heading).toBeInViewport();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(orders).toHaveLength(0);
+ await page.setViewportSize({width:1280,height:800});
+ await expect(summary).toBeHidden();
+});
