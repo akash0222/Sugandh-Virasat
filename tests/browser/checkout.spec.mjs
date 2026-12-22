@@ -269,10 +269,11 @@ test('email preference is optional and tracking inherits only the receipt refere
  await expect(page.getByLabel('Order reference',{exact:true})).toHaveValue('507f1f77bcf86cd799439011');
  await expect(page.getByLabel('Checkout phone number')).toHaveValue('');
  expect(page.url()).not.toContain('507f1f77bcf86cd799439011');
- await page.route('**/api/orders/track',route=>route.fulfill({json:{order:{id:'507f1f77bcf86cd799439011',status:'Confirmed',createdAt:'2026-01-01T10:00:00Z',items:[],total:210,discount:50,subtotal:200,shipping:60}}}));
+ await page.route('**/api/orders/track',route=>route.fulfill({json:{order:{id:'507f1f77bcf86cd799439011',status:'Shipped',createdAt:'2026-01-01T10:00:00Z',items:[],total:210,discount:50,subtotal:200,shipping:60}}}));
  await page.getByLabel('Checkout phone number').fill('9999999999');
  await page.getByRole('button',{name:/^Track order/}).click();
  await expect(page.locator('.sv-tracking-totals')).toContainText('Coupon discount');
+ await expect(page.getByText('Courier details are pending.')).toBeVisible();
 });
 
 test('Phase 50 checkout readiness explains delivery and authentication gates',async({page})=>{
@@ -375,4 +376,18 @@ test('compact bag shortcut tracks quantities and moves focus without submitting'
  expect(orders).toHaveLength(0);
  await page.setViewportSize({width:1280,height:800});
  await expect(summary).toBeHidden();
+});
+
+test('saving from the bag preserves the order and survives reload',async({page})=>{
+ const orders=await setup(page);
+ await cart(page);
+ const line=page.locator('.sv-cart-line');
+ await line.getByRole('button',{name:/Save to wishlist/}).click();
+ await expect(line.getByRole("button",{name:/Remove from wishlist/})).toHaveAttribute("aria-pressed","true");
+ await page.reload();
+ await expect(line.getByRole('button',{name:/Remove from wishlist/})).toHaveAttribute('aria-pressed','true');
+ await expect(line.locator('.sv-line-total')).toHaveText('₹200');
+ await line.getByRole('button',{name:/Remove from wishlist/}).click();
+ await expect(line.getByRole('button',{name:/Save to wishlist/})).toBeVisible();
+ expect(orders).toHaveLength(0);
 });

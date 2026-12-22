@@ -5,8 +5,8 @@ import {Icon} from "./ShopTools.jsx";
 import {quickAddRemaining,quickAddVariant,sellableSizes} from "./quick-add.js";
 import {MAX_CART_LINES,MAX_CART_UNITS} from "./cart-utils.js";
 
-export function ShopCard({product:p,cart,saved,toggle,choose,add,currency,startingPrice,children}){
- const [selection,select]=useState("");
+export function ShopCard({preferredPack="",product:p,cart,saved,toggle,choose,add,currency,startingPrice,children}){
+ const [selection,select]=useState(preferredPack);
  const packs=sellableSizes(p);
  const selected=packs.includes(selection)?selection:quickAddVariant(p);
  const quantity=cart.find(line=>line.code===p.code&&line.size===selected)?.quantity||0;
