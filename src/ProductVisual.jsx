@@ -27,14 +27,14 @@ export function ProductVisual({product,priority=false,photoCodes=[],imageSizes,b
  const localPhoto=hasConcept?"/products/"+code+".webp":lifestyleConcept(product);
  const photo=product.imageUrl||localPhoto;
  useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":background?"low":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>{!product.imageUrl&&<span className="concept-tag">DIGITAL PRODUCT CONCEPT</span>}</div>;
+ if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":background?"low":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/></div>;
  if(nonAttar)return <div className="sv-lifestyle-placeholder" role="img" aria-label={product.name+" — product photo pending"}><span aria-hidden="true">{product.category==="Rose Water"?"✿":product.category==="Dhoop Batti"?"♨":"❋"}</span><strong>{product.category}</strong><small>PRODUCT PHOTO COMING SOON</small></div>;
  if(hasConcept&&Number(code.slice(3))<=10){
   const index=Number(code.slice(3))-1;
   const column=index%5,row=Math.floor(index/5);
-  return <div className="photo-frame"><div className="attar-photo-sprite" role="img" aria-label={product.name+" — AI-generated luxury attar bottle concept"} style={{backgroundPosition:(column*25)+"% "+(row*100)+"%"}}/><span className="concept-tag">DIGITAL PRODUCT CONCEPT</span></div>;
+  return <div className="photo-frame"><div className="attar-photo-sprite" role="img" aria-label={product.name+" — AI-generated luxury attar bottle concept"} style={{backgroundPosition:(column*25)+"% "+(row*100)+"%"}}/></div>;
  }
  const [theme,motif]=scentStyles[product.code]||["classic","❦"];
- return <div className={"scent-concept scent-"+theme}><span className="scent-motif" aria-hidden="true">{motif}</span><Bottle index={product.i||0} label={product.name}/><span className="scent-concept-label">ILLUSTRATIVE BOTTLE CONCEPT</span></div>;
+ return <div className={"scent-concept scent-"+theme}><span className="scent-motif" aria-hidden="true">{motif}</span><Bottle index={product.i||0} label={product.name}/></div>;
 }
 

@@ -16,7 +16,8 @@ test('storefront uses responsive, illustrative campaign photos without changing 
  assert.match(main,/palace-hero-mobile\.webp 768w/);
  assert.match(main,/atelier-heritage\.webp/);
  assert.match(main,/atelier-collection\.webp/);
- assert.match(main,/Illustrative campaign/);
+ assert.match(main,/Some imagery is AI-generated/);
+ assert.doesNotMatch(main,/>Illustrative campaign<|>Illustrative collection imagery<|>ILLUSTRATIVE CONCEPT<|>PACKAGING CONCEPT</);
  assert.match(main,/ScentEditorial category=\{selected\.category\}/);
  assert.match(main,/<ProductVisual product=\{p\} photoCodes=\{photoCodes\}/);
  assert.match(read('src/CustomerAccount.jsx').toString(),/atelier-collection\.webp/);

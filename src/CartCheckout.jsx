@@ -35,7 +35,6 @@ function CartPicture({product}){
  if(!src)return null;
  return <a className="bag-picture" href={productPath(product.code)} aria-label={"View "+product.name}>
   <img src={src} {...localImageProps(src,"68px")} alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>
-  {!product.imageUrl&&<small>Illustration</small>}
  </a>;
 }
 function DeliveryFeedback({pin,shipping,checking,complete,retry}){

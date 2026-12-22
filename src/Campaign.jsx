@@ -39,7 +39,7 @@ export function Campaign({items,preview=false,resetShop}){
    {preview?<span className="promo-go">{destinations[item.href]}</span>:<a className="promo-go" href={href} onClick={e=>{if(href==="#shop")resetShop?.();if(href==="#home"){e.preventDefault();document.querySelector(".sv-retail-categories")?.scrollIntoView()}}}>{destinations[item.href]} <span aria-hidden="true">→</span></a>}
   </div>
   {photo?<div className="promo-art"><img key={item.imageUrl} alt="" src={item.imageUrl} referrerPolicy="no-referrer" loading={preview?"lazy":"eager"} decoding="async" fetchPriority={!preview&&current===0?"high":"auto"} onError={()=>setFailed(item.imageUrl)}/></div>:
-   preview?<div aria-hidden="true" className="promo-seal"><span>सुगंध<br/>विरासत</span></div>:<div className="promo-art promo-atelier-art"><img src="/campaign/atelier-hero.webp" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchPriority="high"/><small>Illustrative campaign</small></div>}
+   preview?<div aria-hidden="true" className="promo-seal"><span>सुगंध<br/>विरासत</span></div>:<div className="promo-art promo-atelier-art"><img src="/campaign/atelier-hero.webp" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchPriority="high"/></div>}
   {preview&&item.imageUrl&&!photo&&<small>Image unavailable. The text layout will be used.</small>}
   {count>1&&<div className="promo-controls">
    <button type="button" aria-label="Previous banner" onClick={()=>go(current-1)}>‹</button>

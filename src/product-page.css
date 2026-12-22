@@ -148,7 +148,10 @@
 .site .sv-profile-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#475b4d;line-height:1.45}
 .sv-photo-tools,.sv-view-head,.sv-view-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .site .sv-photo-tools button,.site .sv-gallery-dialog button{background:#254333;color:#fffaf0;min-height:44px;min-width:44px;padding:8px 14px;border:0;border-radius:24px;font:inherit;cursor:pointer}
-.site .sv-photo-tools{margin-top:10px}
+.site .sv-gallery-image-area{position:relative;width:100%;min-width:0}
+.site .sv-gallery-image-area .sv-photo-tools{position:absolute;right:8px;top:8px;width:auto;margin:0;padding:0;z-index:2}
+.site .sv-gallery-image-area .sv-photo-tools button{display:grid;place-items:center;width:44px;height:44px;padding:0;font-size:26px;line-height:1}
+.site .sv-image-disclosure{font-size:12px;line-height:1.4;color:#665940;margin:0}
 .site .sv-gallery-dialog{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:100%;max-height:100%;padding:clamp(12px,2vw,28px);margin:auto;border:0;color:#203d2d;background:#fffaf0}
 .site .sv-gallery-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
 body:has(.sv-gallery-dialog[open]){overflow:hidden}

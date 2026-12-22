@@ -79,6 +79,7 @@ export function Photos({product,children,concept}){
    e.preventDefault();show(currentIndex+(e.key==="ArrowRight"?1:-1));
   }
  }}>
+  <div className="sv-gallery-image-area">
   <button ref={viewer} className="sv-zoom" type="button" aria-pressed={zoom} aria-label={zoom?"Reset zoom":"Zoom product image"}
    onTouchCancel={()=>{swipe.current=null}}
    onTouchStart={e=>{swipe.current=e.touches[0]}}
@@ -91,8 +92,9 @@ export function Photos({product,children,concept}){
    onClick={e=>{if(swipe.current==="moved"&&e.detail){swipe.current=null;return}setZoom(v=>!v)}}>
    <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={()=>{setBroken(old=>[...old,current]);show(0)}}/>
   </button>
-  <div className="sv-photo-tools"><small aria-live="polite">{links.length>1&&`${currentIndex+1} / ${links.length} · `}{!photos.length&&"Illustrative product concept (AI-generated) · "}{zoom?"Scroll to explore · Tap to reset":"Tap photo to zoom"}</small>
-   <button type="button" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}>Full screen</button>
+  <div className="sv-photo-tools"><span className="sv-screen-reader" role="status">{`Image ${currentIndex+1} of ${links.length}`}</span>
+   <button type="button" aria-label="Full screen" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}><span aria-hidden="true">⛶</span></button>
+  </div>
   </div>
   <dialog className="sv-gallery-dialog" ref={dialog} aria-label={product.name+" gallery"} onClose={()=>{setZoom(false);setExpanded(false)}}>
    {expanded&&<><div className="sv-view-head"><strong>{product.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></div>
@@ -102,7 +104,7 @@ export function Photos({product,children,concept}){
    </div>
    <div className="sv-view-foot">
     {links.length>1&&<button type="button" aria-label="Previous image" onClick={()=>show(currentIndex-1)}>‹</button>}
-    <span aria-live="polite">{`${currentIndex+1} / ${links.length}`}{!photos.length&&" · AI-generated concept"}</span>
+    <span className="sv-screen-reader" aria-live="polite">{`${currentIndex+1} / ${links.length}`}</span>
     <button type="button" aria-pressed={zoom} onClick={()=>setZoom(v=>!v)}>{zoom?"Reset zoom":"Zoom in"}</button>
     {links.length>1&&<button type="button" aria-label="Next image" onClick={()=>show(currentIndex+1)}>›</button>}
    </div></>}
