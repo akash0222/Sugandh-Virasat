@@ -99,7 +99,24 @@ export default function Admin(){
  function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role);setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
  function isDraftDirty(){return editing&&savedDraft.current!==null&&JSON.stringify(draft)!==savedDraft.current}
  const [homeDirty,setHomeDirty]=useState(false);
- useEffect(()=>{if(!mobileMenu)return;function closeOnEscape(e){if(e.key==="Escape"){setMobileMenu(false);document.querySelector(".sv-mobile-nav")?.focus()}}window.addEventListener("keydown",closeOnEscape);return()=>window.removeEventListener("keydown",closeOnEscape)},[mobileMenu]);
+ useEffect(()=>{
+  if(!mobileMenu||!authorized)return;
+  const sidebar=document.getElementById("sv-admin-sidebar");
+  const workspace=document.querySelector(".sv-workspace");
+  const desktop=window.matchMedia("(min-width:801px)");
+  function close(){setMobileMenu(false)}
+  function closeOnEscape(e){if(e.key==="Escape")close()}
+  workspace.inert=true;
+  sidebar.querySelector('button[aria-current="page"],nav button')?.focus({preventScroll:true});
+  desktop.addEventListener("change",close);
+  window.addEventListener("keydown",closeOnEscape);
+  return ()=>{
+   workspace.inert=false;
+   desktop.removeEventListener("change",close);
+   window.removeEventListener("keydown",closeOnEscape);
+   if(!desktop.matches)workspace.querySelector(".sv-mobile-nav")?.focus({preventScroll:true});
+  };
+ },[mobileMenu,authorized]);
  function confirmDiscard(){if(uploading)return false;if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
  useEffect(()=>{const warn=e=>{if(isDraftDirty()){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
  function switchPage(value){if(!permittedSections.includes(value)||!confirmDiscard())return;setPage(value);setModuleQuery("");setMobileMenu(false);setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}

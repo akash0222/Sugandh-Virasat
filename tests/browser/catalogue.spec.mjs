@@ -620,3 +620,25 @@ for(const [name,path,heading] of [['home','/','Fragrance rooted in heritage.'],[
   expect(differences).toEqual([]);
  });
 }
+
+test('full screen swipe, keyboard navigation and zoom',async({page})=>{
+ await shop(page);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const open=page.getByRole('button',{name:'Full screen'});
+ await open.click();
+ const dialog=page.getByRole('dialog');
+ const image=dialog.getByRole('img');
+ await expect(image).toHaveAttribute('alt',/view 1/);
+ const area=dialog.locator('.sv-large-view');
+ await area.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:200,clientY:50}]});
+ await area.dispatchEvent('touchend',{changedTouches:[{identifier:1,clientX:60,clientY:55}]});
+ await expect(image).toHaveAttribute('alt',/view 2/);
+ await dialog.getByRole('button',{name:'Zoom in'}).click();
+ await area.press('ArrowLeft');
+ await expect(image).toHaveAttribute('alt',/view 2/);
+ await dialog.getByRole('button',{name:'Reset zoom'}).click();
+ await page.keyboard.press('ArrowLeft');
+ await expect(image).toHaveAttribute('alt',/view 1/);
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);
+});

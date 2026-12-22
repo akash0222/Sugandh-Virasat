@@ -436,3 +436,7 @@
 .sv-admin .sv-admin-module-search{display:grid;gap:5px;padding:0 12px 12px;color:inherit;font:12px/1.4 system-ui}
 .sv-admin .sv-admin-module-search input{min-width:0;width:100%;background:#fffdf8;border:1px solid #d6c9b2;color:#203b2d;padding:8px 10px;min-height:40px;border-radius:5px;font-size:14px}
 .sv-admin .sv-module-no-match{padding:8px 12px;font:13px/1.4 system-ui;color:inherit}
+
+@media(max-width:800px){
+ .site.sv-admin-site .sv-sidebar:not(.sv-sidebar-open){visibility:hidden}
+}
