@@ -451,3 +451,24 @@
  .sv-admin .sv-record-controls span{width:100%}
  .sv-admin .sv-record-controls button{flex:1}
 }
+
+/* Keep navigation, status messages and editing controls legible in dense modules. */
+.sv-admin .sv-testing-badge{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #c6a765;border-radius:20px;background:#fff6dd;color:#61410d;font:650 12px/1.4 system-ui;white-space:nowrap}
+.sv-admin .sv-header-actions{gap:14px;flex-wrap:wrap}
+.sv-admin .sv-sidebar nav button[aria-current=page]{box-shadow:inset 3px 0 #dfbd76;background:#244a38;color:#fff9e9}
+.sv-admin .sv-sidebar :is(button,a,input):focus-visible{outline:3px solid #ffda91;outline-offset:2px}
+.sv-admin .sv-workspace :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #32654e;outline-offset:3px}
+.sv-admin .sv-workspace :is(input,select,textarea,button,summary){scroll-margin-block:92px 24px}
+.sv-admin .sv-workspace .sv-panel{min-width:0}
+.sv-admin .sv-alert{overflow-wrap:anywhere;line-height:1.5}
+.sv-admin .sv-alert>button[aria-label^="Dismiss"]{min-height:44px;min-width:44px}
+.sv-admin .sv-drawer-close{margin-left:auto;flex:none;width:44px;height:44px;font:24px/1 system-ui;border:1px solid #90ac96;border-radius:8px;color:#fff9eb;background:#204533}
+@media(max-width:800px){
+ .site.sv-admin-site .sv-sidebar .sv-sidebar-brand{gap:6px;padding:0;margin-bottom:16px}
+ .site.sv-admin-site .sv-sidebar .sv-sidebar-brand strong{font-size:14px;line-height:1.25}
+ .site.sv-admin-site .sv-sidebar .sv-sidebar-brand small{letter-spacing:.06em}
+ .site.sv-admin-site .sv-sidebar nav button,.sv-admin .sv-admin-module-search input{min-height:44px}
+ .site.sv-admin-site .sv-admin :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){font-size:16px;max-width:100%}
+ .sv-admin .sv-workspace .sv-page-title{gap:12px;flex-wrap:wrap}
+ .sv-admin .sv-workspace .sv-page-title h1{font-size:clamp(23px,6vw,30px);line-height:1.18;text-wrap:balance}
+}

@@ -99,3 +99,19 @@
  .site:not(.sv-admin-site) .sv-tile .tile-heart{min-width:44px}
  .site:not(.sv-admin-site) .sv-tile .tile-packs{flex-wrap:wrap;row-gap:5px}
 }
+
+.site:not(.sv-admin-site) #sv-main :is(a,button,summary,input,select,textarea):focus-visible{outline:3px solid #37694f;outline-offset:3px}
+.site:not(.sv-admin-site) .sv-applied button{border-radius:18px;padding-inline:14px;line-height:1.35;text-align:left}
+.site:not(.sv-admin-site) .sv-applied button:hover{background:#dce8d9;border-color:#65876d}
+.site:not(.sv-admin-site) .sv-catalogue-results{align-items:center;flex-wrap:wrap;gap:8px}
+.site:not(.sv-admin-site) .sv-refine-fields{border-radius:8px;background:#f4efe4}
+.site:not(.sv-admin-site) .sv-refine-fields input[aria-invalid=true]{border:2px solid #963c2e}
+.site:not(.sv-admin-site) .sv-retail-faq details[open] summary{color:#174630;font-weight:650}
+.site:not(.sv-admin-site) .sv-retail-faq details[open] p{max-width:68ch;line-height:1.65}
+@media(max-width:700px){
+ .site:not(.sv-admin-site) .sv-refine-fields :is(select,input:not([type=checkbox])),.site:not(.sv-admin-site) .catalogue-sort select{min-width:0;min-height:44px;font-size:16px}
+ .site:not(.sv-admin-site) .sv-price-range{max-width:100%;min-width:0}
+ .site:not(.sv-admin-site) .sv-price-range label{min-width:0}
+ .site:not(.sv-admin-site) .sv-price-range input{max-width:100%}
+ .site:not(.sv-admin-site) .sv-reset-catalogue{min-height:44px}
+}

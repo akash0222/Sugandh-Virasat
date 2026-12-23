@@ -741,3 +741,19 @@ test('price limits follow the selected sellable pack',async({page})=>{
  await max.fill('350');
  await expect(cards(page)).toHaveText(['Fixture Rose']);
 });
+
+test('shoppers can remove a query and a sort independently of stock filters',async({page})=>{
+ await shop(page);
+ const search=page.getByRole('combobox',{name:'Search all products'});
+ await search.fill('rose');
+ await search.press('Enter');
+ await page.getByLabel('Sort products').selectOption('price-desc');
+ await page.locator('.sv-refine-filters summary').click();
+ await page.getByLabel('Available for COD').check();
+ await expect(cards(page)).toHaveCount(1);
+ await page.getByRole('button',{name:'Remove search filter'}).click();
+ await expect(cards(page)).toHaveText(['Fixture Oud','Fixture Rose']);
+ await page.getByRole('button',{name:'Reset sort order'}).click();
+ await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+ await expect(page.getByLabel('Available for COD')).toBeChecked();
+});

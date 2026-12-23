@@ -24,7 +24,8 @@ for(const simulate of [true,false])test(simulate?"testing mode rejects sales and
   await page.getByLabel("Full name").fill("Fixture Buyer");
   await page.getByLabel("Mobile number").fill("9999999999");
   await page.getByLabel("Delivery address").fill("123 Fixture Street");
-  await expect(btn(page,/Place COD order/)).toBeDisabled();
+  await expect(btn(page,simulate?/Simulate checkout/:/Place COD order/)).toBeDisabled();
+  if(simulate)await expect(page.locator(".sv-payable")).toContainText("Simulated total");
   await link(page,/Sign in to continue checkout/).click();
   const message=once(child,"message");
   await page.getByLabel("Email address").fill("buyer@example.test");
