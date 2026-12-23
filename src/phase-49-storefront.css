@@ -85,3 +85,7 @@
 .site #sv-main .sv-luxury-shop .sv-choice{min-width:0;grid-template-columns:minmax(0,1fr)}
 .site .sv-applied button{max-width:100%;overflow-wrap:anywhere}
 .site .sv-signature-copy .sv-signature-packs{font:500 13px/1.5 system-ui;color:#475e52;overflow-wrap:anywhere;text-wrap:balance}
+
+.site:not(.sv-admin-site) .top[role="status"]{padding-block:5px;line-height:1.4;overflow-wrap:anywhere}
+.site:not(.sv-admin-site) #sv-main .sv-home-shelf{padding-block:clamp(20px,3vw,42px);border-top:1px solid #bf995c66}
+.site:not(.sv-admin-site) .sv-retail-faq summary{min-height:44px;align-content:center;cursor:pointer}

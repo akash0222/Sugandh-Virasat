@@ -715,3 +715,16 @@ test('pack filter selects an available pack and mobile Shop returns to the top w
  await page.getByRole('button',{name:'Remove pack filter'}).click();
  await expect(cards(page)).toHaveCount(3);
 });
+
+test('home orders distinct selections and shows only verified feedback',async({page})=>{
+ const fresh={...items[0],code:'TEST-FRESH',name:'New Rose',createdAt:'2026-01-01'};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[...items,fresh]}}));
+ await page.route('**/api/storefront/bestsellers',r=>r.fulfill({json:{codes:['TEST-OUD']}}));
+ const review={id:'one',code:'TEST-OUD',rating:5,text:'Warm and woody',verifiedPurchase:true};
+ await page.route('**/api/reviews/highlights',r=>r.fulfill({json:{items:[review,{...review,id:'two',verifiedPurchase:false,text:'Unverified'}]}}));
+ await page.goto('/');
+ await expect(page.locator('.sv-home-shelf h3')).toHaveText(['Fixture Oud','New Rose']);
+ await page.locator('.sv-retail-editorial').scrollIntoViewIfNeeded();
+ await expect(page.locator('.sv-review-card p')).toHaveText(['Warm and woody']);
+ await expect(page.locator('#sv-main h2').filter({hasText:/Signature Fragrances|Bestselling products|New arrivals|Verified customer reviews|Our Kannauj heritage|Frequently asked questions/i})).toHaveText(['Signature Fragrances','Bestselling products','New arrivals','Verified customer reviews','Our Kannauj heritage','Frequently asked questions']);
+});
