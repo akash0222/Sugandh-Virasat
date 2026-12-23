@@ -3,11 +3,13 @@ import React,{useEffect,useState} from "react";
 import {productPath} from "./shop-routing.js";
 import "./review-panel.css";
 const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
-export function ReviewHighlights(){
+export function ReviewHighlights({products}){
  const [items,setItems]=useState([]);
  useEffect(()=>{let live=true;fetch("/api/reviews/highlights",{cache:"default",credentials:"omit"}).then(r=>r.ok?r.json():{items:[]}).then(data=>{if(live)setItems(Array.isArray(data.items)?data.items:[])}).catch(()=>{});return()=>{live=false}},[]);
- if(!items.length)return null;
- return <section className="section-block sv-verified-review-section"><div className="section-intro"><div><p className="eyebrow">GENUINE CUSTOMER FEEDBACK</p><h2>From verified <em>purchases.</em></h2><p>Only reviews associated with delivered orders and approved for publication are shown.</p></div></div><div className="sv-review-grid">{items.map(item=><article className="sv-review-card" key={item.id}><span aria-label={item.rating+" out of 5 stars"}>{stars(item.rating)}</span><p>{item.text}</p><small>Verified purchase · <a href={productPath(item.code)}>View {item.code}</a></small></article>)}</div></section>;
+ const names=new Map(products.map(p=>[p.code,p.name]));
+ const verified=items.filter(item=>item?.verifiedPurchase===true&&names.has(item.code)&&Number.isInteger(item.rating)&&item.rating>=1&&item.rating<=5);
+ if(!verified.length)return null;
+ return <section className="section-block sv-verified-review-section"><div className="section-intro"><div><h2>Verified customer <em>reviews</em></h2></div></div><div className="sv-review-grid">{verified.map(item=><article className="sv-review-card" key={item.id}><span aria-label={item.rating+" out of 5 stars"}>{stars(item.rating)}</span><p>{item.text}</p><small>Verified purchase · <a href={productPath(item.code)}>{names.get(item.code)}</a></small></article>)}</div></section>;
 }
 
 const dates=new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"});
