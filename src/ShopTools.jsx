@@ -30,7 +30,12 @@ export function Support(){
 export function Search({products,query,setQuery,choose,submit}){
  const [open,setOpen]=useState(false),[index,setIndex]=useState(-1);
  const q=query.trim().toLowerCase();
- const matches=q?products.filter(p=>matchesSearch(p,q)).slice(0,6):[];
+ const rank=p=>{
+  const name=p.name.toLowerCase(),code=p.code.toLowerCase();
+  if(name===q||code===q)return 0;
+  return name.startsWith(q)||code.startsWith(q)?1:2;
+ };
+ const matches=q?products.filter(p=>matchesSearch(p,q)).sort((a,b)=>rank(a)-rank(b)).slice(0,6):[];
  const visible=open&&matches.length>0;
  useEffect(()=>{
   if(!visible)return;
@@ -93,9 +98,10 @@ export function Photos({product,children,concept}){
    onTouchStart:e=>{swipe.current=e.touches.length===1?e.touches[0]:null},
    onTouchEnd:e=>{
     const start=swipe.current,end=e.changedTouches[0];
-    if(!start||!end||zoom||links.length<2)return;
+    swipe.current=null;
+    if(!start||!end||zoom||links.length<2||e.touches?.length)return;
     const dx=start.clientX-end.clientX;
-    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(start.clientY-end.clientY)){show(currentIndex+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
+    if(Math.abs(dx)>=40&&Math.abs(dx)>1.35*Math.abs(start.clientY-end.clientY)){show(currentIndex+(dx>0?1:-1));swipe.current="moved";setTimeout(()=>{if(swipe.current==="moved")swipe.current=null},400)}
    }
  };
  if(!current)return children;
@@ -135,7 +141,7 @@ export function Photos({product,children,concept}){
   </dialog>
   {links.length>1&&<div className="gallery-rail">
    <button type="button" aria-label="Previous photo" onClick={()=>show(currentIndex-1)}>‹</button>
-   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"56px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={e=>imageFailed(e.currentTarget,url)}/></button>)}
+   {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"(max-width: 760px) 54px, 68px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={e=>imageFailed(e.currentTarget,url)}/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(currentIndex+1)}>›</button>
   </div>}
  </section>

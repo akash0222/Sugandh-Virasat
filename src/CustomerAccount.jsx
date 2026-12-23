@@ -1,6 +1,7 @@
 import "./secondary-pages.css";
 import {AccountShipment} from "./ShipmentDetails.jsx";
 import Addresses from "./Addresses.jsx";
+import {cleanReference,prepareTracking} from "./order-references.js";
 import {clearDraft} from "./delivery.js";
 import React,{useEffect,useRef,useState} from "react";
 import {sanitizeCodes} from "./customer-collections.js";
@@ -128,7 +129,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
  const term=searchOrders?orderQuery.trim().toLowerCase():"";
  const filteredOrders=orders.filter(o=>
   (activeOrderStatus==="All"||o.status===activeOrderStatus)&&
-  (!term||[o.id,"Order #"+o.id.slice(-8),...o.items.map(i=>i.name)].some(value=>String(value).toLowerCase().includes(term)))
+  (!term||[o.id,"Order #"+o.id.slice(-8),o.dispatch?.trackingNumber||"",o.dispatch?.courier||"",...o.items.map(i=>i.name)].some(value=>String(value).toLowerCase().includes(term)))
  );
  return <section className="section-block sv-customer-account">
   <div className="page-heading"><h1>My <em>account.</em></h1><p>{verified?"View your COD purchases and manage saved fragrances.":checkout?"Sign in to return to your bag and review your COD order.":"Sign in to view your orders and saved fragrances."}</p></div>
@@ -144,7 +145,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
    <div className="sv-account-dashboard-grid">
     <section tabIndex={-1} id="account-orders" className="sv-panel sv-account-panel sv-account-orders-panel" aria-labelledby="account-orders-heading"><div className="sv-account-panel-header"><div><span className="eyebrow">PURCHASE HISTORY</span><h2 id="account-orders-heading">Recent orders</h2></div><button type="button" className="sv-account-refresh" disabled={ordersLoading||busy} onClick={()=>{setError("");setRefreshCount(n=>n+1)}}>{ordersLoading?"Refreshing…":"↻ Refresh"}</button></div>
      {searchOrders&&<div className="sv-order-tools">
-      <label>Find an order<input type="search" placeholder="Order number or product" autoComplete="off" value={orderQuery} onChange={e=>{setOrderQuery(e.target.value);setShowAllOrders(false)}}/></label>
+      <label>Find an order<input type="search" placeholder="Order, product or courier" autoComplete="off" value={orderQuery} onChange={e=>{setOrderQuery(e.target.value);setShowAllOrders(false)}}/></label>
       <label>Filter orders by status<select value={activeOrderStatus} onChange={e=>{setOrderStatus(e.target.value);setShowAllOrders(false)}}><option value="All">All statuses</option>{orderStatuses.map(status=><option key={status} value={status}>{status}</option>)}</select></label>
       <small role="status">{filteredOrders.length} of {orders.length} orders</small>
       {(orderQuery||activeOrderStatus!=="All")&&<button type="button" className="outline" onClick={()=>{setOrderQuery("");setOrderStatus("All");setShowAllOrders(false)}}>Clear filters</button>}
@@ -152,6 +153,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
      {searchOrders&&!filteredOrders.length&&<p>No orders match these filters.</p>}
      {failedPanels.includes("orders")?<p role="alert">Order history unavailable. Refresh to retry.</p>:ordersLoading&&!orders.length?<p className="sv-account-loading" role="status">Loading your orders…</p>:orders.length?<div className="sv-account-orders">{(showAllOrders?filteredOrders:filteredOrders.slice(0,5)).map(o=><article key={o.id} className="sv-account-order"><div><strong>Order #{o.id.slice(-8).toUpperCase()}</strong><small>{o.createdAt?new Date(o.createdAt).toLocaleDateString("en-IN"):""} · <span className={"sv-account-order-status sv-account-order-status-"+String(o.status||"New").toLowerCase()}>{o.status}</span></small><p>{o.items.map(i=>i.quantity+" × "+i.name+" ("+i.size+")").join(", ")}</p>
      {!ordersLoading&&<AccountShipment order={o}/>}
+     {!ordersLoading&&cleanReference(o.id)&&<button type="button" className="outline" aria-label={"Track order ending "+o.id.slice(-8)} onClick={()=>{prepareTracking(o.id);location.hash="track-order"}}>Track order</button>}
      {!ordersLoading&&o.canRequestCancellation&&<button className="outline" disabled={busy} onClick={()=>cancelOrder(o.id)}>Request cancellation</button>}
      {o.cancellation&&<p role="status">Cancellation: {o.cancellation}</p>}
      {ordersLoading?null:failedPanels.includes("returns")?(o.status==="Delivered"&&<p>Return status unavailable. Refresh to retry.</p>):returns.find(r=>r.orderId===o.id)?<p className="sv-account-return-status" role="status">Return: <strong>{returns.find(r=>r.orderId===o.id)?.status}</strong></p>:o.status==="Delivered"&&!o.canReturn?<p>{o.returnUntil?"Online return window closed.":"Delivery date unavailable."} <a href="#contact">Contact support</a></p>:o.status==="Delivered"&&<form className="sv-account-return-form" onSubmit={e=>requestReturn(e,o.id)}><small>Request by {new Date(o.returnUntil).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})} IST</small><label>Request return (merchant approval required)<textarea required rows={2} minLength={15} maxLength={800} placeholder="Describe the reason for returning this delivered order" value={returnReasons[o.id]||""} onChange={e=>setReturnReasons(v=>({...v,[o.id]:e.target.value}))}/></label><small>{Math.max(0,15-(returnReasons[o.id]||"").trim().length)||"Minimum met"}{(returnReasons[o.id]||"").trim().length<15?" more characters required":""}</small><button className="outline" type="submit" disabled={busy||(returnReasons[o.id]||"").trim().length<15}>Submit return request</button><small>Subject to the published <a href="#return-policy">return policy</a>; submission is not an approval or refund.</small></form>}

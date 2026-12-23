@@ -391,3 +391,15 @@ test('saving from the bag preserves the order and survives reload',async({page})
  await expect(line.getByRole('button',{name:/Save to wishlist/})).toBeVisible();
  expect(orders).toHaveLength(0);
 });
+
+test('Enter applies a coupon without submitting the order and updates the mobile total',async({page})=>{
+ const orders=await setup(page);
+ await page.setViewportSize({width:375,height:750});
+ await cart(page);await address(page);
+ await expect(payable(page)).toHaveText('₹260');
+ const input=page.getByLabel('Have a coupon?');
+ await input.fill(' save50 ');await input.press('Enter');
+ await expect(payable(page)).toHaveText('₹210');
+ await expect(page.locator('.sv-bag-jump')).toContainText('₹210');
+ expect(orders).toHaveLength(0);
+});
