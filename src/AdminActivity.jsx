@@ -18,7 +18,7 @@ export default function AdminActivity(){
  useEffect(()=>{let live=true;setLoading(true);setError("");
   fetch("/api/admin/activity",{credentials:"same-origin",cache:"no-store"}).then(async response=>{
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||"Activity log unavailable");return data;
-  }).then(data=>{if(live)setItems(Array.isArray(data.items)?data.items:[])}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});
+  }).then(data=>{if(!Array.isArray(data?.items)||!data.items.every(row=>row&&typeof row==="object"&&!Array.isArray(row)))throw Error("Incomplete activity data. Please refresh.");if(live)setItems(data.items)}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});
   return()=>{live=false};
  },[retry]);
  return <section className="sv-admin-activity">
