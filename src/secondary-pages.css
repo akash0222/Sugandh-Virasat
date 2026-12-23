@@ -483,3 +483,16 @@
 .site .sv-order-tools :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #b7ad99;border-radius:6px;background:#fffdf8;color:#294333;font:400 16px system-ui}
 .site .sv-order-tools small{align-self:center;color:#435749;font:400 13px system-ui}
 .site .sv-order-tools button{min-height:44px}
+
+.site #sv-test-results{border:1px solid #d8c496;border-inline-start:4px solid #ae8545;border-radius:8px;background:#fff9ea;line-height:1.55;color:#233e31;scroll-margin-block:120px}
+.site #sv-test-results ol{list-style:none;padding:0;margin:12px 0;font-variant-numeric:tabular-nums}
+.site #sv-test-results li{border-top:1px solid #e4d7b8;padding-block:10px;overflow-wrap:anywhere}
+.site .sv-latest-test{display:block;font-size:12px;font-weight:700;color:#375944}
+.site :is(.sv-account-order,.sv-account-welcome-copy,.sv-tracking-result,.sv-cart-line){min-width:0;overflow-wrap:anywhere}
+.site .sv-account-order-status{line-height:1.5}
+.site :is(.sv-customer-account,.sv-cart-page,.sv-tracking-page) :is(input,select,textarea,button){scroll-margin-block:120px 100px}
+@media(max-width:700px){
+ .site :is(.sv-customer-account,.sv-cart-page,.sv-tracking-page) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px;max-width:100%;min-width:0}
+ .site :is(.sv-order-tools,.sv-account-order,.sv-tracking-panel,.sv-coupon-box) button{min-height:44px}
+ .site .sv-cart-total strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+}

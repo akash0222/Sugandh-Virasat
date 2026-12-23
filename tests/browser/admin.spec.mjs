@@ -349,6 +349,13 @@ test('business edits survive cancelled navigation and unconfirmed saves',async({
  await nav(page,'Business Profile');
  const name=page.getByLabel('Business / trading name');
  await name.fill('Edited shop');
+ const visit=page.locator('.sv-workspace-header a[href="#home"]');
+ if(await visit.isVisible()){
+  const cancel=page.waitForEvent('dialog').then(d=>d.dismiss());
+  await visit.click();await cancel;
+  await expect(page).toHaveURL(/#admin$/);
+  await expect(name).toHaveValue('Edited shop');
+ }
  await expect(page.getByText('Unsaved changes',{exact:true})).toBeVisible();
  const dialog=page.waitForEvent('dialog').then(d=>d.dismiss());
  await changeModule(page,'Products');await dialog;
@@ -428,4 +435,23 @@ test('incomplete coupon list is distinct from an empty list',async({page})=>{
  ok=true;
  await page.getByRole('button',{name:'Refresh',exact:true}).click();
  await expect(page.getByText(/No coupon campaigns/)).toBeVisible();
+});
+
+test('module search clears before drawer close and Enter opens a unique allowed match',async({page})=>{
+ await page.setViewportSize({width:375,height:800});
+ await setup(page,{role:'fulfillment'});
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ await toggle.click();
+ const input=page.getByRole('searchbox',{name:'Find a module'});
+ await input.fill('products');
+ await input.press('Escape');
+ await expect(input).toHaveValue('');
+ await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await page.getByRole('button',{name:'Close module menu',exact:true}).click();
+ await expect(toggle).toBeFocused();
+ await toggle.click();
+ await input.fill('orders');
+ await input.press('Enter');
+ await expect(page.getByRole('heading',{name:'COD order management'})).toBeVisible();
+ await expect(toggle).toHaveAttribute('aria-expanded','false');
 });

@@ -41,7 +41,7 @@ async function api(url,opts={}){
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
 const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"],["activity","◷","Activity Logs"],["customers","♙","Customers"],["storefront","✦","Homepage Content"],["reviews","★","Product Reviews"],["categories","▦","Categories"],["business","♧","Business Profile"],["staff","♙","Staff & Permissions"],["coupons","%","Coupons & Discounts"],["returns","↩","Returns & Refunds"]];
 
-export default function Admin(){
+export default function Admin({testing=false}){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
  const [adminRole,setAdminRole]=useState("owner"),[permittedSections,setPermittedSections]=useState(["overview"]);
  const [moduleQuery,setModuleQuery]=useState("");
@@ -132,11 +132,14 @@ export default function Admin(){
   if(state?.dirty)return window.confirm("Discard unsaved changes in this module?");
   if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
  useEffect(()=>{const warn=e=>{if(isDraftDirty()||settingsGuard.current?.().dirty){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
+ function visitStore(e){
+  if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&!confirmDiscard())e.preventDefault();
+ }
  function switchPage(value){
   if(!permittedSections.includes(value))return;
   setMobileMenu(false);
   if(!confirmDiscard())return;
-  setPage(value);setModuleQuery("");setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
+  window.scrollTo({top:0,behavior:"instant"});setPage(value);setModuleQuery("");setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
  function openAdd(){if(!permittedSections.includes("products")||!confirmDiscard())return;const initial=fresh();setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(null);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
  function openEdit(product){if(!confirmDiscard())return;const initial={name:product.name,code:product.code,category:product.category,description:product.description||"",imageUrl:product.imageUrl||"",gallery:product.gallery||[],...Object.fromEntries(Object.keys(attributes).map(k=>[k,product[k]||""])),sizes:product.sizes||sizes,active:product.active!==false,featured:!!product.featured,showPrice:product.showPrice===true,prices:product.prices||{}};setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(product.id);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
  function save(e){e.preventDefault();
@@ -241,14 +244,23 @@ export default function Admin(){
    {mobileMenu&&<button className="sv-sidebar-backdrop" type="button" aria-label="Close admin navigation" onClick={()=>setMobileMenu(false)}/>}
 
    <aside id="sv-admin-sidebar" className={"sv-sidebar "+(mobileMenu?"sv-sidebar-open":"")}>
-    <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div></div>
+    <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div>
+     {mobileMenu&&<button className="sv-drawer-close" type="button" aria-label="Close module menu" onClick={()=>setMobileMenu(false)}>×</button>}
+    </div>
     <div className="sv-sidebar-controls"><button type="button" className="sv-sidebar-collapse" aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-pressed={sidebarCollapsed} onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?"»":"«"}</button></div><span className="sv-sidebar-label">WORKSPACE</span>
-    {!sidebarCollapsed&&<label className="sv-admin-module-search"><span>Find a module</span><input type="search" value={moduleQuery} placeholder="Search modules" onChange={e=>setModuleQuery(e.target.value)}/></label>}
+    {!sidebarCollapsed&&<label className="sv-admin-module-search"><span>Find a module</span><input type="search" value={moduleQuery} placeholder="Search modules" onKeyDown={e=>{
+     if(e.nativeEvent.isComposing)return;
+     if(e.key==="Escape"&&moduleQuery){e.stopPropagation();e.preventDefault();setModuleQuery("")}
+     if(e.key==="Enter"&&moduleQuery.trim()){
+      const matches=navItems.filter(([id,,label])=>permittedSections.includes(id)&&label.toLowerCase().includes(moduleQuery.trim().toLowerCase()));
+      if(matches.length===1){e.preventDefault();switchPage(matches[0][0])}
+     }
+    }} onChange={e=>setModuleQuery(e.target.value)}/></label>}
     <nav aria-label="Admin sections">{[["BUSINESS",["overview","sales","activity","storefront","coupons"]],["CATALOGUE & INVENTORY",["products","categories","commerce"]],["CUSTOMERS & ORDERS",["orders","returns","customers","enquiries","reviews"]],["SETTINGS",["business","staff"]]].map(([group,ids])=>[group,navItems.filter(([id,,label])=>ids.includes(id)&&permittedSections.includes(id)&&(sidebarCollapsed||label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))) ]).filter(([,links])=>links.length).map(([group,links])=><div className="sv-admin-nav-group" key={group}><span className="sv-admin-nav-heading">{group}</span>{links.map(([id,icon,label])=><button type="button" key={id} title={label} aria-label={label} aria-current={page===id?"page":undefined} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</div>)}{!sidebarCollapsed&&moduleQuery.trim()&&!navItems.some(([id,,label])=>permittedSections.includes(id)&&label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))&&<p className="sv-module-no-match" role="status">No matching modules</p>}</nav>
-    <div className="sv-sidebar-bottom"><a href="#home" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!confirmDiscard())e.preventDefault()}}>↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>Protected administration</small></div>
+    <div className="sv-sidebar-bottom"><a href="#home" onClick={visitStore}>↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>{testing?"Test checkout enabled":"Protected administration"}</small></div>
    </aside>
    <div className="sv-workspace">
-    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-controls="sv-admin-sidebar" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="categories"?"Categories":page==="business"?"Business Profile":page==="staff"?"Staff & Permissions":page==="coupons"?"Coupons & Discounts":page==="returns"?"Returns & Refunds":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">{adminRole==="owner"?"Owner":adminRole.replace(/_/g," ")}</span></div></header>
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-controls="sv-admin-sidebar" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="categories"?"Categories":page==="business"?"Business Profile":page==="staff"?"Staff & Permissions":page==="coupons"?"Coupons & Discounts":page==="returns"?"Returns & Refunds":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions">{testing&&<span className="sv-testing-badge">Test mode</span>}<a href="#home" onClick={visitStore}>Visit website ↗</a><span className="sv-admin-role">{adminRole==="owner"?"Owner":adminRole.replace(/_/g," ")}</span></div></header>
     <div className="sv-workspace-inner">
      {loadingIssues.length>0&&<div className="sv-alert error" role="alert"><strong>Some admin data could not load.</strong> Your login is still active. Other modules remain available. <button type="button" className="sv-secondary" disabled={busy} onClick={()=>act(load)}>Retry data loading</button><ul>{loadingIssues.map(item=><li key={item}>{item}</li>)}</ul></div>}
      {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
