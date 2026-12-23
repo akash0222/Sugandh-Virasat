@@ -41,6 +41,10 @@ async function api(url,opts={}){
 const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
 const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"],["activity","◷","Activity Logs"],["customers","♙","Customers"],["storefront","✦","Homepage Content"],["reviews","★","Product Reviews"],["categories","▦","Categories"],["business","♧","Business Profile"],["staff","♙","Staff & Permissions"],["coupons","%","Coupons & Discounts"],["returns","↩","Returns & Refunds"]];
 
+function AdminLogo({sidebar=false}){
+ return <img src="/favicon.svg?v=sv1" className={sidebar?"sv-sidebar-logo":"sv-auth-logo"} width={sidebar?30:48} height={sidebar?40:64} alt={sidebar?"":"Sugandh Virasat"}/>;
+}
+
 export default function Admin({testing=false}){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
  const [adminRole,setAdminRole]=useState("owner"),[permittedSections,setPermittedSections]=useState(["overview"]);
@@ -237,14 +241,14 @@ export default function Admin({testing=false}){
   <div className="sv-enquiry-actions"><label>Status<select aria-label={"Enquiry status for "+e.name} value={e.status||"New"} disabled={busy} onChange={event=>updateStatus(e.id,event.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>{contactLink(e)&&<a className="sv-mini-action" href={contactLink(e)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}{adminRole==="owner"&&<button type="button" className="sv-mini-action danger" disabled={busy} onClick={()=>removeEnquiry(e)}>Delete</button>}</div>
  </article>;
  const stat=(name,value,note,accent)=><div className={"sv-metric "+(accent?"sv-metric-accent":"")}><span>{name}</span><strong>{value}</strong><small>{note}</small></div>;
- if(checking)return <section className="admin sv-admin"><div className="sv-auth"><span className="sv-auth-logo">❦</span><p>Checking your admin session…</p></div></section>;
- if(!authorized)return <section className="admin sv-admin"><div className="sv-auth"><div className="sv-auth-logo">❦</div><small>PRIVATE ADMINISTRATION</small><h1>Welcome back.</h1><p>Sign in to manage products, orders and customer enquiries.</p><form onSubmit={login}><label>Username<input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="sv-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely →"}</button></form>{error&&<p className="sv-alert error" role="alert">{error}</p>}<a href="#home">← Return to public website</a></div></section>;
+ if(checking)return <section className="admin sv-admin"><div className="sv-auth"><AdminLogo/><p>Checking your admin session…</p></div></section>;
+ if(!authorized)return <section className="admin sv-admin"><div className="sv-auth"><AdminLogo/><small>PRIVATE ADMINISTRATION</small><h1>Welcome back.</h1><p>Sign in to manage products, orders and customer enquiries.</p><form onSubmit={login}><label>Username<input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="sv-primary" disabled={busy}>{busy?"Signing in…":"Sign in securely →"}</button></form>{error&&<p className="sv-alert error" role="alert">{error}</p>}<a href="#home">← Return to public website</a></div></section>;
  return <section className="admin sv-admin">
   <div className={"sv-dashboard"+(sidebarCollapsed?" sv-dashboard-collapsed":"")}>
    {mobileMenu&&<button className="sv-sidebar-backdrop" type="button" aria-label="Close admin navigation" onClick={()=>setMobileMenu(false)}/>}
 
    <aside id="sv-admin-sidebar" className={"sv-sidebar "+(mobileMenu?"sv-sidebar-open":"")}>
-    <div className="sv-sidebar-brand"><span>❦</span><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div>
+    <div className="sv-sidebar-brand"><AdminLogo sidebar/><div><strong>SUGANDH VIRASAT</strong><small>ADMIN WORKSPACE</small></div>
      {mobileMenu&&<button className="sv-drawer-close" type="button" aria-label="Close module menu" onClick={()=>setMobileMenu(false)}>×</button>}
     </div>
     <div className="sv-sidebar-controls"><button type="button" className="sv-sidebar-collapse" aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-pressed={sidebarCollapsed} onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?"»":"«"}</button></div><span className="sv-sidebar-label">WORKSPACE</span>

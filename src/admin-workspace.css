@@ -21,7 +21,7 @@
 .sv-admin .sv-dashboard{display:grid;grid-template-columns:246px minmax(0,1fr);min-height:calc(100vh - 120px)}
 .sv-admin .sv-sidebar{display:flex;flex-direction:column;background:#203b2d;color:#f4ede0;padding:30px 18px 20px;min-height:100%}
 .sv-admin .sv-sidebar-brand{display:flex;align-items:center;gap:12px;margin-bottom:55px;padding:0 8px}
-.sv-admin .sv-sidebar-brand>span{font:38px Georgia,serif;color:#dbb577}
+.sv-admin .sv-sidebar-logo{display:block;flex:none;object-fit:contain}
 .sv-admin .sv-sidebar-brand strong{display:block;font:17px Georgia,serif;letter-spacing:.02em}
 .sv-admin .sv-sidebar-brand small{display:block;color:#b7c6b6;font-size:9px;letter-spacing:.16em;margin-top:6px}
 .sv-admin .sv-sidebar-label{padding:0 14px;color:#acbdac;font-size:10px;letter-spacing:.17em;margin-bottom:12px}
@@ -146,7 +146,7 @@
 .sv-admin .sv-alert.success{color:#28633a;background:#f0f8ec;border-color:#cce7cf}
 .sv-admin .sv-alert button{border:0;background:transparent;font-size:20px;color:inherit}
 .sv-admin .sv-auth{width:min(440px,calc(100% - 32px));margin:60px auto;padding:44px 40px;background:#fff;border:1px solid #e3e9e0;border-radius:12px;box-shadow:0 24px 75px #152c1f16;text-align:center}
-.sv-admin .sv-auth-logo{display:block;font:54px Georgia,serif;color:#b48b56}
+.sv-admin .sv-auth-logo{display:block;margin:0 auto 10px;object-fit:contain}
 .sv-admin .sv-auth h1{font-size:39px;margin:15px 0}
 .sv-admin .sv-auth>p{color:#7d8c80;margin:15px 0 27px}
 .sv-admin .sv-auth form{text-align:left;margin-bottom:22px}
@@ -250,7 +250,7 @@
  .sv-admin .sv-dashboard-collapsed .sv-sidebar{padding:26px 8px}
  .sv-admin .sv-dashboard-collapsed .sv-sidebar-brand{justify-content:center;margin-bottom:40px;padding:0}
  .sv-admin .sv-dashboard-collapsed .sv-sidebar-brand>div,.sv-admin .sv-dashboard-collapsed .sv-sidebar-label,.sv-admin .sv-dashboard-collapsed .sv-sidebar-bottom,.sv-admin .sv-dashboard-collapsed .sv-sidebar nav button .sv-nav-count{display:none}
- .sv-admin .sv-dashboard-collapsed .sv-sidebar-brand>span{font-size:30px}
+ .sv-admin .sv-dashboard-collapsed .sv-sidebar-logo{width:24px;height:32px}
  .sv-admin .sv-dashboard-collapsed .sv-sidebar nav button{font-size:0;justify-content:center;min-height:48px;padding:7px;gap:0}
  .sv-admin .sv-dashboard-collapsed .sv-sidebar nav button .sv-nav-icon{font-size:22px}
  .sv-admin .sv-dashboard-collapsed .sv-sidebar-controls{justify-content:center;margin:-24px 0 10px}
@@ -373,7 +373,7 @@
 /* Phase 40H: isolated premium administration design system. */
 .site section.sv-admin{--admin-emerald:#102d23;--admin-gold:#c6a367;--admin-line:#ded9ce;background:#f6f4ee;color:#252e29}
 .sv-admin .sv-sidebar{background:#102d23}
-.sv-admin .sv-sidebar-brand>span{color:#e6cc91}
+
 .sv-admin .sv-sidebar nav button{border-radius:5px;min-height:44px}
 .sv-admin .sv-sidebar nav button:is(.selected,[aria-current=page]){background:#284b3b;box-shadow:inset 3px 0 #c6a367;color:#fff}
 .sv-admin .sv-workspace-header{background:#fffdf8;border-bottom-color:#ded9ce}
