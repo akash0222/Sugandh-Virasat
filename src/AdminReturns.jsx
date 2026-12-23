@@ -4,8 +4,9 @@ const statuses={Requested:["Approved","Rejected"],Approved:["Received"],Received
 export default function AdminReturns(){
  const [items,setItems]=useState([]),[busy,setBusy]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[refresh,setRefresh]=useState(0);
  const [draft,setDraft]=useState({});
- useEffect(()=>{let alive=true;setLoading(true);setError("");
-  fetch("/api/admin/returns",{credentials:"same-origin",cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not load returns");return d}).then(d=>{if(alive)setItems(Array.isArray(d.items)?d.items:[])}).catch(e=>{if(alive)setError(e.message)}).finally(()=>{if(alive)setLoading(false)});
+ const [loadFailed,setLoadFailed]=useState(false);
+ useEffect(()=>{let alive=true;setLoading(true);setLoadFailed(false);setError("");
+  fetch("/api/admin/returns",{credentials:"same-origin",cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not load returns");return d}).then(d=>{if(!Array.isArray(d?.items)||!d.items.every(row=>row&&typeof row==="object"&&!Array.isArray(row)))throw Error("Incomplete returns data. Please refresh.");if(alive)setItems(d.items)}).catch(e=>{if(alive){setLoadFailed(true);setError(e.message)}}).finally(()=>{if(alive)setLoading(false)});
   return()=>{alive=false};
  },[refresh]);
  function field(id,name,value){setDraft(d=>({...d,[id]:{...(d[id]||{}),[name]:value}}))}
@@ -26,7 +27,7 @@ export default function AdminReturns(){
  return <section className="sv-admin-returns">
   <div className="sv-page-title"><div><small>CUSTOMER AFTER-SALES</small><h1>Returns & Refunds</h1><p>Review delivered-order returns, record physical receipt, and log externally completed COD refunds. This system never sends money automatically.</p></div><button className="sv-secondary" type="button" disabled={!!busy||loading} onClick={()=>setRefresh(i=>i+1)}>Refresh</button></div>
   {error&&<p className="sv-alert error" role="alert">{error}</p>}{notice&&<p className="sv-alert success" role="status">{notice}</p>}
-  {loading?<div className="sv-panel" role="status">Loading return requests…</div>:!items.length?<div className="sv-panel"><p>No customer return requests yet.</p></div>:<div className="sv-returns-grid">{items.map(record=><article className="sv-panel sv-return-card" key={record.id}>
+  {loading?<div className="sv-panel" role="status">Loading return requests…</div>:loadFailed?null:!items.length?<div className="sv-panel"><p>No customer return requests yet.</p></div>:<div className="sv-returns-grid">{items.map(record=><article className="sv-panel sv-return-card" key={record.id}>
    <div className="sv-return-heading"><div><small>ORDER {record.orderId.slice(-8).toUpperCase()}</small><h2>Return request</h2><span>{new Date(record.createdAt).toLocaleDateString("en-IN")}</span></div><strong>{record.status}</strong></div>
    <p><strong>Customer reason:</strong> {record.reason}</p><p><strong>Original COD order total:</strong> {money(record.orderTotal)}</p>
    {record.status==="Requested"&&<div className="sv-return-actions"><button className="sv-primary" disabled={!!busy} type="button" onClick={()=>update(record,"Approved")}>Approve return</button><button className="sv-secondary" disabled={!!busy} type="button" onClick={()=>update(record,"Rejected")}>Reject</button></div>}

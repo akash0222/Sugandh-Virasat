@@ -132,7 +132,11 @@ export default function Admin(){
   if(state?.dirty)return window.confirm("Discard unsaved changes in this module?");
   if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
  useEffect(()=>{const warn=e=>{if(isDraftDirty()||settingsGuard.current?.().dirty){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
- function switchPage(value){if(!permittedSections.includes(value)||!confirmDiscard())return;setPage(value);setModuleQuery("");setMobileMenu(false);setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
+ function switchPage(value){
+  if(!permittedSections.includes(value))return;
+  setMobileMenu(false);
+  if(!confirmDiscard())return;
+  setPage(value);setModuleQuery("");setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
  function openAdd(){if(!permittedSections.includes("products")||!confirmDiscard())return;const initial=fresh();setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(null);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
  function openEdit(product){if(!confirmDiscard())return;const initial={name:product.name,code:product.code,category:product.category,description:product.description||"",imageUrl:product.imageUrl||"",gallery:product.gallery||[],...Object.fromEntries(Object.keys(attributes).map(k=>[k,product[k]||""])),sizes:product.sizes||sizes,active:product.active!==false,featured:!!product.featured,showPrice:product.showPrice===true,prices:product.prices||{}};setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(product.id);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
  function save(e){e.preventDefault();

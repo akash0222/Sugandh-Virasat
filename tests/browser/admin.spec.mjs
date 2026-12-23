@@ -354,7 +354,7 @@ test('business edits survive cancelled navigation and unconfirmed saves',async({
  await changeModule(page,'Products');await dialog;
  await expect(name).toHaveValue('Edited shop');
  const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
- if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='true')await toggle.click();
+ if(await toggle.isVisible())await expect(toggle).toHaveAttribute('aria-expanded','false');
  const save=page.getByRole('button',{name:'Save settings',exact:true});
  await save.click();
  await expect(page.getByText(/Could not confirm the save/)).toBeVisible();
@@ -400,4 +400,32 @@ test('customer directory recovers from incomplete data and clears searches',asyn
  await expect(page.getByText('Test Buyer')).toHaveCount(0);
  await page.getByRole('button',{name:'Clear search'}).click();
  await expect(page.getByText('Test Buyer')).toBeVisible();
+});
+
+test('bulk inventory retains edited quantities when discard is declined',async({page})=>{
+ const writes=await setup(page);
+ await nav(page,'Inventory & Delivery');
+ await page.getByRole('button',{name:'Bulk edit inventory'}).click();
+ await page.getByLabel('Select Fixture Rose',{exact:true}).check();
+ const qty=page.getByLabel('Fixture Rose 3 ml stock',{exact:true});
+ await qty.fill('9');
+ page.once('dialog',d=>d.dismiss());
+ await page.getByRole('button',{name:'Clear selection'}).click();
+ await expect(qty).toHaveValue('9');
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Clear selection'}).click();
+ await expect(qty).toHaveCount(0);
+ expect(writes).toEqual([]);
+});
+
+test('incomplete coupon list is distinct from an empty list',async({page})=>{
+ await setup(page);
+ let ok=false;
+ await page.route('**/api/admin/coupons',r=>r.fulfill({json:ok?{items:[]}:{}}));
+ await nav(page,'Coupons & Discounts');
+ await expect(page.getByText(/Incomplete coupons data/)).toBeVisible();
+ await expect(page.getByText(/No coupon campaigns/)).toHaveCount(0);
+ ok=true;
+ await page.getByRole('button',{name:'Refresh',exact:true}).click();
+ await expect(page.getByText(/No coupon campaigns/)).toBeVisible();
 });
