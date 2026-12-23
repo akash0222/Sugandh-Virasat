@@ -13,3 +13,5 @@ a:focus-visible{outline:3px solid #b7812e;outline-offset:3px}
 nav,footer{display:flex;gap:18px;flex-wrap:wrap}
 nav a{padding:3px 26px}
 footer{justify-content:space-between}
+
+header img{vertical-align:middle;margin-inline-end:5px}
