@@ -56,7 +56,12 @@ test('product navigation, gallery and unavailable pack',async({page})=>{
  await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
  await expect(page.getByRole('heading',{level:1,name:'Fixture Rose'})).toBeVisible();
  await expect(page).toHaveURL(/product\/TEST-ROSE/);
- await page.getByRole('button',{name:'Show photo 2'}).click();
+ const thumb=page.getByRole('button',{name:'Show photo 2'});
+ await thumb.click();
+ await thumb.press('ArrowRight');
+ await expect(page.getByRole('button',{name:'Show photo 1'})).toBeFocused();
+ await page.keyboard.press('End');
+ await expect(thumb).toBeFocused();
  await expect(page.getByRole('button',{name:'Show photo 2'})).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'Zoom product image'}).click();
  await expect(page.getByRole('button',{name:'Reset zoom'})).toHaveAttribute('aria-pressed','true');
@@ -756,4 +761,16 @@ test('shoppers can remove a query and a sort independently of stock filters',asy
  await page.getByRole('button',{name:'Reset sort order'}).click();
  await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
  await expect(page.getByLabel('Available for COD')).toBeChecked();
+});
+
+test('unsupported PIN offers help and clears feedback when edited',async({page})=>{
+ await page.route('**/api/shipping/check?*',r=>r.fulfill({json:{available:false,reason:'Outside coverage'}}));
+ await page.goto('/product/TEST-ROSE');
+ const pin=page.getByLabel('Check delivery to your PIN code');
+ await pin.fill('110001');
+ await pin.press('Enter');
+ await expect(pin).toHaveAccessibleDescription(/Outside coverage/);
+ await expect(page.locator('#product-pin-result a')).toHaveAttribute('href','#contact');
+ await pin.fill('201307');
+ await expect(page.locator('#product-pin-result')).toHaveCount(0);
 });

@@ -108,7 +108,11 @@ export function Photos({product,children,concept}){
  return <section className="sv-photos" aria-label="Product gallery" onKeyDown={e=>{
   if(e.key==="Escape")setZoom(false);
   if((!zoom||(dialog.current?.open&&e.target!==large.current))&&links.length>1&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){
-   e.preventDefault();show(e.key==="Home"?0:e.key==="End"?links.length-1:currentIndex+(e.key==="ArrowRight"?1:-1));
+   e.preventDefault();
+   const next=e.key==="Home"?0:e.key==="End"?links.length-1:(currentIndex+(e.key==="ArrowRight"?1:-1)+links.length)%links.length;
+   show(next);
+   const rail=e.target.closest(".gallery-rail");
+   if(rail&&e.target.matches("button[aria-pressed]"))rail.querySelectorAll("button[aria-pressed]")[next]?.focus();
   }
  }}>
   <div className="sv-gallery-image-area">
