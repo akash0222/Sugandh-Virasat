@@ -1,9 +1,10 @@
 import {test,expect} from '@playwright/test';
 const email='fixture@example.invalid';
-async function setup(page,{signedIn=true,empty=false,wishlistOffline=false}={}){
+async function setup(page,{signedIn=true,empty=false,wishlistOffline=false,trackingId=""}={}){
  let book={revision:0,items:[]};
  let verified=signedIn, codes=['TEST-ROSE'];
  const orders=empty?[]:Array.from({length:6},(_,i)=>({id:'FIXTURE-'+String(i+1).padStart(8,'0'),status:i===0?'New':'Shipped',total:260,createdAt:'2026-01-01T10:00:00Z',items:[{name:'Fixture Rose',size:'3 ml',quantity:1}],canRequestCancellation:i===0}));
+ if(trackingId)orders[0].id=trackingId;
  if(orders[1]){
   orders[1].dispatch={courier:'Fixture Express',trackingNumber:'IN123',trackingUrl:'https://courier.example.test/IN123'};
   orders[1].statusHistory=[{status:"Shipped",at:"2026-01-01T10:20:00Z"}];
@@ -302,4 +303,18 @@ test('return reason counts trimmed text and submits once for a delivered order',
  await expect(page.locator('.sv-account-return-status')).toContainText('Requested');
  await expect(submit).toHaveCount(0);
  expect(posted).toEqual([{orderId:'DELIVERED-12345678',reason:'Bottle arrived damaged'}]);
+});
+
+test('courier search and private tracking handoff from account',async({page})=>{
+ const trackingId='507f1f77bcf86cd799439011';
+ await setup(page,{trackingId});
+ const search=page.getByRole('searchbox',{name:'Find an order'});
+ await search.fill('in123');
+ await expect(page.locator('.sv-account-order')).toHaveCount(1);
+ await expect(page.locator('.sv-account-order')).toContainText('Fixture Express');
+ await search.fill('');
+ await page.getByRole('button',{name:'Track order ending 99439011'}).click();
+ await expect(page).toHaveURL(/\/#track-order$/);
+ await expect(page.getByLabel('Order reference',{exact:true})).toHaveValue(trackingId);
+ await expect(page.getByLabel('Checkout phone number')).toHaveValue('');
 });

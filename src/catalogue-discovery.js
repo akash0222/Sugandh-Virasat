@@ -1,3 +1,4 @@
+import {sellableSizes} from "./quick-add.js";
 import {inspiration} from "./scent-inspiration.js";
 // Pure storefront discovery rules. Keep prices hidden when the merchant disables them.
 export function visibleStartingPrice(product) {
@@ -33,17 +34,19 @@ export function matchesCategory(product,category){
  return category==="All"||(category==="Attar"?isAttarCategory(product.category):product.category===category);
 }
 
-export function discoverProducts(products, { category = "All", search = "", sort = "default", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
+export function discoverProducts(products, { category = "All", search = "", sort = "default", pack = "", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
   const term = String(search).trim().toLocaleLowerCase();
+  const priceFor = product => pack ? product.prices?.[pack] : visibleStartingPrice(product);
   const filtered = products.filter(product =>
+    (!pack || sellableSizes(product).includes(pack)) &&
     matchesCategory(product,category) &&
     (!codOnly || availableForCOD(product)) &&
-    ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(visibleStartingPrice(product)))) &&
+    ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(priceFor(product)))) &&
     matchesSearch(product,term)
   );
   if (sort === "default") return filtered;
   return [...filtered].sort((a, b) => {
-    const pa = visibleStartingPrice(a), pb = visibleStartingPrice(b);
+    const pa = priceFor(a), pb = priceFor(b);
     if (sort === "price-asc" || sort === "price-desc") {
       if (pa === null && pb !== null) return 1;
       if (pb === null && pa !== null) return -1;

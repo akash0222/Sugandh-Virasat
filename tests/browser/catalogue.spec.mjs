@@ -728,3 +728,16 @@ test('home orders distinct selections and shows only verified feedback',async({p
  await expect(page.locator('.sv-review-card p')).toHaveText(['Warm and woody']);
  await expect(page.locator('#sv-main h2').filter({hasText:/Signature Fragrances|Bestselling products|New arrivals|Verified customer reviews|Our Kannauj heritage|Frequently asked questions/i})).toHaveText(['Signature Fragrances','Bestselling products','New arrivals','Verified customer reviews','Our Kannauj heritage','Frequently asked questions']);
 });
+
+test('price limits follow the selected sellable pack',async({page})=>{
+ const rose={...items[0],availability:{'3 ml':true,'6 ml':true},maxOrderQuantity:{'3 ml':3,'6 ml':2}};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose,...items.slice(1)]}}));
+ await shop(page);
+ await page.locator('.sv-refine-filters summary').click();
+ await page.getByLabel('Available pack',{exact:true}).selectOption({label:'6 ml'});
+ const max=page.locator('.sv-price-range input').last();
+ await max.fill('300');
+ await expect(cards(page)).toHaveCount(0);
+ await max.fill('350');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+});
