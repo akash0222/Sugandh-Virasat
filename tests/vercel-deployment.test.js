@@ -11,8 +11,13 @@ test("Vercel packages static frontend only rather than every api helper as a fun
 });
 test("frontend continues to call same-origin API via external Render rewrite",()=>{
  const settings=JSON.parse(readFileSync(new URL("../vercel.json",import.meta.url),"utf8"));
- assert.deepEqual(settings.rewrites,[{source:"/product-sitemap.xml",destination:"https://sugandh-virasat.onrender.com/api/product-sitemap.xml"},
-  {source:"/api/:path*",destination:"https://sugandh-virasat.onrender.com/api/:path*"},
-  {"source": "/product/:code(SV-00[1-9]|SV-01[0-9]|SV-020|SV-AG-00[12]|SV-RW-001|SV-DB-001)", "destination": "/catalogue/:code.html"},
-  {source:"/product/:code",destination:"/index.html"}]);
+ const {routes}=settings;
+ const resolve=path=>routes.find(r=>r.dest&&new RegExp('^'+r.src+'$').test(path));
+ assert.equal(resolve('/api/health').dest,'https://sugandh-virasat.onrender.com/api/$1');
+ assert.equal(resolve('/product-sitemap.xml').dest,'https://sugandh-virasat.onrender.com/api/product-sitemap.xml');
+ for(const path of ['/DOCS','/docs','/Docs'])assert.equal(resolve(path).dest,'/docs.html');
+ for(const path of ['/shop','/cart','/product/OTHER'])assert.equal(resolve(path).dest,'/index.html');
+ assert.equal(routes.at(-2).handle,'filesystem');
+ assert.deepEqual(resolve('/missing'),{src:'/.*',dest:'/404.html',status:404});
+ assert.equal(routes[0].headers['X-Content-Type-Options'],'nosniff');
 });

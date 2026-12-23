@@ -61,6 +61,7 @@ for(;;){
   assert.ok(config?.shipping&&config?.policies,'Storefront configuration incomplete');
   const home=await (await read(origin)).text();
   assert.match(home,/id="root"/);
+  for(const path of ["/docs","/DOCS"])assert.ok((await (await read(origin+path)).text()).includes("<h1>Shopping help</h1>"),"Shopping help missing at "+path);
   // A deployed build must deliver the responsive campaign assets, not the SPA fallback.
   for(const [path,type] of [['/campaign/palace-hero-mobile-640.avif','image/avif'],['/campaign/atelier-heritage-480.webp','image/webp'],['/campaign/atelier-heritage-768.webp','image/webp']]){
    const asset=await read(origin+path);

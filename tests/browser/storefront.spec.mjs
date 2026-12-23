@@ -139,3 +139,14 @@ test('hero preload matches the responsive picture and the heritage image is lowe
  await expect(page.locator('.sv-retail-editorial-art img')).toHaveAttribute('fetchpriority','low');
  await expect(page.locator('.sv-retail-editorial-art img')).toHaveAttribute('srcset',/atelier-heritage-480\.webp 480w/);
 });
+
+test('help and missing-page links work on compact and desktop screens',async({page})=>{
+ await page.goto('/404.html');
+ await expect(page.getByRole('link',{name:'Home',exact:true})).toHaveAttribute('href','/');
+ await expect(page.getByRole('link',{name:'Shop',exact:true})).toHaveAttribute('href','/#shop');
+ await page.goto('/docs.html');
+ await expect(page.getByRole('heading',{name:'Shopping help'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole('link',{name:'Track an order'}).click();
+ await expect(page.getByLabel('Checkout phone number')).toBeVisible();
+});
