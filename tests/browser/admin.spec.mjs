@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import {test,expect} from '@playwright/test';
 const revision='2026-01-01T10:00:00Z';
-async function setup(page,{signedIn=true,photoReview=false,incomplete=false,role="owner",sales=false}={}){
+async function setup(page,{signedIn=true,photoReview=false,incomplete=false,role="owner",sales=false,extra=[]}={}){
  let authorized=signedIn;
  let products=[{id:'p1',code:'TEST-ROSE',name:'Fixture Rose',category:'Floral',sizes:['3 ml'],prices:{'3 ml':200},active:true,showPrice:true,trackInventory:true,stock:{'3 ml':2},updatedAt:revision}];
  if(photoReview){
@@ -11,7 +11,7 @@ async function setup(page,{signedIn=true,photoReview=false,incomplete=false,role
  }
  let orders=[{id:'FIXTURE-00000001',name:'Fixture Customer',status:'New',total:260,subtotal:200,shipping:60,createdAt:revision,items:[{name:'Fixture Rose',size:'3 ml',quantity:1,lineTotal:200}]}];
  let coupons=[],content={announcement:{enabled:false,text:''},banners:[]};
- const writes=[],session={role,sections:role==="analyst"?["overview","sales"]:role==="fulfillment"?["overview","orders"]:["overview","products","enquiries","orders","commerce","coupons","storefront",...(sales?["sales"]:[])]};
+ const writes=[],session={role,sections:role==="analyst"?["overview","sales"]:role==="fulfillment"?["overview","orders"]:["overview","products","enquiries","orders","commerce","coupons","storefront",...extra,...(sales?["sales"]:[])]};
  await page.route('**/api/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname,method=req.method();
   const ok=json=>route.fulfill({json}),fail=(status,error)=>route.fulfill({status,json:{error}});
@@ -334,4 +334,70 @@ test('bulk PIN drafts deduplicate, protect zones and preview shipping thresholds
  await tools.getByRole('button',{name:/Remove 1 matching/}).click();
  await expect(tools).toContainText('COD delivery is not available');
  expect(writes).toHaveLength(0);
+});
+
+async function changeModule(page,name){
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ await page.getByRole('navigation',{name:'Admin sections'}).getByRole('button',{name,exact:true}).click();
+}
+test('business edits survive cancelled navigation and unconfirmed saves',async({page})=>{
+ await setup(page,{extra:['business']});
+ let saves=0;
+ await page.route('**/api/admin/business-settings',route=>route.fulfill({json:route.request().method()==='GET'?
+  {profile:{displayName:'Shop'},categories:[]}:{ok:++saves>1}}));
+ await nav(page,'Business Profile');
+ const name=page.getByLabel('Business / trading name');
+ await name.fill('Edited shop');
+ await expect(page.getByText('Unsaved changes',{exact:true})).toBeVisible();
+ const dialog=page.waitForEvent('dialog').then(d=>d.dismiss());
+ await changeModule(page,'Products');await dialog;
+ await expect(name).toHaveValue('Edited shop');
+ const toggle=page.getByRole('button',{name:'Toggle admin navigation'});
+ if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='true')await toggle.click();
+ const save=page.getByRole('button',{name:'Save settings',exact:true});
+ await save.click();
+ await expect(page.getByText(/Could not confirm the save/)).toBeVisible();
+ await expect(name).toHaveValue('Edited shop');
+ await save.click();
+ await expect(page.getByText(/Settings saved\./)).toBeVisible();
+ await changeModule(page,'Products');
+ await expect(page.getByRole('button',{name:/Add product/})).toBeVisible();
+});
+test('stock and pending delivery edits require explicit discard',async({page})=>{
+ const writes=await setup(page);
+ await nav(page,'Inventory & Delivery');
+ await page.locator('.sv-inventory-table').getByRole('button',{name:'Edit stock'}).click();
+ const stock=page.getByLabel('Available 3 ml');
+ await stock.fill('18');
+ page.once('dialog',d=>d.dismiss());
+ await page.locator('.sv-inventory-editor').getByRole('button',{name:'Cancel'}).click();
+ await expect(stock).toHaveValue('18');
+ page.once('dialog',d=>d.accept());
+ await page.locator('.sv-inventory-editor').getByRole('button',{name:'Cancel'}).click();
+ await expect(stock).toHaveCount(0);
+ await page.getByLabel('Paste PIN codes').fill('201307');
+ const dialog=page.waitForEvent('dialog').then(d=>d.accept());
+ await changeModule(page,'Products');await dialog;
+ await expect(page.getByRole('button',{name:/Add product/})).toBeVisible();
+ expect(writes).toEqual([]);
+});
+test('customer directory recovers from incomplete data and clears searches',async({page})=>{
+ await setup(page,{extra:['customers']});
+ let first=true;
+ await page.route('**/api/admin/customers?*',route=>{
+  if(first){first=false;return route.fulfill({json:{}})}
+  const filtered=new URL(route.request().url()).searchParams.get('search');
+  const items=filtered?[]:[{name:'Test Buyer',phone:'0000000000',orderCount:1}];
+  return route.fulfill({json:{items,total:items.length,page:1,pageSize:25}});
+ });
+ await nav(page,'Customers');
+ await expect(page.getByText(/directory response incomplete/)).toBeVisible();
+ await page.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(page.getByText('Test Buyer')).toBeVisible();
+ await page.getByLabel('Search by name or phone').fill('absent');
+ await page.getByRole('button',{name:'Search',exact:true}).click();
+ await expect(page.getByText('Test Buyer')).toHaveCount(0);
+ await page.getByRole('button',{name:'Clear search'}).click();
+ await expect(page.getByText('Test Buyer')).toBeVisible();
 });

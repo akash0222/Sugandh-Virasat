@@ -106,6 +106,7 @@ export default function Admin(){
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message||"Something went wrong")}finally{setBusy(false)}}
  function login(e){e.preventDefault();act(async()=>{const session=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username,password})});setAdminRole(session.role);setPermittedSections(session.sections||["overview"]);await load(session.sections||["overview"]);setPassword("");setAuthorized(true);setPage("overview")})}
  function isDraftDirty(){return editing&&savedDraft.current!==null&&JSON.stringify(draft)!==savedDraft.current}
+ const settingsGuard=useRef(null);
  const [homeDirty,setHomeDirty]=useState(false);
  useEffect(()=>{
   if(!mobileMenu||!authorized)return;
@@ -125,8 +126,12 @@ export default function Admin(){
    if(!desktop.matches)workspace.querySelector(".sv-mobile-nav")?.focus({preventScroll:true});
   };
  },[mobileMenu,authorized]);
- function confirmDiscard(){if(uploading)return false;if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
- useEffect(()=>{const warn=e=>{if(isDraftDirty()){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
+ function confirmDiscard(){if(uploading)return false;
+  const state=settingsGuard.current?.();
+  if(state?.busy){setError("Wait for the current save to finish before leaving.");return false}
+  if(state?.dirty)return window.confirm("Discard unsaved changes in this module?");
+  if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
+ useEffect(()=>{const warn=e=>{if(isDraftDirty()||settingsGuard.current?.().dirty){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
  function switchPage(value){if(!permittedSections.includes(value)||!confirmDiscard())return;setPage(value);setModuleQuery("");setMobileMenu(false);setEditing(false);setEditId(null);savedDraft.current=null;setError("");setMessage("")}
  function openAdd(){if(!permittedSections.includes("products")||!confirmDiscard())return;const initial=fresh();setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(null);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
  function openEdit(product){if(!confirmDiscard())return;const initial={name:product.name,code:product.code,category:product.category,description:product.description||"",imageUrl:product.imageUrl||"",gallery:product.gallery||[],...Object.fromEntries(Object.keys(attributes).map(k=>[k,product[k]||""])),sizes:product.sizes||sizes,active:product.active!==false,featured:!!product.featured,showPrice:product.showPrice===true,prices:product.prices||{}};setDraft(initial);savedDraft.current=JSON.stringify(initial);setEditId(product.id);setEditing(true);setPage("products");window.scrollTo({top:0,behavior:"smooth"})}
@@ -177,7 +182,7 @@ export default function Admin(){
   })
  }
  function saveDispatch(id,dispatch,done){act(async()=>{await api("/api/admin/orders/"+id+"/dispatch",{method:"PATCH",body:JSON.stringify(dispatch)});await load();done?.();setMessage("Dispatch details updated")})}
- function signOut(){act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);latestLoad.current++;setOrderPage(null);setInbox(null);setProducts([]);setEnquiries([]);setOrders([]);setReportPeriod("30");setPassword("");setPage("overview")})}
+ function signOut(){if(!confirmDiscard())return;act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);latestLoad.current++;setOrderPage(null);setInbox(null);setProducts([]);setEnquiries([]);setOrders([]);setReportPeriod("30");setPassword("");setPage("overview")})}
  async function uploadImage(e){
   const files=Array.from(e.target.files||[]);
   e.target.value="";
@@ -236,7 +241,7 @@ export default function Admin(){
     <div className="sv-sidebar-controls"><button type="button" className="sv-sidebar-collapse" aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-pressed={sidebarCollapsed} onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?"»":"«"}</button></div><span className="sv-sidebar-label">WORKSPACE</span>
     {!sidebarCollapsed&&<label className="sv-admin-module-search"><span>Find a module</span><input type="search" value={moduleQuery} placeholder="Search modules" onChange={e=>setModuleQuery(e.target.value)}/></label>}
     <nav aria-label="Admin sections">{[["BUSINESS",["overview","sales","activity","storefront","coupons"]],["CATALOGUE & INVENTORY",["products","categories","commerce"]],["CUSTOMERS & ORDERS",["orders","returns","customers","enquiries","reviews"]],["SETTINGS",["business","staff"]]].map(([group,ids])=>[group,navItems.filter(([id,,label])=>ids.includes(id)&&permittedSections.includes(id)&&(sidebarCollapsed||label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))) ]).filter(([,links])=>links.length).map(([group,links])=><div className="sv-admin-nav-group" key={group}><span className="sv-admin-nav-heading">{group}</span>{links.map(([id,icon,label])=><button type="button" key={id} title={label} aria-label={label} aria-current={page===id?"page":undefined} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</div>)}{!sidebarCollapsed&&moduleQuery.trim()&&!navItems.some(([id,,label])=>permittedSections.includes(id)&&label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))&&<p className="sv-module-no-match" role="status">No matching modules</p>}</nav>
-    <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>Protected administration</small></div>
+    <div className="sv-sidebar-bottom"><a href="#home" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!confirmDiscard())e.preventDefault()}}>↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>Protected administration</small></div>
    </aside>
    <div className="sv-workspace">
     <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-controls="sv-admin-sidebar" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="categories"?"Categories":page==="business"?"Business Profile":page==="staff"?"Staff & Permissions":page==="coupons"?"Coupons & Discounts":page==="returns"?"Returns & Refunds":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions"><a href="#home">Visit website ↗</a><span className="sv-admin-role">{adminRole==="owner"?"Owner":adminRole.replace(/_/g," ")}</span></div></header>
@@ -268,15 +273,15 @@ export default function Admin(){
       <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" placeholder="Search by name or code..." aria-label="Search products" value={productQuery} onChange={e=>setProductQuery(e.target.value)}/></label><select aria-label="Filter by category" value={productCategory} onChange={e=>setProductCategory(e.target.value)}>{["All",...categories].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Filter by visibility" value={productState} onChange={e=>setProductState(e.target.value)}>{["All","Active","Inactive"].map(x=><option key={x}>{x}</option>)}</select></div>{productPage.controls}<div className="sv-table-wrap"><table className="sv-product-table"><thead><tr><th><span className="sr-only">Select</span></th><th>Fragrance</th><th>Code</th><th>Category</th><th>Visibility</th><th>Pricing</th><th>Featured</th><th>Actions</th></tr></thead><tbody>{productPage.items.map(p=><tr key={p.id}><td><input type="checkbox" aria-label={"Select "+p.name} checked={selectedIds.includes(p.id)} onChange={()=>toggleProduct(p.id)}/></td><td><div className="sv-product-identity">{productImage(p)}<strong>{p.name}</strong></div></td><td className="sv-monospace">{p.code}</td><td>{p.category}</td><td><span className={"sv-status "+(p.active?"sv-active":"sv-inactive")}>{p.active?"Active":"Inactive"}</span></td><td><span className={"sv-status "+(p.showPrice?"sv-active":"sv-inactive")}>{p.showPrice?"Visible":"Hidden"}</span></td><td>{p.featured?"★ Yes":"—"}</td><td><div className="sv-row-actions"><button disabled={busy} onClick={()=>openEdit(p)}>Edit</button>{adminRole==="owner"&&<button className="danger" disabled={busy} onClick={()=>removeProduct(p)}>Delete</button>}</div></td></tr>)}</tbody></table>{!productRows.length&&<p className="sv-empty">No fragrances match your filters.</p>}</div></div>
      </>}
      <React.Suspense fallback={<p role="status" className="sv-muted">Loading administration module…</p>}>
-     {page==="commerce"&&<CommerceAdmin products={products} onRefresh={load}/>}
+     {page==="commerce"&&<CommerceAdmin guard={settingsGuard} products={products} onRefresh={load}/>}
      {page==="orders"&&<AdminOrders api={api} source={orderPage} orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch} onRetryEmail={retryOrderEmail}/>}
      {page==="sales"&&<SalesInsights period={reportPeriod} onPeriodChange={setReportPeriod}/>}
      {page==="activity"&&<AdminActivity/>}
      {page==="customers"&&<AdminCustomers/>}
      {page==="storefront"&&<AdminStorefront onDirty={setHomeDirty}/>}
      {page==="reviews"&&<AdminReviews/>}
-     {page==="categories"&&<AdminBusinessSettings section="categories"/>}
-     {page==="business"&&<AdminBusinessSettings section="business"/>}
+     {page==="categories"&&<AdminBusinessSettings guard={settingsGuard} section="categories"/>}
+     {page==="business"&&<AdminBusinessSettings guard={settingsGuard} section="business"/>}
      {page==="staff"&&adminRole==="owner"&&<AdminStaff/>}
      {page==="coupons"&&adminRole==="owner"&&<AdminCoupons/>}
      {page==="returns"&&adminRole==="owner"&&<AdminReturns/>}
