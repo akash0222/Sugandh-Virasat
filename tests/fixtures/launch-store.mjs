@@ -1,7 +1,8 @@
 // Run only as a child of the launch browser test. Never connect to a merchant database.
 import {MongoMemoryReplSet} from "mongodb-memory-server-core";
 import {MongoClient} from "mongodb";
-import {randomUUID} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {createHash,randomUUID} from "node:crypto";
 import bcrypt from "bcryptjs";
 import express from "express";
 import {once} from "node:events";
@@ -36,6 +37,18 @@ try{
   return Response.json({ok:true});
  };
  const {default:app}=await import("../../api/index.js");
+ // The fixture serves the Vite frontend behind the API's stricter headers.
+ // Allow just the built inline bootstraps on HTML navigations, including the CSS loader.
+ const html=await readFile(resolve("dist/index.html"),"utf8");
+ const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),match=>
+  "'sha256-"+createHash("sha256").update(match[1]).digest("base64")+"'");
+ app.use((req,res,next)=>{
+  if(req.method==="GET"&&!req.path.startsWith("/api/")&&req.headers.accept?.includes("text/html")){
+   const policy=String(res.getHeader("Content-Security-Policy")||"");
+   if(policy)res.setHeader("Content-Security-Policy",policy.replace(/(^|;)\s*script-src 'self'(?=;|$)/,"$1script-src 'self' "+scripts.join(" ")));
+  }
+  next();
+ });
  app.use(express.static(resolve("dist")));
  app.get(/^(?!\/api(?:\/|$)).*/,(_req,res)=>res.sendFile(resolve("dist/index.html")));
  server=app.listen(0,"127.0.0.1");await once(server,"listening");
