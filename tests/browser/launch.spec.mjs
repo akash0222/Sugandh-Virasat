@@ -37,12 +37,17 @@ for(const simulate of [true,false])test(simulate?"testing mode rejects sales and
   await expect(page.locator(".sv-payable strong")).toHaveText("₹195");
   if(simulate){
    await expect(page.getByRole("checkbox",{name:/Email me order/})).toHaveCount(0);
-   const rejected=await page.request.post(origin+"/api/orders",{data:{orderMode:"live"}});
-   expect(rejected.status()).toBe(409);
+   await expect(btn(page,/Simulate checkout/)).toBeEnabled();
+   // Keep the Secure session cookie in Chromium's loopback context.
+   const status=await page.evaluate(async()=> (await fetch("/api/orders",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderMode:"live"})
+   })).status);
+   expect(status).toBe(409);
    await btn(page,/Simulate checkout/).click();
    await expect(page.getByText("Test completed. No order was placed.")).toBeVisible();
    await expect(page.locator("#sv-test-results li strong")).toHaveText("₹195");
-   expect((await (await page.request.get(origin+"/api/customer/orders")).json()).items).toEqual([]);
+   const history=await page.evaluate(async()=> (await fetch("/api/customer/orders")).json());
+   expect(history.items).toEqual([]);
    const catalogue=await (await page.request.get(origin+"/api/products")).json();
    expect(catalogue.items.find(p=>p.code==="TEST-ROSE").maxOrderQuantity["3 ml"]).toBe(3);
    await btn(page,"Clear test results").click();
