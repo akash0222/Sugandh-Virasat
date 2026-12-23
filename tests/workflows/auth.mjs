@@ -13,7 +13,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  const client=new MongoClient(uri);
  t.after(async()=>{await client.close();await replica.stop()});
  const password=randomUUID(),email="buyer@example.test";
- Object.assign(process.env,{MONGODB_URI:uri,MONGODB_DB_NAME:"workflow_test",SESSION_SECRET:randomUUID(),
+ Object.assign(process.env,{STORE_ORDER_MODE:"live",MONGODB_URI:uri,MONGODB_DB_NAME:"workflow_test",SESSION_SECRET:randomUUID(),
   ADMIN_USERNAME:"testowner",ADMIN_PASSWORD_HASH:await bcrypt.hash(password,8),
   RESEND_API_KEY:"local-only",RESEND_FROM_EMAIL:"store@example.test",PAYMENT_TEST_EMAIL:""});
  let code,failMail=false;
@@ -90,7 +90,7 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
   assert.ok(!JSON.stringify(r.body).includes(pincode));
   assert.ok(!JSON.stringify(r.body).includes(email));
  });
- const payload={name:"Test Buyer",phone:"9999999999",address:"Test Street 123",city:"Kannauj",state:"Uttar Pradesh",
+ const payload={orderMode:"live",name:"Test Buyer",phone:"9999999999",address:"Test Street 123",city:"Kannauj",state:"Uttar Pradesh",
   pincode,items:[{code:sku,size,quantity:1}],requestId:randomUUID(),review:{subtotal:15000,shipping:4500,discount:0,total:19500}};
  const productId=String((await db.collection("products").findOne({code:sku}))._id);
  const editStock=qty=>owner("patch","products/"+productId+"/stock").send({trackInventory:true,stock:{[size]:qty},expectedUpdatedAt:null});
@@ -99,6 +99,8 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  assert.equal(await stock(),3);
  await customer("post","customer/reviews").send({code:sku,rating:5,text:"Before delivery fixture review"}).expect(403);
  const optedIn={...payload,emailUpdates:true};
+ await customer("post","orders/simulate").send(payload).expect(409);
+ await customer("post","orders").send({...payload,orderMode:"testing"}).expect(409);
  const order=await customer("post","orders").send(optedIn).expect(201);
  const {orderId,total}=order.body;
  assert.equal(total,195);

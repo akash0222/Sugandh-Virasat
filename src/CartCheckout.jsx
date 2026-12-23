@@ -58,6 +58,7 @@ export default function CartCheckout({wishlist,toggleSaved,cart,products,onChang
  const [emailUpdates,setEmailUpdates]=useState(false);
  const [testNotice,setTestNotice]=useState("");
  const sending=useRef(false),deliveryHeading=useRef(null);
+ const [simulations,setSimulations]=useState([]);
  const [account,setAccount]=useState({state:"checking",email:null});
  const [requestId]=useState(()=>{
   try{
@@ -81,7 +82,10 @@ export default function CartCheckout({wishlist,toggleSaved,cart,products,onChang
    if(!response.ok)throw Error("Unable to check sign-in status");
    const data=await response.json();
    if(typeof data?.email!=="string"||!data.email.trim()||!data.email.includes("@"))throw Error("Invalid session");
-   if(active)setAccount({state:"signed-in",email:data.email,paymentTest:data.paymentTest===true,orderEmailAvailable:data.orderEmailAvailable===true});
+   if(active){
+    const testing=data.orderMode!=="live";
+    setAccount({state:"signed-in",email:data.email,testing,paymentTest:!testing&&data.paymentTest===true,orderEmailAvailable:!testing&&data.orderEmailAvailable===true});
+   }
   }).catch(()=>{if(active)setAccount({state:"error",email:null})});
   return()=>{active=false};
  },[accountRetry]);
@@ -162,6 +166,18 @@ export default function CartCheckout({wishlist,toggleSaved,cart,products,onChang
     setTestNotice("Test signature verified. No store order or real charge was made.");
     return;
    }
+   if(account.testing){
+    const response=await fetch("/api/orders/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json().catch(()=>null);
+    if(response.status===401){setSimulations([]);setAccount({state:"signed-out",email:null})}
+    if(result?.code==="REVIEW_TOTAL")setPriceChanged(true);
+    if(!response.ok||result?.simulation!==true||!["subtotal","discount","shipping","total"].every(k=>Number.isFinite(result[k])&&Math.round(result[k]*100)===review?.[k]))
+     throw Error(result?.error||"Test checkout could not be verified. Please reload your bag.");
+    setSimulations(previous=>[{subtotal:result.subtotal,shipping:result.shipping,discount:result.discount,total:result.total,units:cartUnits(cart)},...previous].slice(0,5));
+    requestAnimationFrame(()=>document.getElementById("sv-test-results")?.focus());
+    return;
+   }
+   payload.orderMode="live";
    record("submitted");
    const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>({}));
@@ -192,7 +208,7 @@ export default function CartCheckout({wishlist,toggleSaved,cart,products,onChang
    </div>
   </div>
  </section>;
- return <section className="sv-cart-page"><div className="page-heading"><h1>Your <em>shopping bag.</em></h1><p>Review your items, check delivery and place your Cash on Delivery order.</p></div>
+ return <section className="sv-cart-page"><div className="page-heading"><h1>Your <em>shopping bag.</em></h1><p>{account.testing?"Testing only. Use sample delivery details. No payment or shipment will be made.":"Review your items, check delivery and place your Cash on Delivery order."}</p></div>
  {complete&&<div className="sv-bag-jump">
   {review&&!checkingPin&&!priceChanged&&!couponBusy?<span>Pay on delivery <strong>{money(review.total/100)}</strong></span>:<span>Item subtotal <strong>{money(total)}</strong></span>}
   <button type="button" disabled={busy} onClick={()=>{
@@ -208,8 +224,17 @@ export default function CartCheckout({wishlist,toggleSaved,cart,products,onChang
  e.preventDefault();
  if(!e.nativeEvent.isComposing&&!e.repeat&&!busy&&!appliedCoupon&&couponInput.trim().length>=4)applyCoupon(e);
 }} onChange={e=>{attempt.current++;setCouponBusy(false);setCouponInput(e.target.value.toUpperCase());setAppliedCoupon(null);setCouponError("")}}/><button className="outline" type="button" disabled={!complete||couponBusy||account.state!=="signed-in"||couponInput.trim().length<4} onClick={applyCoupon}>{couponBusy?"Checking…":"Apply"}</button></div>{appliedCoupon&&<p className="sv-coupon-valid" role="status">Coupon {appliedCoupon.code} applied: −{money(appliedCoupon.discount)}. Final eligibility is verified on order placement. <button type="button" onClick={()=>{setAppliedCoupon(null);setCouponInput("")}}>Remove</button></p>}{couponError&&<p className="form-error" role="alert">{couponError}</p>}</div>}{appliedCoupon&&<div className="sv-cart-total"><span>Coupon discount</span><strong>−{money(appliedCoupon.discount)}</strong></div>}<div className="sv-cart-total"><span>COD shipping</span><strong>{shipping?.available?money(shipping.shipping):checkingPin?"Checking…":shipping?"Unavailable":"Enter delivery PIN"}</strong></div>{shipping?.available&&<div className="sv-cart-total sv-payable" aria-live="polite"><span>Total payable on delivery</span><strong>{money(review.total/100)}</strong></div>}{shipping?.available&&<p className="pin-guide">Deliver to {[pin,shipping.city,shipping.state].filter(Boolean).join(", ")}{estimate(shipping)&&" · "+estimate(shipping)}</p>}</fieldset><h3 className="sv-checkout-address-title">Contact &amp; address</h3><fieldset className="sv-checkout-fields" disabled={busy}><div className="sv-cart-fields"><label>Full name<input required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={e=>updateDraftField("name",e.target.value)}/></label><label>Mobile number<input required type="tel" minLength={10} maxLength={24} autoComplete="tel" value={form.phone} onChange={e=>updateDraftField("phone",e.target.value)}/></label><label className="wide">Delivery address<textarea required minLength={10} maxLength={300} autoComplete="street-address" value={form.address} onChange={e=>updateDraftField("address",e.target.value)}/></label><label>City<input required minLength={2} maxLength={100} autoComplete="address-level2" value={form.city} onChange={e=>updateDraftField("city",e.target.value)}/></label><label>State<input required minLength={2} maxLength={100} autoComplete="address-level1" value={form.state} onChange={e=>updateDraftField("state",e.target.value)}/></label><label>Notes (optional)<input maxLength={500} value={form.notes} onChange={e=>updateDraftField("notes",e.target.value)}/></label></div><input className="hidden-honeypot" tabIndex={-1} name="website" aria-hidden="true" autoComplete="off" value={form.website} onChange={e=>setForm({...form,website:e.target.value})}/>{account.orderEmailAvailable&&<label className="sv-order-email-choice"><input type="checkbox" checked={emailUpdates} onChange={e=>setEmailUpdates(e.target.checked)}/><span>Email me order and dispatch updates at <strong>{account.email}</strong></span></label>}<p className="sv-cart-caveat">Cash on Delivery only. No online payment is collected. The order request remains subject to merchant confirmation. Please read our <a href="#shipping-policy">shipping policy</a>, <a href="#return-policy">return policy</a> and <a href="#privacy-policy">privacy policy</a>.</p>{error&&<p className="form-error" role="alert">{error}</p>}{priceChanged&&<button className="outline" type="button" onClick={()=>window.location.reload()}>Refresh shopping bag</button>}</fieldset>
-  <p id="sv-checkout-readiness" className="sv-checkout-readiness" role="status">{busy?"Submitting your order…":couponBusy?"Checking the coupon…":priceChanged?"Review the updated total before ordering.":!complete?"Review unavailable items or quantities in your bag.":account.state!=="signed-in"?"Verified sign-in is required to place the order.":checkingPin?"Checking delivery coverage…":!shipping?.available?"Enter a serviceable PIN code to continue.":"Complete the required delivery details and review your COD total."}</p>
-  <button type="submit" aria-describedby="sv-checkout-readiness" className="btn" disabled={account.state!=="signed-in"||busy||couponBusy||!complete||!shipping?.available||checkingPin||priceChanged}>{busy?"Submitting…":review?"Place COD order · "+money(review.total/100):"Place COD order"}</button>
+  <p id="sv-checkout-readiness" className="sv-checkout-readiness" role="status">{busy?(account.testing?"Checking test totals…":"Submitting your order…"):couponBusy?"Checking the coupon…":priceChanged?"Review the updated total before ordering.":!complete?"Review unavailable items or quantities in your bag.":account.state!=="signed-in"?"Verified sign-in is required to place the order.":checkingPin?"Checking delivery coverage…":!shipping?.available?"Enter a serviceable PIN code to continue.":"Complete the required delivery details and review your COD total."}</p>
+  {account.testing&&<aside className="sv-coupon-box" id="sv-test-results" tabIndex={-1}>
+   <strong>Test checkout</strong>
+   <p>Stock and coupons stay unchanged. The last five test results are cleared when you leave the bag.</p>
+   {simulations.length>0&&<>
+    <p role="status">Test completed. No order was placed.</p>
+    <ol>{simulations.map((run,i)=><li key={i}>{run.units} {run.units===1?"unit":"units"} · {money(run.subtotal)} + {money(run.shipping)} delivery − {money(run.discount)} discount = <strong>{money(run.total)}</strong></li>)}</ol>
+    <button type="button" className="outline" onClick={()=>setSimulations([])}>Clear test results</button>
+   </>}
+  </aside>}
+  <button type="submit" aria-describedby="sv-checkout-readiness" className="btn" disabled={account.state!=="signed-in"||busy||couponBusy||!complete||!shipping?.available||checkingPin||priceChanged}>{busy?"Submitting…":account.testing?"Simulate checkout"+(review?" · "+money(review.total/100):""):review?"Place COD order · "+money(review.total/100):"Place COD order"}</button>
  {account.paymentTest&&<aside className="sv-coupon-box">
   <strong>Razorpay sandbox</strong>
   <p>Use test details only. This will not place an order.</p>

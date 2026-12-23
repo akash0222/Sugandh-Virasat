@@ -2,9 +2,9 @@ import {test,expect} from "@playwright/test";
 import {fork} from "node:child_process";
 import {once} from "node:events";
 
-test("live local checkout through fulfilment, shipping and a printable order copy",async({browser,page})=>{
+for(const simulate of [true,false])test(simulate?"testing mode rejects sales and preserves stock and order history":"live local checkout through fulfilment, shipping and a printable order copy",async({browser,page})=>{
  test.setTimeout(160000);
- const child=fork(new URL("../fixtures/launch-store.mjs",import.meta.url),[],{execArgv:[]});
+ const child=fork(new URL("../fixtures/launch-store.mjs",import.meta.url),simulate?["--simulate"]:[],{execArgv:[]});
  const exit=once(child,"exit");
  const admin=await browser.newContext({viewport:page.viewportSize()});
  try{
@@ -35,6 +35,25 @@ test("live local checkout through fulfilment, shipping and a printable order cop
   await expect(page).toHaveURL(origin+"/#cart");
   await expect(page.getByLabel("Delivery address")).toHaveValue("123 Fixture Street");
   await expect(page.locator(".sv-payable strong")).toHaveText("₹195");
+  if(simulate){
+   await expect(page.getByRole("checkbox",{name:/Email me order/})).toHaveCount(0);
+   await expect(btn(page,/Simulate checkout/)).toBeEnabled();
+   // Keep the Secure session cookie in Chromium's loopback context.
+   const status=await page.evaluate(async()=> (await fetch("/api/orders",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderMode:"live"})
+   })).status);
+   expect(status).toBe(409);
+   await btn(page,/Simulate checkout/).click();
+   await expect(page.getByText("Test completed. No order was placed.")).toBeVisible();
+   await expect(page.locator("#sv-test-results li strong")).toHaveText("₹195");
+   const history=await page.evaluate(async()=> (await fetch("/api/customer/orders")).json());
+   expect(history.items).toEqual([]);
+   const catalogue=await (await page.request.get(origin+"/api/products")).json();
+   expect(catalogue.items.find(p=>p.code==="TEST-ROSE").maxOrderQuantity["3 ml"]).toBe(3);
+   await btn(page,"Clear test results").click();
+   await expect(page.locator("#sv-test-results li")).toHaveCount(0);
+   return;
+  }
   await expect(page.getByRole("checkbox",{name:/Email me order/})).not.toBeChecked();
   await btn(page,/Place COD order/).click();
   await expect(page.getByRole("heading",{name:"Order request received"})).toBeVisible();

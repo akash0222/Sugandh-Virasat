@@ -257,7 +257,7 @@ app.get("/api/storefront-config",async(req,res,next)=>{
  try{
   const db=await database();const settings=await readCommerce(db);
   const {pincodes,zoneText,...shipping}=settings.shipping;
-  res.json({shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
+  res.json({orderMode,shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
  }catch(e){next(e)}
 });
 app.get("/api/shipping/check",async(req,res,next)=>{
@@ -395,7 +395,17 @@ app.post("/api/customer/payment-test/verify",customerAuth,(req,res)=>{
  if(!verifyTest(config,req.customerEmail,req.body))return bad(res,"Test signature invalid or expired");
  res.json({verified:true});
 });
-app.post("/api/orders",customerAuth,checkout);
+// A missing or unrecognized mode must never create a sale.
+const orderMode=process.env.STORE_ORDER_MODE==="live"?"live":"testing";
+app.post("/api/orders",customerAuth,(req,res,next)=>{
+ if(orderMode!=="live"||req.body?.orderMode!=="live")return res.status(409).json({error:"Commercial checkout is disabled. Reload your bag."});
+ return checkout(req,res,next);
+});
+app.post("/api/orders/simulate",customerAuth,(req,res,next)=>{
+ if(orderMode!=="testing")return res.status(409).json({error:"Testing has ended. Reload your bag."});
+ res.locals.simulate=true;
+ return checkout(req,res,next);
+});
 app.post("/api/customer/payment-test/start",customerAuth,(req,res,next)=>{
  const config=testConfig(req.customerEmail);
  if(!config)return res.sendStatus(404);
@@ -428,7 +438,7 @@ async function checkout(req,res,next){
    }else{res.status(200).json(receipt(prior))}
    return true;
   };
-  if(await duplicateResponse())return;
+  if(!res.locals.simulate&&await duplicateResponse())return;
   const codes=[...new Set(orderRequest.items.map(item=>typeof item?.code==="string"?item.code.slice(0,40):""))];
   const catalogue=await db.collection("products").find({code:{$in:codes},active:true},{projection:{name:1,code:1,category:1,prices:1,sizes:1,showPrice:1,active:1,stock:1,trackInventory:1}}).toArray();
   const result=normalizeOrder(orderRequest,catalogue);
@@ -452,12 +462,16 @@ async function checkout(req,res,next){
    code:"REVIEW_TOTAL",error:"Prices, shipping or your discount changed. Refresh the bag and review the new total before placing your order."
   });
   // Separate checkout rate limit from the existing enquiry rate limit.
-  const id=createHash("sha256").update((res.locals.testGateway?"payment-test|":"orders|")+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
+  const id=createHash("sha256").update((res.locals.simulate?"simulate|":res.locals.testGateway?"payment-test|":"orders|")+(process.env.SESSION_SECRET||"sv")+"|"+(req.ip||"unknown")).digest("hex");
   const expiry=new Date(Date.now()+60*60*1000);
   const hit=await db.collection("order_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiry}},{upsert:true,returnDocument:"after"});
   const attempts=hit?.value?.count??hit?.count;
   if(typeof attempts!=="number")return res.status(503).json({error:"Checkout temporarily unavailable"});
   if(attempts>5)return res.status(429).json({error:"Too many order requests. Please try later"});
+  if(res.locals.simulate){
+   const {subtotal,shipping,discount,total}=result.order;
+   return res.json({ok:true,simulation:true,subtotal,shipping,discount,total});
+  }
   // Test checkout uses the same catalogue and delivery validation, then exits before any sale.
   if(res.locals.testGateway){
    try{return res.json(await startTest(res.locals.testGateway,req.customerEmail,Math.round(result.order.total*100)))}
@@ -608,7 +622,7 @@ app.post("/api/customer/email/check",async(req,res,next)=>{
  }catch(e){next(e)}
 });
 app.get("/api/customer/session",customerAuth,(req,res)=>{
- res.set("Cache-Control","no-store");res.json({email:req.customerEmail,orderEmailAvailable:emailEnabled(),paymentTest:Boolean(testConfig(req.customerEmail))});
+ res.set("Cache-Control","no-store");res.json({email:req.customerEmail,orderMode,orderEmailAvailable:orderMode==="live"&&emailEnabled(),paymentTest:orderMode==="live"&&Boolean(testConfig(req.customerEmail))});
 });
 app.post("/api/customer/logout",(req,res)=>{
  res.set("Set-Cookie",customerCookie("",0));res.set("Cache-Control","no-store");res.json({ok:true});
