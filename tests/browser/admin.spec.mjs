@@ -52,8 +52,14 @@ async function nav(page,name){
  if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
  await page.getByRole('navigation',{name:'Admin sections'}).getByRole('button',{name,exact:true}).click();
 }
+async function expectAdminLogo(logo){
+ await expect(logo).toBeVisible();
+ await expect(logo).toHaveAttribute('src','/favicon.svg?v=sv1');
+ await expect.poll(()=>logo.evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
+}
 test('admin login rejection, dashboard and logout',async({page})=>{
  await setup(page,{signedIn:false});
+ await expectAdminLogo(page.locator('.sv-auth-logo'));
  await page.getByLabel('Username').fill('fixture-admin');await page.getByLabel('Password').fill('wrong');
  await page.getByRole('button',{name:/Sign in securely/}).click();await expect(page.getByRole('alert')).toContainText('Fixture invalid credentials');
  await page.getByLabel('Password').fill('fixture-only');await page.getByRole('button',{name:/Sign in securely/}).click();
@@ -61,6 +67,7 @@ test('admin login rejection, dashboard and logout',async({page})=>{
  await expect(page.getByText('2 left',{exact:true})).toBeVisible();
  await expect(page.getByText('#00000001',{exact:true})).toBeVisible();
  const toggle=page.getByRole('button',{name:'Toggle admin navigation'});if(await toggle.isVisible())await toggle.click();
+ await expectAdminLogo(page.locator('.sv-sidebar-logo'));
  await page.getByRole('button',{name:/Sign out/}).click();await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
 });
 test('product creation, search, edit and deletion',async({page})=>{
