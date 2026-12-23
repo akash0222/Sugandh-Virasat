@@ -7,7 +7,7 @@ async function setup(page,{signedIn=true,seed=true,conflict=false,mail=false}={}
   const req=route.request(),url=new URL(req.url()),path=url.pathname,method=req.method();
   if(method==='GET'){
    if(path==='/api/products')return route.fulfill({json:{items:[product]}});
-   if(path==='/api/customer/session')return route.fulfill(signedIn?{json:{email:'fixture@example.invalid',paymentTest:false,orderEmailAvailable:mail}}:{status:401,json:{}});
+   if(path==='/api/customer/session')return route.fulfill(signedIn?{json:{orderMode:'live',email:'fixture@example.invalid',paymentTest:false,orderEmailAvailable:mail}}:{status:401,json:{}});
    if(path==='/api/customer/coupon/offers')return route.fulfill({json:{items:[]}});
    if(path==='/api/shipping/check')return route.fulfill({json:url.searchParams.get('pincode')==='110001'?{available:true,shipping:60,city:'New Delhi',state:'Delhi'}:{available:false,reason:'Fixture PIN not serviceable'}});
    if(path==='/api/storefront/bestsellers')return route.fulfill({json:{codes:[]}});
@@ -305,10 +305,10 @@ test('invalid coupon discount cannot change the reviewed COD total',async({page}
 test('sign-in from shopping bag resumes checkout with draft and submits once',async({page})=>{
  const orders=await setup(page,{signedIn:false});
  let signedIn=false;
- await page.route('**/api/customer/session',route=>route.fulfill(signedIn?{json:{email:'fixture@example.invalid'}}:{status:401,json:{}}));
+ await page.route('**/api/customer/session',route=>route.fulfill(signedIn?{json:{orderMode:'live',email:'fixture@example.invalid'}}:{status:401,json:{}}));
  await page.route('**/api/customer/config',route=>route.fulfill({json:{emailEnabled:true,googleEnabled:false}}));
  await page.route('**/api/customer/email/send',route=>route.fulfill({json:{ok:true}}));
- await page.route('**/api/customer/email/check',route=>{signedIn=true;return route.fulfill({json:{email:'fixture@example.invalid'}})});
+ await page.route('**/api/customer/email/check',route=>{signedIn=true;return route.fulfill({json:{orderMode:'live',email:'fixture@example.invalid'}})});
  await cart(page);await address(page);
  await expect(place(page)).toBeDisabled();
  await page.getByRole('link',{name:'Sign in to continue checkout ↗'}).click();
@@ -334,7 +334,7 @@ test('sign-in from shopping bag resumes checkout with draft and submits once',as
 test('session retry keeps the checkout form and does not reload',async({page})=>{
  const orders=await setup(page);
  let calls=0;
- await page.route('**/api/customer/session',route=>route.fulfill(++calls===1?{status:503,json:{}}:{json:{email:'fixture@example.invalid'}}));
+ await page.route('**/api/customer/session',route=>route.fulfill(++calls===1?{status:503,json:{}}:{json:{orderMode:'live',email:'fixture@example.invalid'}}));
  await cart(page);
  await page.getByLabel('Full name').fill('Test Buyer');
  const original=await page.evaluate(()=>performance.timeOrigin);

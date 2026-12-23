@@ -19,7 +19,7 @@ async function close(){
 process.once("disconnect",close);
 process.once("SIGTERM",close);
 try{
- Object.assign(process.env,{MONGODB_URI:uri,MONGODB_DB_NAME:"launch_validation",SESSION_SECRET:randomUUID(),
+ Object.assign(process.env,{STORE_ORDER_MODE:process.argv.includes("--simulate")?"testing":"live",MONGODB_URI:uri,MONGODB_DB_NAME:"launch_validation",SESSION_SECRET:randomUUID(),
   ADMIN_USERNAME:"launchowner",ADMIN_PASSWORD_HASH:await bcrypt.hash(password,8),GOOGLE_CLIENT_ID:"",
   RESEND_API_KEY:"fixture-only",RESEND_FROM_EMAIL:"store@example.test",PAYMENT_TEST_EMAIL:""});
  const db=client.db("launch_validation");
