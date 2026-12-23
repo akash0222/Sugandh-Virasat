@@ -5,8 +5,8 @@ import {sharePage,products} from '../scripts/share-pages.mjs';
 import {pageMeta} from '../src/page-meta.js';
 const html=readFileSync('index.html','utf8');
 test('all bundled products have matching static and client previews',()=>{
- const route=JSON.parse(readFileSync('vercel.json')).rewrites.find(r=>r.destination==='/catalogue/:code.html');
- const pattern=new RegExp('^'+route.source.split(':code')[1]+'$');
+ const route=JSON.parse(readFileSync('vercel.json')).routes.find(r=>r.dest==='/catalogue/$1.html');
+ const pattern=new RegExp('^'+route.src.slice('/product/'.length)+'$');
  assert.equal(products.length,24);
  assert.ok(!pattern.test('SV-099'));
  for(const p of products){
