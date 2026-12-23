@@ -51,20 +51,24 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
  },[authAttempt]);
  useEffect(()=>{
   if(configState!=="ready"||!config.googleEnabled||!config.googleClientId||verified||checking||sessionUnavailable)return;
-  let active=true;setGoogleState("loading");
+  let active=true,submitting=false;setGoogleState("loading");
   let timeout;
   function failed(){if(active){clearTimeout(timeout);setGoogleState("error")}}
   function setup(){
    if(!active||!googleButton.current||!window.google?.accounts?.id)return;
    try{
     window.google.accounts.id.initialize({client_id:config.googleClientId,callback:async response=>{
-     if(!active)return;
+     if(!active||submitting)return;
+     if(typeof response?.credential!=="string"||!response.credential.trim()){
+      setError("Google sign-in was incomplete. Please try again.");return;
+     }
+     submitting=true;
      setBusy(true);setError("");setNotice("");
      try{const result=await call("/api/customer/google",{method:"POST",body:JSON.stringify({credential:response.credential})});if(active){setVerified(verifiedEmail(result));onSignedIn?.()}}
-     catch(e){if(active)setError(e.message)}finally{if(active)setBusy(false)}
+     catch(e){if(active)setError(e.message)}finally{submitting=false;if(active)setBusy(false)}
     }});
     googleButton.current.replaceChildren();
-    window.google.accounts.id.renderButton(googleButton.current,{theme:"outline",size:"large",text:"signin_with",width:260});
+    window.google.accounts.id.renderButton(googleButton.current,{theme:"outline",size:"large",text:"signin_with",width:Math.min(260,googleButton.current.clientWidth||260)});
     clearTimeout(timeout);setGoogleState("ready");
    }catch{failed()}
   }
@@ -169,7 +173,7 @@ export default function CustomerAccount({onSignedIn,checkout=false}){
   </div>:<div className="sv-account-signin-layout"><figure><img src="/campaign/atelier-collection.webp" alt="Illustrative attar, rose water and incense arrangement" loading="lazy"/></figure><div className="sv-panel sv-account-panel">
    <h2>Customer sign-in</h2>{checkout&&<a className="outline" href="#cart">Back to bag</a>}
    {configState==="error"||sessionUnavailable?<div className="sv-signin-recovery"><p role="alert">{sessionUnavailable?"We could not verify your customer session. Please retry before signing in.":"Sign-in options could not load. Please retry."}</p><button type="button" className="outline" onClick={()=>setAuthAttempt(n=>n+1)}>Retry sign-in check</button></div>:!config.googleEnabled&&!config.emailEnabled?<div className="sv-signin-recovery"><p>Sign-in is unavailable. You can still browse and track previous orders. New COD orders require sign-in.</p><a className="outline" href="#contact">Contact support</a></div>:<>
-    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} role="group" aria-label="Google sign-in button"/>{googleState==="loading"&&<p role="status">Loading Google sign-in…</p>}{googleState==="error"?<div className="sv-signin-recovery"><p role="alert">Google sign-in could not load. Check your connection and retry.</p><button type="button" className="outline" onClick={retryGoogle}>Retry Google sign-in</button>{config.emailEnabled?<p>Or use the email form below.</p>:<p>Still unable to sign in? <a href="#contact">Contact support</a></p>}</div>:<small>{busy?"Signing in…":"Uses your verified Google account email."}</small>}</div>}
+    {config.googleEnabled&&<div className="sv-google-login"><h3>Continue with Google</h3><div ref={googleButton} aria-busy={busy} role="group" aria-label="Google sign-in button"/>{googleState==="loading"&&<p role="status">Loading Google sign-in…</p>}{googleState==="error"?<div className="sv-signin-recovery"><p role="alert">Google sign-in could not load. Check your connection and retry.</p><button type="button" className="outline" onClick={retryGoogle}>Retry Google sign-in</button>{config.emailEnabled?<p>Or use the email form below.</p>:<p>Still unable to sign in? <a href="#contact">Contact support</a></p>}</div>:<small>{busy?"Signing in…":"Uses your verified Google account email."}</small>}</div>}
     {config.emailEnabled&&<div className="sv-email-login">{config.googleEnabled&&<p className="sv-muted">Or use email verification</p>}{step==="email"?<form onSubmit={requestCode}><h3>Sign in with email</h3><label>Email address<input type="email" required autoComplete="email" value={email} maxLength={254} placeholder="you@example.com" onChange={e=>setEmail(e.target.value)}/></label><button className="btn" disabled={busy}>{busy?"Sending…":"Send email code"}</button></form>:<form onSubmit={verify}><h3>Verify email code</h3><p>Enter the latest six-digit code for <strong style={{overflowWrap:"anywhere"}}>{email}</strong>. It expires in 10 minutes.</p><label>Verification code<input inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label><div className="sv-account-actions"><button className="btn" disabled={busy}>{busy?"Verifying…":"Verify and sign in"}</button><button type="button" className="outline" onClick={()=>{setStep("email");setCode("");setError("");setNotice("")}}>Change email</button><button type="button" className="outline" disabled={busy||resendIn>0} onClick={requestCode}>{resendIn?"Resend in "+resendIn+"s":"Resend code"}</button></div></form>}</div>}
    </>}
   </div></div>}

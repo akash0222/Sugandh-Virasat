@@ -19,6 +19,10 @@ for(const simulate of [true,false])test(simulate?"testing mode rejects sales and
   await btn(page,/Buy now/i).click();
   await page.getByLabel("PIN code").fill("999999");
   await expect(page.getByText(/COD delivery is not available at this PIN/)).toBeVisible();
+  await page.getByLabel("PIN code").fill("201307");
+  await expect(page.getByLabel("City",{exact:true})).toHaveValue("Noida");
+  await expect(page.getByLabel("State",{exact:true})).toHaveValue("Uttar Pradesh");
+  await page.getByLabel("City",{exact:true}).fill("Noida Sector 62");
   await page.getByLabel("PIN code").fill("110001");
   await expect(page.getByLabel("City",{exact:true})).toHaveValue("New Delhi");
   await page.getByLabel("Full name").fill("Fixture Buyer");

@@ -496,3 +496,10 @@
  .site :is(.sv-order-tools,.sv-account-order,.sv-tracking-panel,.sv-coupon-box) button{min-height:44px}
  .site .sv-cart-total strong{font-variant-numeric:tabular-nums;white-space:nowrap}
 }
+
+.site .sv-customer-account .sv-google-login{min-width:0;max-width:100%;gap:12px}
+.site .sv-google-login [role="group"]{width:100%;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center}
+.site .sv-google-login [aria-busy=true]{opacity:.72;pointer-events:none}
+.site .sv-cart-checkout .pin-result{display:grid;gap:6px;padding:14px;border-inline-start:3px solid #54775a;background:#f0f5ed;color:#183b2a;line-height:1.5;overflow-wrap:anywhere}
+.site .sv-cart-checkout .pin-result a{justify-self:start;text-underline-offset:3px}
+.site .sv-cart-checkout .sv-cart-caveat{line-height:1.6}

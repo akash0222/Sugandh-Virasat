@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 const email='fixture@example.invalid';
-async function setup(page,{signedIn=true,empty=false,wishlistOffline=false,trackingId=""}={}){
+async function setup(page,{signedIn=true,empty=false,wishlistOffline=false,trackingId="",googleOnly=false}={}){
  let book={revision:0,items:[]};
  let verified=signedIn, codes=['TEST-ROSE'];
  const orders=empty?[]:Array.from({length:6},(_,i)=>({id:'FIXTURE-'+String(i+1).padStart(8,'0'),status:i===0?'New':'Shipped',total:260,createdAt:'2026-01-01T10:00:00Z',items:[{name:'Fixture Rose',size:'3 ml',quantity:1}],canRequestCancellation:i===0}));
@@ -21,12 +21,17 @@ async function setup(page,{signedIn=true,empty=false,wishlistOffline=false,track
   }
   if(method==='GET'){
    if(path==='/api/products')return ok({items:[]});
-   if(path==='/api/customer/config')return ok({emailEnabled:true,googleEnabled:false});
+   if(path==='/api/customer/config')return ok(googleOnly?{emailEnabled:false,googleEnabled:true,googleClientId:"fixture.apps.googleusercontent.com"}:{emailEnabled:true,googleEnabled:false});
    if(path==='/api/customer/session')return verified?ok({email}):fail(401,'Sign in required');
    if(path==='/api/storefront/bestsellers')return ok({codes:[]});
    if(verified&&path==='/api/customer/orders')return ok({items:orders});
    if(verified&&path==='/api/customer/returns')return ok({items:[]});
    if(verified&&path==='/api/customer/wishlist'){if(wishlistOffline){wishlistOffline=false;return fail(503,"Unavailable")}return ok({codes})}
+  }
+  if(googleOnly&&method==='POST'&&path==='/api/customer/google'){
+   calls.push({path});
+   if(req.postDataJSON().credential!=='fixture-ok')return fail(401,'Fixture sign-in rejected');
+   verified=true;return ok({email});
   }
   if(method==='POST'&&path==='/api/customer/email/send'){calls.push({path,body:req.postDataJSON()});return ok({ok:true})}
   if(method==='POST'&&path==='/api/customer/email/check'){
@@ -317,4 +322,37 @@ test('courier search and private tracking handoff from account',async({page})=>{
  await expect(page).toHaveURL(/\/#track-order$/);
  await expect(page.getByLabel('Order reference',{exact:true})).toHaveValue(trackingId);
  await expect(page.getByLabel('Checkout phone number')).toHaveValue('');
+});
+
+test('Google-only sign-in handles incomplete, rejected and repeated callbacks',async({page})=>{
+ await page.setViewportSize({width:320,height:750});
+ await page.route('https://accounts.google.com/gsi/client',route=>route.fulfill({
+  contentType:'application/javascript',body:`
+   let callback;
+   window.google={accounts:{id:{
+    initialize(options){callback=options.callback},
+    renderButton(el,options){
+     const button=document.createElement('button');
+     button.textContent='Fixture provider';button.style.width=options.width+'px';
+     let count=0;
+     button.onclick=()=>{
+      if(++count===1)return callback({});
+      if(count===2)return callback({credential:'fixture-rejected'});
+      callback({credential:'fixture-ok'});callback({credential:'fixture-ok'});
+     };
+     el.append(button);
+    }
+   }}};
+  `
+ }));
+ const calls=await setup(page,{signedIn:false,googleOnly:true});
+ const provider=page.getByRole('button',{name:'Fixture provider'});
+ await provider.click();
+ await expect(page.getByText(/Google sign-in was incomplete/)).toBeVisible();
+ expect(calls).toHaveLength(0);
+ await provider.click();
+ await expect(page.getByText('Fixture sign-in rejected')).toBeVisible();
+ await provider.click();
+ await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
+ expect(calls.filter(c=>c.path==='/api/customer/google')).toHaveLength(2);
 });

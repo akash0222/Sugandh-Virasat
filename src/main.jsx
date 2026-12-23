@@ -81,7 +81,7 @@ const editorialScent={
  "Agarbatti":{image:"incense",description:"An atmosphere inspired by traditional Indian incense rituals."}
 };
 const editorialPath=name=>"/campaign/editorial-"+name+".webp";
-const editorialImageProps=(name,sizes)=>({srcSet:editorialPath(name).replace(".webp","-small.webp")+" 480w, "+editorialPath(name)+" "+(name==="craft"?1200:1000)+"w",sizes,width:name==="craft"?1200:1000,height:name==="craft"?800:667});
+const editorialImageProps=(name,sizes)=>({srcSet:editorialPath(name).replace(".webp","-small.webp")+" 480w, "+(import.meta.env.PROD?editorialPath(name).replace(".webp","-720.webp")+" 720w, ":"")+editorialPath(name)+" "+(name==="craft"?1200:1000)+"w",sizes,width:name==="craft"?1200:1000,height:name==="craft"?800:667});
 const homeCollections=[
  {name:"Attar",label:"Attar",photo:"/campaign/palace-attar.webp"},
  {name:"Rose Water",label:"Gulab Jal",photo:"/campaign/palace-gulab.webp"},
@@ -91,7 +91,7 @@ const homeCollections=[
 function ScentEditorial({category}){
  const mood=editorialScent[category];
  if(!mood)return null;
- return <figure className="sv-scent-editorial" aria-label="Illustrative scent inspiration"><div className="sv-scent-art"><img src={editorialPath(mood.image)} {...editorialImageProps(mood.image,"(max-width: 800px) 90vw, 46vw")} alt={category+" — illustrative fragrance mood"} loading="lazy" decoding="async"/></div><figcaption><h2>{category==="Rose Water"?"Rose water":category} <em>inspiration.</em></h2><p>{mood.description}</p></figcaption></figure>
+ return <figure className="sv-scent-editorial" aria-label="Illustrative scent inspiration"><div className="sv-scent-art"><img src={editorialPath(mood.image)} {...editorialImageProps(mood.image,"(max-width: 800px) 90vw, 46vw")} alt={category+" — illustrative fragrance mood"} fetchPriority="low" loading="lazy" decoding="async"/></div><figcaption><h2>{category==="Rose Water"?"Rose water":category} <em>inspiration.</em></h2><p>{mood.description}</p></figcaption></figure>
 }
 // Public campaign URLs only; never put storage credentials in VITE variables.
 function CloudCampaignMedia({kind,children,priority=false}){

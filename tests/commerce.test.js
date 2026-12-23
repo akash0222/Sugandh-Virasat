@@ -60,3 +60,17 @@ test("delivery windows respect coverage, zero days, overrides and free delivery"
   assert.ok(validateCommerce(input).error);
  }
 });
+
+test("PIN suggestions follow serviceability, preserve delivery fees and yield to merchant zones",()=>{
+ const settings=valid();
+ assert.deepEqual(deliveryDetails(settings,"201307",100),shippingQuote(settings,"201307",100));
+ settings.shipping.pincodes.push("201307","400001");
+ const q=deliveryDetails(settings,"201307",150);
+ assert.deepEqual([q.city,q.state,q.shipping,q.freeShippingRemaining],["Noida","Uttar Pradesh",75,350]);
+ assert.equal(deliveryDetails(settings,"209725",100).city,"Kannauj");
+ assert.equal(deliveryDetails(settings,"110001",100).city,"New Delhi");
+ assert.equal(deliveryDetails(settings,"400001",100).city,undefined);
+ settings.shipping.zoneText="201307,Noida Sector 62,UP,2,4";
+ const override=deliveryDetails(settings,"201307",500);
+ assert.deepEqual([override.city,override.state,override.maxDays,override.shipping],["Noida Sector 62","UP",4,0]);
+});

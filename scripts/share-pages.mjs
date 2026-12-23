@@ -61,6 +61,10 @@ async function build(){
  for(const width of [480,768]){
   await sharp('dist/campaign/atelier-heritage.webp').resize({width,withoutEnlargement:true}).webp({quality:76}).toFile('dist/campaign/atelier-heritage-'+width+'.webp');
  }
+ for(const name of ['craft','earthy','floral','incense','rose-water','woody']){
+  const file='dist/campaign/editorial-'+name;
+  await sharp(file+'.webp').resize({width:720,withoutEnlargement:true}).webp({quality:76}).toFile(file+'-720.webp');
+ }
  for(const name of ['attar','gulab','dhoop','agarbatti']){
   await sharp('dist/campaign/palace-'+name+'.webp').resize({width:200,withoutEnlargement:true}).webp({quality:75}).toFile('dist/campaign/palace-'+name+'-200.webp');
   await sharp('dist/campaign/palace-'+name+'.webp').resize({width:360,withoutEnlargement:true}).webp({quality:75}).toFile('dist/campaign/palace-'+name+'-360.webp');
