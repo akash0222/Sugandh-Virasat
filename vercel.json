@@ -25,6 +25,14 @@
     {
       "source": "/product/:code",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:help([dD][oO][cC][sS])",
+      "destination": "/docs.html"
+    },
+    {
+      "source": "/:page(home|shop|wishlist|my-orders|account|gallery|about|contact|enquiry|cart|admin|shipping-policy|return-policy|privacy-policy|track-order)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
