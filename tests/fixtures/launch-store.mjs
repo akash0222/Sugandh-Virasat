@@ -27,7 +27,7 @@ try{
  await db.collection("products").insertOne({code:"TEST-ROSE",name:"Fixture Rose",category:"Floral",active:true,
   description:"Rose",sizes:["3 ml"],showPrice:true,prices:{"3 ml":150},trackInventory:true,stock:{"3 ml":3}});
  await db.collection("store_settings").insertOne({_id:"commerce",shipping:{enabled:true,flatRate:45,freeShippingThreshold:null,
-  pincodes:["110001"],zoneText:"110001,New Delhi,Delhi,2,5"},policies:{shipping:"Fixture delivery",returns:"Fixture returns",privacy:"Fixture privacy"}});
+  pincodes:["110001","201307"],zoneText:"110001,New Delhi,Delhi,2,5"},policies:{shipping:"Fixture delivery",returns:"Fixture returns",privacy:"Fixture privacy"}});
  // Capture only this test's verification code. No live third-party integrations.
  globalThis.fetch=async(url,init)=>{
   if(url!=="https://api.resend.com/emails")throw Error("External request blocked");

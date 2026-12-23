@@ -60,6 +60,12 @@ export function stockInput(value,sizes){
  return {trackInventory:true,stock:result};
 }
 
+// Suggestions for known service areas. This map never grants coverage or sets fees.
+const locations=new Map([
+ ["201307",{city:"Noida",state:"Uttar Pradesh"}],
+ ["209725",{city:"Kannauj",state:"Uttar Pradesh"}],
+ ["110001",{city:"New Delhi",state:"Delhi"}]
+]);
 export function deliveryDetails(settings,pin,subtotal){
  const quote=shippingQuote(settings,pin,subtotal);
  if(!quote.available)return quote;
@@ -68,5 +74,5 @@ export function deliveryDetails(settings,pin,subtotal){
  const {defaultMinDays:minDays,defaultMaxDays:maxDays}=ship;
  const fallback=Number.isInteger(minDays)&&Number.isInteger(maxDays)&&minDays>=0&&minDays<=maxDays&&maxDays<=99;
  const remaining=quote.shipping>0&&price(ship.freeShippingThreshold)?cents(ship.freeShippingThreshold)-cents(subtotal):0;
- return {...quote,...(fallback?{minDays,maxDays}:{}),...zone,...(remaining>0?{freeShippingRemaining:remaining/100}:{})};
+ return {...quote,...(fallback?{minDays,maxDays}:{}),...(zone??locations.get(String(pin))),...(remaining>0?{freeShippingRemaining:remaining/100}:{})};
 }

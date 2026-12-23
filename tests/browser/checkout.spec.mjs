@@ -403,3 +403,19 @@ test('Enter applies a coupon without submitting the order and updates the mobile
  await expect(page.locator('.sv-bag-jump')).toContainText('₹210');
  expect(orders).toHaveLength(0);
 });
+
+for(const emailStatus of ['accepted','failed'])test('receipt separates order success from email status '+emailStatus,async({page})=>{
+ await setup(page,{mail:true});
+ let orders=0;
+ await page.route('**/api/orders',route=>{
+  orders++;
+  expect(route.request().postDataJSON().emailUpdates).toBe(true);
+  return route.fulfill({status:201,json:{orderId:'507f1f77bcf86cd799439011',total:260,subtotal:200,shipping:60,emailStatus}});
+ });
+ await cart(page);await address(page);
+ await page.getByRole('checkbox',{name:/Email me order/}).check();
+ await place(page).click();
+ await expect(page.getByRole('heading',{name:'Order request received'})).toBeVisible();
+ await expect(page.getByText(emailStatus==='accepted'?/accepted by the email service/:/could not confirm the email update/)).toBeVisible();
+ expect(orders).toBe(1);
+});
