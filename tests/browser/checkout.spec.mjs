@@ -419,3 +419,32 @@ for(const emailStatus of ['accepted','failed'])test('receipt separates order suc
  await expect(page.getByText(emailStatus==='accepted'?/accepted by the email service/:/could not confirm the email update/)).toBeVisible();
  expect(orders).toBe(1);
 });
+
+test('an undated PIN quotes the published policy on the product and bag',async({page})=>{
+ await setup(page);
+ const shipping='Order processing takes 1–2 business days.\nEstimated delivery is 3–7 business days after dispatch.';
+ await page.route('**/api/storefront-config',r=>r.fulfill({json:{policies:{shipping}}}));
+ await page.goto('/product/TEST-ROSE');
+ const pin=page.getByLabel('Check delivery to your PIN code');
+ await pin.fill('110001');
+ await pin.press('Enter');
+ await expect(page.locator('#product-pin-result')).toContainText('3–7 business days after dispatch');
+ await cart(page);
+ await page.getByLabel('PIN code').fill('110001');
+ await expect(page.locator('.pin-result')).toContainText('1–2 business days');
+ await expect(page.locator('.pin-result')).toContainText('3–7 business days after dispatch');
+ await expect(page.locator('.pin-result a[href="#shipping-policy"]')).toBeVisible();
+});
+
+test('tracking explains a short reference before contacting the order API',async({page})=>{
+ await setup(page);
+ let calls=0;
+ await page.route('**/api/orders/track',r=>{calls++;return r.fulfill({status:404,json:{error:'Fixture'}})});
+ await page.goto('/#track-order');
+ const panel=page.locator('.sv-tracking-panel');
+ await panel.getByLabel('Order reference').fill('99439011');
+ await panel.getByLabel('Checkout phone number').fill('9999999999');
+ await panel.getByRole('button',{name:/Track order/}).click();
+ await expect(panel.getByRole('alert')).toContainText('full 24-character');
+ expect(calls).toBe(0);
+});

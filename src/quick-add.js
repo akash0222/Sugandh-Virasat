@@ -18,3 +18,10 @@ export function quickAddRemaining(product,size,cart,{maxUnits=30,maxLines=20}={}
  return Math.max(0,Math.min(10-(row?.quantity||0),maxUnits-used,
   (product.maxOrderQuantity?.[size]??0)-(row?.quantity||0)));
 }
+
+// Never substitute another bottle when a previously selected variant has gone away.
+export function detailSize(product,requested){
+ if(!product)return "";
+ if(requested)return product.sizes?.includes(requested)?requested:"";
+ return sellableSizes(product)[0]||product.sizes?.[0]||"";
+}

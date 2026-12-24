@@ -22,7 +22,8 @@ export function availableForCOD(product) {
 
 export function matchesSearch(product,query){
  const normalize=value=>String(value).toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
- const searchable=normalize([product.name,product.notes,inspiration(product),product.scentProfile,product.fragranceNotes,product.category,product.code,normalize(product.code||"").replaceAll(" ","")].join(" "));
+ const family=isAttarCategory(product.category)?"attar attars ittar ittars itra":"";
+ const searchable=normalize([family,product.name,product.notes,inspiration(product),product.scentProfile,product.fragranceNotes,product.category,product.code,normalize(product.code||"").replaceAll(" ","")].join(" "));
  const term=normalize(query);
  if(!term)return true;
  const words=searchable.split(" ");

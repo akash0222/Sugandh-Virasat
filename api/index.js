@@ -1,3 +1,4 @@
+import {enquiryContact} from "./enquiry-contact.js";
 import {adminPage} from "./admin-pages.js";
 import {installInvoices,invoiceProfile} from "./order-invoice.js";
 import {pendingNotice,deliverNotice} from "./order-notices.js";
@@ -158,15 +159,18 @@ app.get("/api/storefront/bestsellers",async(req,res,next)=>{
  }catch(e){next(e)}
 });
 app.post("/api/enquiries",async(req,res,next)=>{try{const db=await database();const {name,type,message,items=[],website}=req.body||{};if(website)return res.status(202).json({ok:true});
-const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30),phone=clean(req.body?.phone,24).replace(/[\s()-]/g,"");
-if(phone&&!/^\+?[0-9]{10,15}$/.test(phone))return bad(res,"Enter a valid contact number or leave it blank");if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
-const normalized=items.map(i=>({name:clean(i.name,100),size:clean(i.size,20)}));if(normalized.some(i=>!i.name||!allowedSizes.includes(i.size)))return bad(res);
+const n=clean(name,100),msg=clean(message,1000),kind=clean(type,30);
+const contact=enquiryContact(req.body||{});
+if(contact.error)return bad(res,contact.error);
+if(!n)return bad(res,"Please enter your name");if(msg.length<5)return bad(res,"Message must be at least 5 characters");if(!["Retail","Wholesale","Gifting"].includes(kind)||!Array.isArray(items)||items.length>20)return bad(res);
+const normalized=items.map(i=>({name:clean(i?.name,100),code:clean(i?.code,40),size:clean(i?.size,20)}));
+if(normalized.some(i=>!i.name||(!i.size&&!i.code)||(i.size&&!allowedSizes.includes(i.size))))return bad(res);
 const key=(req.ip||"anonymous").slice(0,120);const {createHash}=await import("node:crypto");const id=createHash("sha256").update((process.env.SESSION_SECRET||"sv")+key).digest("hex");const now=new Date(),expiration=new Date(Date.now()+60*60*1000);
 const counter=await db.collection("enquiry_limits").findOneAndUpdate({_id:id},{$inc:{count:1},$setOnInsert:{expiresAt:expiration}},{upsert:true,returnDocument:"after"});
 const count=counter?.value?.count??counter?.count;
 if(typeof count!=="number"){console.error("Enquiry rate-limit counter did not return a document");return res.status(503).json({error:"Enquiry service temporarily unavailable"})}
 if(count>12)return res.status(429).json({error:"Too many enquiries. Please try again later"});
-const doc={name:n,type:kind,phone,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
+const doc={name:n,type:kind,...contact,message:msg,items:normalized,status:"New",createdAt:now,updatedAt:now};await db.collection("enquiries").insertOne(doc);res.status(201).json({ok:true})}catch(e){next(e)}});
 async function readCommerce(db){
  const doc=await db.collection("store_settings").findOne({_id:"commerce"});
  return doc?{shipping:doc.shipping,policies:doc.policies}:defaultCommerce();
@@ -257,7 +261,7 @@ app.get("/api/storefront-config",async(req,res,next)=>{
  try{
   const db=await database();const settings=await readCommerce(db);
   const {pincodes,zoneText,...shipping}=settings.shipping;
-  res.json({orderMode,shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
+  res.json({orderMode,enquiryEmail:true,shipping:{...shipping,deliveryCoverageConfigured:(pincodes||[]).length>0},policies:settings.policies});
  }catch(e){next(e)}
 });
 app.get("/api/shipping/check",async(req,res,next)=>{

@@ -1,3 +1,6 @@
+import {CopyReference} from "./ShipmentDetails.jsx";
+import {orderMessage} from "./order-references.js";
+import {whatsappNumber} from "../api/enquiry-contact.js";
 import {usePages} from "./AdminPages.jsx";
 import React,{useMemo,useState} from "react";
 import {statusTransitions} from "../api/order-workflow.js";
@@ -7,10 +10,10 @@ const money=value=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR
 const dateTime=value=>value?new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
 const statuses=["New","Confirmed","Packed","Shipped","Delivered","Cancelled"];
 const whatsappUrl=o=>{
- const raw=String(o.phone||"").replace(/\D/g,"");
- const phone=raw.length===10?"91"+raw:raw;
+ const phone=whatsappNumber(o.phone);
  if(phone.length<11||phone.length>15)return null;
- const text="Hello "+o.name+", your Sugandh Virasat COD order #"+String(o.id).slice(-8).toUpperCase()+" is "+String(o.status).toLowerCase()+". "+(o.dispatch?.trackingUrl?"Tracking link: "+o.dispatch.trackingUrl+" ":"")+"Please contact us if you need assistance.";
+ const text=orderMessage(o);
+ if(!text)return null;
  return "https://wa.me/"+phone+"?text="+encodeURIComponent(text);
 };
 const draftFrom=o=>({
@@ -26,7 +29,7 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
  function save(e){e.preventDefault();onDispatch(order.id,draft,()=>setEditing(false))}
  return <article className="sv-order-card">
   <div className="sv-order-card-top">
-   <div className="sv-order-reference"><small>ORDER REFERENCE</small><strong>#{order.id.slice(-8).toUpperCase()}</strong><span>{dateTime(order.createdAt)}</span></div>
+   <div className="sv-order-reference"><small>ORDER ENDING IN</small><strong>#{order.id.slice(-8).toUpperCase()}</strong><span>{dateTime(order.createdAt)}</span></div>
    <span className={"sv-status sv-status-"+order.status.toLowerCase()}>{order.status}</span>
   </div>
   <div className="sv-order-summary-grid">
@@ -51,6 +54,7 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
   {expanded&&<div className="sv-order-expanded">
    {order.emailUpdates&&<section className="sv-notice-result"><h3>Order emails</h3><p>{order.emailNotice?.event} · {({accepted:"Accepted by email service",pending:"Pending",sending:"Sending",failed:"Delivery unconfirmed"})[order.emailNotice?.state]||"Status unavailable"}</p>
     {order.emailNotice?.state==="failed"&&<button className="sv-secondary" type="button" disabled={disabled} onClick={()=>onRetryEmail(order.id,order.emailNotice.key)}>Retry order email</button>}</section>}
+   <section><h3>Order reference</h3><div className="sv-reference-line"><span>{order.id}</span><CopyReference value={order.id}/></div></section>
    <section><h3>Delivery details</h3><p>{order.address}, {order.city}, {order.state} – {order.pincode}</p>{order.notes&&<p>Customer note: {order.notes}</p>}</section>
    <section><h3>Fragrance selection</h3>
     {(order.items||[]).map((line,i)=><div className="sv-order-line" key={i}><span>{line.quantity} × {line.name} · {line.size}</span><strong>{money(line.lineTotal)}</strong></div>)}
