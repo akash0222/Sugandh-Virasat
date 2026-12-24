@@ -1,3 +1,4 @@
+import {shopHash} from "./shop-filters.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productPath} from "./shop-routing.js";
 import React,{useEffect,useRef,useState} from "react";
@@ -54,7 +55,7 @@ export function Categories({categories,open}){
  },[]);
  return <details ref={ref} className="sv-customer-nav sv-categories" onKeyDown={e=>{if(e.key==="Escape"&&ref.current.open){e.stopPropagation();ref.current.open=false;ref.current.firstChild.focus()}}}>
   <summary>Categories<Icon name="down"/></summary>
-  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links">{["All",...categories].map(name=><a key={name} href="#shop" onClick={()=>{ref.current.open=false;open(name)}}>{name==="All"?"All products":name==="Rose Water"?"Gulab Jal · Rose Water":name}</a>)}</div></div>
+  <div className="sv-customer-menu sv-luxury-mega"><div className="sv-mega-links">{["All",...categories].map(name=><a key={name} href={shopHash({category:name})} onClick={e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;e.preventDefault();ref.current.open=false;open(name)}}>{name==="All"?"All products":name==="Rose Water"?"Gulab Jal · Rose Water":name}</a>)}</div></div>
  </details>
 }
 export {Campaign} from "./Campaign.jsx";

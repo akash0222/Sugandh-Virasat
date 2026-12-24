@@ -828,3 +828,47 @@ test('legacy enquiries open the product selector without an enquiry bag',async({
  await expect(form.getByLabel('WhatsApp number')).toBeVisible();
  await expect(form.getByLabel('Reply by')).toHaveCount(0);
 });
+
+test('filtered links survive reload, Back and clear without losing the selected pack',async({page})=>{
+ await shop(page);
+ await page.getByRole('group',{name:'Filter by product category'}).getByRole('button',{name:'Floral',exact:true}).click();
+ await page.getByLabel('Sort products').selectOption('price-desc');
+ await page.locator('.sv-refine-filters summary').click();
+ await page.getByLabel('Available pack',{exact:true}).selectOption('3 ml');
+ await page.getByLabel('Available for COD').check();
+ await page.locator('.sv-price-range input').last().fill('220');
+ await expect(page).toHaveURL(/#shop\?category=Floral&pack=3\+ml&sort=price-desc&cod=1&max=220$/);
+ const original=page.url();
+ await page.reload();
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await expect(page.getByRole('button',{name:'Remove pack filter'})).toContainText('3 ml');
+ await expect(page.getByLabel('Sort products')).toHaveValue('price-desc');
+ await cards(page).getByRole('link').click();
+ await expect(page.locator('.modal-price')).toContainText('3 ml');
+ await page.goBack();
+ await expect(page).toHaveURL(original);
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await page.getByRole('button',{name:'Reset catalogue filters'}).click();
+ await expect(page).toHaveURL(/#shop$/);
+ await expect(cards(page)).toHaveCount(3);
+});
+
+test('public routes get distinct canonical links and private pages clear them',async({page})=>{
+ for(const key of ['shop','about','contact','gallery','shipping-policy','return-policy','privacy-policy']){
+  await page.goto('/#'+key);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://sugandhvirasat.vercel.app/'+key);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content','https://sugandhvirasat.vercel.app/'+key);
+  await expect(page.locator('#sv-main h1').first()).toBeVisible();
+ }
+ await page.goto('/#wishlist');
+ await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
+ await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
+});
+
+test('a stale shared pack cannot silently show products priced for other sizes',async({page})=>{
+ await page.goto('/#shop?pack=12+ml');
+ await expect(page.getByText(/selected pack is no longer available/)).toBeVisible();
+ await expect(cards(page)).toHaveCount(0);
+ await page.getByRole('button',{name:'Remove unavailable pack'}).click();
+ await expect(cards(page)).toHaveCount(3);
+});
