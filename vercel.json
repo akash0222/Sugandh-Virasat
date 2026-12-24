@@ -71,7 +71,19 @@
       "dest": "/docs.html"
     },
     {
-      "src": "/(home|shop|wishlist|my-orders|account|gallery|about|contact|enquiry|cart|admin|shipping-policy|return-policy|privacy-policy|track-order)",
+      "src": "/(shop|gallery|about|contact|shipping-policy|return-policy|privacy-policy)",
+      "dest": "/pages/$1.html"
+    },
+    {
+      "src": "/(wishlist|my-orders|account|cart|admin|track-order)",
+      "dest": "/pages/private.html"
+    },
+    {
+      "src": "/enquiry",
+      "dest": "/pages/contact.html"
+    },
+    {
+      "src": "/home",
       "dest": "/index.html"
     },
     {

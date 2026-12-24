@@ -25,3 +25,27 @@ test('escape social metadata and exclude private imagery',()=>{
  assert.equal(pageMeta('account').image,null);
  assert.equal(pageMeta('product',{...products[0],imageUrl:'https://example.org/rose.jpg'}).image,'https://example.org/rose.jpg');
 });
+
+test('static public metadata, navigation and sitemap agree with the client',async()=>{
+ const {publicPage,privatePage}=await import('../scripts/share-pages.mjs');
+ const {publicDescriptions,origin}=await import('../src/page-meta.js');
+ const sitemap=readFileSync('public/sitemap.xml','utf8');
+ const links=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
+ assert.deepEqual(links.sort(),[origin+'/',...Object.keys(publicDescriptions).map(page=>origin+'/'+page)].sort());
+ const descriptions=new Set();
+ for(const page of Object.keys(publicDescriptions)){
+  const source=publicPage(html,page),meta=pageMeta(page);
+  assert.equal(meta.url,origin+'/'+page);
+  assert.ok(source.includes('rel="canonical" href="'+meta.url+'"'));
+  assert.ok(source.includes('property="og:url" content="'+meta.url+'"'));
+  assert.ok(source.includes('<title>'+meta.title+'</title>'));
+  assert.ok(source.includes('name="description" content="'+meta.description+'"'));
+  assert.ok(source.includes('<h1>'+meta.title.split(' | ')[0]+'</h1>'));
+  assert.equal(meta.navigation.itemListElement[1].item,meta.url);
+  descriptions.add(meta.description);
+ }
+ assert.equal(descriptions.size,Object.keys(publicDescriptions).length);
+ const hidden=privatePage(html);
+ assert.match(hidden,/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(hidden,/rel="canonical"|property="og:|id="sv-intro"/);
+});

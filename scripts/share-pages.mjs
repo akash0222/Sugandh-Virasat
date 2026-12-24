@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import {starterFragrances} from '../api/starter-catalogue.js';
 import {additionalFragrances} from '../api/expanded-catalogue.js';
 import {lifestyleProducts} from '../api/lifestyle-catalogue.js';
-import {origin} from '../src/page-meta.js';
+import {origin,pageMeta,publicDescriptions} from '../src/page-meta.js';
 import {pathToFileURL} from 'node:url';
 const sharp=createRequire(import.meta.url)('sharp');
 export const products=[...starterFragrances,...additionalFragrances,...lifestyleProducts];
@@ -18,6 +18,12 @@ export function sharePage(html,{name,code,category}){
  const tags={'og:type':'product','og:title':title,'twitter:title':title,'og:url':url,
   description,'og:description':description,'twitter:description':description,
   'og:image':image,'twitter:image':image,'og:image:alt':alt,'twitter:image:alt':alt};
+ return withHead(html,tags,title,url)
+  .replace(/<section id="sv-intro"[\s\S]*?<\/section>/,()=>
+   '<section id="sv-intro" style="padding:12px 5%"><h1>'+escape(name)+'</h1><p>'+escape(description)+'</p></section>')
+  .replace('Loading your selection…',()=>escape(name)+' · '+escape(category)+' — Loading available packs and prices…');
+}
+function withHead(html,tags,title,url){
  for(const [key,value] of Object.entries(tags)){
   const marker=(key.startsWith('og:')?'property':'name')+'="'+key+'" content="';
   const start=html.indexOf(marker);
@@ -25,9 +31,29 @@ export function sharePage(html,{name,code,category}){
   const i=start+marker.length;
   html=html.slice(0,i)+escape(value)+html.slice(html.indexOf('"',i));
  }
- return html.replace('Loading your selection…',()=>escape(name)+' · '+escape(category)+' — Loading available packs and prices…')
-  .replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>')
+ return html.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+'</title>')
   .replace('rel="canonical" href="'+origin+'/"','rel="canonical" href="'+url+'"');
+}
+
+// Use the same metadata in the initial response and after client-side navigation.
+export function publicPage(html,page){
+ if(!Object.hasOwn(publicDescriptions,page))throw Error('Unknown public page');
+ const {title,description,url,navigation}=pageMeta(page);
+ const tags={'og:title':title,'twitter:title':title,'og:url':url,
+  description,'og:description':description,'twitter:description':description};
+ const schema=JSON.stringify(navigation).replaceAll('<','\\u003c');
+ return withHead(html,tags,title,url)
+  .replace('</head>',()=>'<script type="application/ld+json" id="sv-navigation-schema">'+schema+'</script></head>')
+  .replace(/<section id="sv-intro"[\s\S]*?<\/section>/,()=>'<section id="sv-intro" style="padding:12px 5%"><h1>'+
+    escape(title.split(" | ")[0])+'</h1><p>'+escape(description)+'</p></section>');
+}
+
+export function privatePage(html){
+ return html.replace(/<meta (?:name="twitter:|property="og:)[^>]+>/g,'')
+  .replace(/<link rel="canonical"[^>]+>/,'')
+  .replace(/<section id="sv-intro"[\s\S]*?<\/section>/,'')
+  .replace('name="robots" content="index,follow"','name="robots" content="noindex,nofollow"')
+  .replace(/<title>.*?<\/title>/,'<title>Sugandh Virasat</title>');
 }
 async function card(code,name,id=code){
  const source='public/products/'+code+'.webp';
@@ -71,6 +97,11 @@ async function build(){
  }
  await mkdir('dist/share',{recursive:true});
  await mkdir('dist/catalogue',{recursive:true});
+ await mkdir('dist/pages',{recursive:true});
+ for(const page of Object.keys(publicDescriptions)){
+  await writeFile('dist/pages/'+page+'.html',publicPage(html,page));
+ }
+ await writeFile('dist/pages/private.html',privatePage(html));
  await card('SV-001','Indian attars — and incense','store');
  for(const item of products){
   await card(item.code,item.name);
