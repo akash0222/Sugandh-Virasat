@@ -25,7 +25,7 @@ export function pageOptions(req,kind){
  }
  if(search){
   const literal=search.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  const fields=kind==="orders"?["name","phone","items.name","items.code"]:["name","phone","message","type","items.name"];
+  const fields=kind==="orders"?["name","phone","items.name","items.code"]:["name","phone","email","message","type","items.name","items.code"];
   match.$or=fields.map(key=>({[key]:{$regex:literal,$options:"i"}}));
   if(kind==="orders")match.$or.push({$expr:{$regexMatch:{input:{$toString:"$_id"},regex:literal,options:"i"}}});
  }

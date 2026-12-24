@@ -284,6 +284,19 @@ test("verified customer and owner complete a COD purchase and return",async t=>{
  assert.equal(literal.body.total,1);
  assert.ok(literal.body.counts.New>=205);
  await owner("get","enquiries?page=1&from=2026-02-30").expect(400);
+ // Isolate contact validation and retrieval from the bulk pagination fixture above.
+ await api.get("/api/storefront-config").expect(200).expect(r=>assert.equal(r.body.enquiryEmail,true));
+ const question={name:"Test shopper",type:"Retail",message:"What is in the box?",items:[{name:"Fixture Rose",code:"TEST-ROSE",size:"6 ml"}]};
+ await api.post("/api/enquiries").send(question).expect(400);
+ await api.post("/api/enquiries").send({...question,email:"invalid"}).expect(400);
+ await api.post("/api/enquiries").send({...question,email:"Shopper@example.invalid"}).expect(201);
+ await api.post("/api/enquiries").send({...question,phone:"+91 99999 99999",items:[]}).expect(201);
+ for(const query of ["shopper@example.invalid","TEST-ROSE"]){
+  const result=await owner("get","enquiries?page=1").set("X-Store-Search",encodeURIComponent(query)).expect(200);
+  assert.equal(result.body.total,1);
+  assert.equal(result.body.items[0].email,"shopper@example.invalid");
+  assert.deepEqual(result.body.items[0].items,question.items);
+ }
  await owner("get","orders?page=0").expect(400);
  await owner("get","orders?page=1&limit=50000").expect(400);
  await api.get("/api/admin/orders?page=1").expect(401);

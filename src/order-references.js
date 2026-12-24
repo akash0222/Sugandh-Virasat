@@ -1,3 +1,5 @@
+import {origin} from "./page-meta.js";
+
 // Only order references are stored in this browser. No names, phones or addresses.
 export const MAX_SAVED_ORDERS=20;
 export const ORDER_STORAGE_KEY="sv_order_references";
@@ -34,3 +36,16 @@ export function writeReferences(storage,refs){
 let nextReference="";
 export function prepareTracking(id){nextReference=cleanReference(id)||""}
 export function takeTrackingReference(){const value=nextReference;nextReference="";return value}
+
+// Include a copyable full reference. The public tracking link carries no order or phone data.
+export function orderMessage(order){
+ const id=cleanReference(order.id);
+ if(!id)return null;
+ return [
+  "Hello "+order.name+", your Sugandh Virasat COD order is "+String(order.status).toLowerCase()+".",
+  "Order reference",id,
+  "Track your order using this reference and the phone number used at checkout.",
+  origin+"/#track-order",
+  order.dispatch?.trackingUrl&&"Courier tracking: "+order.dispatch.trackingUrl
+ ].filter(Boolean).join("\n");
+}

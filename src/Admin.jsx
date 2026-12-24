@@ -1,3 +1,4 @@
+import {whatsappNumber} from "../api/enquiry-contact.js";
 import {firstPage,usePages} from "./AdminPages.jsx";
 import "./secondary-pages.css";
 import LaunchChecks from "./LaunchChecks.jsx";
@@ -38,7 +39,7 @@ async function api(url,opts={}){
  if(!opts.method&&["/api/admin/products","/api/admin/enquiries","/api/admin/orders"].includes(url)&&!Array.isArray(data.items))throw Error("Incomplete list returned. Try again.");
  return data;
 }
-const contactLink=e=>{const phone=String(e.phone||"").replace(/\D/g,"");return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
+const contactLink=e=>{const phone=whatsappNumber(e.phone);return phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hello "+e.name+", thank you for your "+e.type.toLowerCase()+" enquiry with Sugandh Virasat. How may we assist you?"):null};
 const navItems=[["overview","▦","Overview"],["products","◇","Products"],["enquiries","✉","Enquiries"],["orders","▤","Orders"],["sales","▥","Sales Insights"],["commerce","▣","Inventory & Delivery"],["activity","◷","Activity Logs"],["customers","♙","Customers"],["storefront","✦","Homepage Content"],["reviews","★","Product Reviews"],["categories","▦","Categories"],["business","♧","Business Profile"],["staff","♙","Staff & Permissions"],["coupons","%","Coupons & Discounts"],["returns","↩","Returns & Refunds"]];
 
 function AdminLogo({sidebar=false}){
@@ -84,7 +85,7 @@ export default function Admin({testing=false}){
  const enquiryRows=useMemo(()=>enquiries.filter(e=>
   (statusFilter==="All"||e.status===statusFilter)&&
   (typeFilter==="All"||e.type===typeFilter)&&
-  [e.name,e.phone,e.message,e.type,...(e.items||[]).map(x=>x.name)].join(" ").toLowerCase().includes(enquiryQuery.trim().toLowerCase())
+  [e.name,e.phone,e.email,e.message,e.type,...(e.items||[]).flatMap(x=>[x.name,x.code])].join(" ").toLowerCase().includes(enquiryQuery.trim().toLowerCase())
  ),[enquiries,enquiryQuery,statusFilter,typeFilter]);
 
  const productPage=usePages({rows:productRows,kind:"products",filters:{query:productQuery,productCategory,productState,review}});
@@ -236,8 +237,9 @@ export default function Admin({testing=false}){
  const enquiryCard=e=><article className="sv-enquiry-card" key={e.id}>
   <div className="sv-enquiry-top"><div className="sv-enquiry-avatar">{(e.name||"?").slice(0,1).toUpperCase()}</div><div className="sv-enquiry-customer"><strong>{e.name}</strong><span>{e.type} · {dateTime(e.createdAt)}</span></div><span className={"sv-status sv-status-"+String(e.status||"New").toLowerCase().replace(/\s+/g,"-")}>{e.status||"New"}</span></div>
   <p>{e.message}</p>
-  {e.items?.length>0&&<div className="sv-enquiry-items">{e.items.map((x,i)=><span key={i}>{x.name} · {x.size}</span>)}</div>}
+  {e.items?.length>0&&<div className="sv-enquiry-items">{e.items.map((x,i)=><span key={i}>{x.name}{x.code&&" · "+x.code} · {x.size||"All sizes"}</span>)}</div>}
   {e.phone&&<p className="sv-phone">{e.phone}</p>}
+  {e.email&&<p className="sv-phone" style={{overflowWrap:"anywhere"}}><a href={"mailto:"+e.email}>{e.email}</a></p>}
   <div className="sv-enquiry-actions"><label>Status<select aria-label={"Enquiry status for "+e.name} value={e.status||"New"} disabled={busy} onChange={event=>updateStatus(e.id,event.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>{contactLink(e)&&<a className="sv-mini-action" href={contactLink(e)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}{adminRole==="owner"&&<button type="button" className="sv-mini-action danger" disabled={busy} onClick={()=>removeEnquiry(e)}>Delete</button>}</div>
  </article>;
  const stat=(name,value,note,accent)=><div className={"sv-metric "+(accent?"sv-metric-accent":"")}><span>{name}</span><strong>{value}</strong><small>{note}</small></div>;

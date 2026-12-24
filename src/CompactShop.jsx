@@ -16,18 +16,18 @@ export function ShopCard({preferredPack="",product:p,cart,saved,toggle,choose,ad
  function follow(event){
   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  choose(p);
+  choose(p,selected);
  }
  const status=!packs.length?(p.showPrice?"Sold out":"Price on request"):null;
  return <article className="sv-tile">
   <div className="tile-media">
-   <a className="tile-picture" href={productPath(p.code)} onClick={follow} ><span className="sv-screen-reader">View {p.name}</span>{children}</a>
+   <a className="tile-picture" href={productPath(p.code,selected)} onClick={follow} ><span className="sv-screen-reader">View {p.name}</span>{children}</a>
    {(status==="Sold out"||(!status&&p.featured))&&<span className="tile-badge">{status||"Featured"}</span>}
    <button className="tile-heart" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggle(e,p.code)}><Icon name="heart"/></button>
   </div>
   <div className="tile-info">
    <div className="tile-meta">{p.category}<span role="status">{bagCount>0&&<a href="#cart" aria-label={p.name+", "+bagCount+" in bag. View bag"}>{bagCount} in bag</a>}</span></div>
-   <h3><a href={productPath(p.code)} onClick={follow}>{p.name}</a></h3>
+   <h3><a href={productPath(p.code,selected)} onClick={follow}>{p.name}</a></h3>
    <p>{p.scentProfile?.trim()?<span className="sv-profile-preview">{p.scentProfile.trim()}</span>:inspiration(p)||p.notes}</p>
    <div className="sv-choice">
    <div className="tile-price" aria-live="polite">{price==null?"Price on request":<>{!selected&&packs.length>1&&<small>From </small>}{currency(price)}{selected&&<span className="sv-selected-size"> / {selected}</span>}</>}</div>

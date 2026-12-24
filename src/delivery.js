@@ -24,9 +24,20 @@ export function saveDraft(form){
 }
 export function clearDraft(){try{sessionStorage.removeItem("sv_delivery")}catch{}}
 
-export function deliveryTiming(quote){
+// Quote the store's published guidance verbatim. Business days after dispatch
+// must never be converted to a calendar promise measured from today.
+export function policyTiming(policy){
+ if(typeof policy!=="string")return "";
+ const lines=policy.split(/\r?\n/).map(s=>s.trim().replace(/^[-•*]\s*/,""));
+ return lines.filter(line=>line.length<=180&&/^(?:order processing|processing time|estimated delivery|delivery time)\b/i.test(line)&&/\d.*\bdays?\b/i.test(line)).slice(0,2).join(" ");
+}
+
+export function deliveryTiming(quote,policy){
  if(!quote?.available)return "";
- return estimate(quote)||"Delivery date unavailable for this PIN. Contact us for an estimate before ordering.";
+ const range=estimate(quote);
+ if(range)return range;
+ const general=policyTiming(policy);
+ return general?"General shipping guidance. "+general:"Delivery date unavailable for this PIN. Contact us for an estimate before ordering.";
 }
 
 

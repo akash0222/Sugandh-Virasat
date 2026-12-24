@@ -774,3 +774,57 @@ test('unsupported PIN offers help and clears feedback when edited',async({page})
  await pin.fill('201307');
  await expect(page.locator('#product-pin-result')).toHaveCount(0);
 });
+
+test('attar spellings work in live search with a second fragrance term',async({page})=>{
+ await shop(page);
+ const search=page.getByRole('combobox',{name:'Search all products'});
+ await search.fill('ittar rose');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await search.fill('attar');
+ await search.press('Escape');
+ await expect(cards(page)).toHaveCount(3);
+});
+
+test('chosen pack survives navigation and reload and reaches the enquiry inbox request',async({page})=>{
+ const rose={...items[0],availability:{'3 ml':true,'6 ml':true},maxOrderQuantity:{'3 ml':3,'6 ml':2}};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose,...items.slice(1)]}}));
+ await page.route('**/api/storefront-config',r=>r.fulfill({json:{enquiryEmail:true}}));
+ let enquiry;
+ await page.route('**/api/enquiries',r=>{
+  enquiry=r.request().postDataJSON();
+  return r.fulfill({status:201,json:{ok:true}});
+ });
+ await shop(page);
+ await page.locator('.sv-refine-filters summary').click();
+ await page.getByLabel('Available pack',{exact:true}).selectOption({label:'6 ml'});
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
+ const chosen=page.getByRole('group',{name:'Choose pack / bottle size'}).getByRole('button',{name:'6 ml',exact:true});
+ await expect(chosen).toHaveAttribute('aria-pressed','true');
+ await page.reload();
+ await expect(chosen).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.modal-price')).toContainText('₹350');
+ await page.locator('.sv-order-guide summary').click();
+ await page.getByRole('link',{name:'Ask about ingredients or packaging'}).click();
+ const form=page.locator('.enquiry-form');
+ await expect(form.getByRole('combobox',{name:'Product',exact:true})).toHaveValue(rose.code);
+ await expect(form.getByRole('combobox',{name:'Pack size',exact:true})).toHaveValue('6 ml');
+ await form.getByLabel('Your name').fill('Fixture Shopper');
+ await form.getByLabel('Reply by').selectOption('email');
+ await form.getByLabel('Your message').fill('Does it include a box?');
+ await form.getByRole('button',{name:/Send enquiry/}).click();
+ expect(enquiry).toBeUndefined();
+ await form.getByLabel('Email address').fill('buyer@example.invalid');
+ await form.getByRole('button',{name:/Send enquiry/}).click();
+ await expect(page.locator('.contact-card [role=status]')).toContainText('reply by email');
+ expect(enquiry).toMatchObject({email:'buyer@example.invalid',phone:'',items:[{name:rose.name,code:rose.code,size:'6 ml'}]});
+});
+
+test('legacy enquiries open the product selector without an enquiry bag',async({page})=>{
+ await page.goto('/#enquiry');
+ const form=page.locator('.enquiry-form');
+ await form.getByRole('combobox',{name:'Product',exact:true}).selectOption('TEST-ROSE');
+ await expect(form.getByRole('combobox',{name:'Pack size',exact:true})).toHaveValue('');
+ await expect(form.getByLabel('WhatsApp number')).toBeVisible();
+ await expect(form.getByLabel('Reply by')).toHaveCount(0);
+});
