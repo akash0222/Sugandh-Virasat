@@ -1,4 +1,4 @@
-import {sellableSizes} from "./quick-add.js";
+import {lowestPack} from "./quick-add.js";
 import {inspiration} from "./scent-inspiration.js";
 // Pure storefront discovery rules. Keep prices hidden when the merchant disables them.
 export function visibleStartingPrice(product) {
@@ -23,7 +23,9 @@ export function availableForCOD(product) {
 export function matchesSearch(product,query){
  const normalize=value=>String(value).toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
  const family=isAttarCategory(product.category)?"attar attars ittar ittars itra":"";
- const searchable=normalize([family,product.name,product.notes,inspiration(product),product.scentProfile,product.fragranceNotes,product.category,product.code,normalize(product.code||"").replaceAll(" ","")].join(" "));
+ // Include joined spellings, e.g. gulabjal, rosewater and dhoopbatti.
+ const joined=[product.name,product.category].map(value=>normalize(value||"").replaceAll(" ",""));
+ const searchable=normalize([family,...joined,product.name,product.notes,inspiration(product),product.scentProfile,product.fragranceNotes,product.category,product.code,normalize(product.code||"").replaceAll(" ","")].join(" "));
  const term=normalize(query);
  if(!term)return true;
  const words=searchable.split(" ");
@@ -37,14 +39,16 @@ export function matchesCategory(product,category){
 
 export function discoverProducts(products, { category = "All", search = "", sort = "default", pack = "", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
   const term = String(search).trim().toLocaleLowerCase();
-  const priceFor = product => pack ? product.prices?.[pack] : visibleStartingPrice(product);
-  const filtered = products.filter(product =>
-    (!pack || sellableSizes(product).includes(pack)) &&
-    matchesCategory(product,category) &&
-    (!codOnly || availableForCOD(product)) &&
-    ((minPrice === "" && maxPrice === "") || ((price=>price!==null&&(minPrice===""||price>=Number(minPrice))&&(maxPrice===""||price<=Number(maxPrice)))(priceFor(product)))) &&
-    matchesSearch(product,term)
-  );
+  const restrictPack = !!pack || minPrice !== "" || maxPrice !== "";
+  const prices = new Map();
+  const filtered = products.filter(product => {
+    if (!matchesCategory(product,category) || (codOnly && !availableForCOD(product)) || !matchesSearch(product,term)) return false;
+    const size = restrictPack ? lowestPack(product,{pack,minPrice,maxPrice}) : "";
+    if (restrictPack && !size) return false;
+    prices.set(product,size ? product.prices[size] : visibleStartingPrice(product));
+    return true;
+  });
+  const priceFor = product => prices.get(product);
   if (sort === "default") return filtered;
   return [...filtered].sort((a, b) => {
     const pa = priceFor(a), pb = priceFor(b);

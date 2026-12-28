@@ -72,3 +72,34 @@ test("the order update contains a trackable reference and a clean link",()=>{
  assert.ok(!message.includes(phone));
  assert.equal(orderMessage({id:id.slice(-8)}),null);
 });
+
+test("joined names and categories support predictive and catalogue search",()=>{
+ const water={name:"Gulab Jal — Rose Water",category:"Rose Water",code:"SV-RW-001"};
+ const attar={name:"Gulab-e-Shahi",category:"Floral",code:"SV-001"};
+ for(const q of ["gulabjal","RoseWater","GULAB JAL","rose water","svrw001"]){
+  assert.ok(matchesSearch(water,q));
+  assert.deepEqual(discoverProducts([water,attar],{search:q}),[water]);
+ }
+ assert.ok(matchesSearch({category:"Dhoop Batti"},"dhoopbatti"));
+});
+
+test("range sorting follows the lowest eligible pack and excludes unavailable inventory",()=>{
+ const make=(code,low,high)=>({code,showPrice:true,trackInventory:true,sizes:["3 ml","12 ml"],
+  availability:{"3 ml":true,"12 ml":true},prices:{"3 ml":low,"12 ml":high},maxOrderQuantity:{"3 ml":2,"12 ml":1}});
+ const first=make("A",150,580),second=make("B",200,500),sold=make("C",100,520);
+ sold.maxOrderQuantity["12 ml"]=0;
+ const rows=[first,second,sold,{...first,showPrice:false}];
+ const range={minPrice:"500",maxPrice:"580",sort:"price-asc"};
+ assert.deepEqual(discoverProducts(rows,range),[second,first]);
+ assert.deepEqual(discoverProducts(rows,{...range,pack:"3 ml"}),[]);
+ assert.deepEqual(discoverProducts(rows,{...range,pack:"12 ml",sort:"price-desc"}),[first,second]);
+});
+
+test("default pack matches the advertised starting price, retaining explicit choices",()=>{
+ const p={sizes:["20 sticks","10 cones"],showPrice:true,trackInventory:true,availability:{"20 sticks":true,"10 cones":true},
+  maxOrderQuantity:{"20 sticks":3,"10 cones":2},prices:{"20 sticks":100,"10 cones":50}};
+ assert.equal(detailSize(p),"10 cones");
+ assert.equal(detailSize(p,"20 sticks"),"20 sticks");
+ p.maxOrderQuantity["10 cones"]=0;
+ assert.equal(detailSize(p),"20 sticks");
+});

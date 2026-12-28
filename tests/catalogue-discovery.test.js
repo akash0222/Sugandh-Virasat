@@ -4,7 +4,7 @@ import {availableForCOD, visibleStartingPrice, discoverProducts} from "../src/ca
 const product=(code, overrides={})=>({
  code, name:code, category:"Floral", notes:"sample scent", sizes:["3 ml","6 ml"],
  prices:{"3 ml":150,"6 ml":250}, showPrice:true, trackInventory:true,
- availability:{"3 ml":true,"6 ml":false}, ...overrides
+ availability:{"3 ml":true,"6 ml":false}, maxOrderQuantity:{"3 ml":2,"6 ml":0}, ...overrides
 });
 test("COD availability requires price visibility, tracked stock and a priced available size",()=>{
  assert.equal(availableForCOD(product("A")),true);

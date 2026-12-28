@@ -478,3 +478,24 @@ test('bag actions, labels and checkout controls fit narrow, landscape and wide s
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  expect(orders).toHaveLength(0);
 });
+
+test('customer can correct an unsupported PIN before buying and retain a single bag line',async({page})=>{
+ const orders=await setup(page,{seed:false});
+ await page.goto('/product/TEST-ROSE');
+ const pin=page.getByPlaceholder('6-digit PIN');
+ await pin.fill('209725');
+ await pin.press('Enter');
+ await page.getByRole('button',{name:'Change PIN',exact:true}).click();
+ await expect(pin).toBeFocused();
+ await pin.fill('110001');
+ await pin.press('Enter');
+ await expect(page.locator('.sv-product-delivery')).toContainText('New Delhi');
+ await page.getByRole('button',{name:'Increase product quantity'}).click();
+ await page.getByRole('button',{name:'Add 2 to bag'}).click();
+ await page.getByRole('link',{name:'View bag',exact:true}).click();
+ await expect(page.locator('.sv-cart-line')).toHaveCount(1);
+ await expect(page.locator('.sv-line-total')).toHaveText('₹400');
+ await expect(page.getByLabel('City',{exact:true})).toHaveValue('New Delhi');
+ await expect(payable(page)).toHaveText('₹460');
+ expect(orders).toHaveLength(0);
+});

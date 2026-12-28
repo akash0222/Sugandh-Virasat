@@ -724,13 +724,16 @@ test('pack filter selects an available pack and mobile Shop returns to the top w
 test('home orders distinct selections and shows only verified feedback',async({page})=>{
  const fresh={...items[0],code:'TEST-FRESH',name:'New Rose',createdAt:'2026-01-01'};
  await page.route('**/api/products*',r=>r.fulfill({json:{items:[...items,fresh]}}));
- await page.route('**/api/storefront/bestsellers',r=>r.fulfill({json:{codes:['TEST-OUD']}}));
- const review={id:'one',code:'TEST-OUD',rating:5,text:'Warm and woody',verifiedPurchase:true};
+ await page.route('**/api/storefront/bestsellers',r=>r.fulfill({json:{codes:['TEST-MUSK','TEST-OUD','TEST-OUD','REMOVED']}}));
+ const review={id:'one',code:'TEST-OUD',date:'2026-01-03T10:30:00Z',rating:5,text:'Warm and woody',verifiedPurchase:true};
  await page.route('**/api/reviews/highlights',r=>r.fulfill({json:{items:[review,{...review,id:'two',verifiedPurchase:false,text:'Unverified'}]}}));
  await page.goto('/');
  await expect(page.locator('.sv-home-shelf h3')).toHaveText(['Fixture Oud','New Rose']);
  await page.locator('.sv-retail-editorial').scrollIntoViewIfNeeded();
  await expect(page.locator('.sv-review-card p')).toHaveText(['Warm and woody']);
+ await expect(page.locator('.sv-review-card small')).toContainText('2026');
+ await expect(page.locator('.sv-review-card').getByRole('img',{name:'5 out of 5 stars'})).toBeVisible();
+ await expect(page.getByText('Ranked by units delivered.')).toHaveCount(1);
  await expect(page.locator('#sv-main h2').filter({hasText:/Signature Fragrances|Bestselling products|New arrivals|Verified customer reviews|Our Kannauj heritage|Frequently asked questions/i})).toHaveText(['Signature Fragrances','Bestselling products','New arrivals','Verified customer reviews','Our Kannauj heritage','Frequently asked questions']);
 });
 
@@ -771,6 +774,10 @@ test('unsupported PIN offers help and clears feedback when edited',async({page})
  await pin.press('Enter');
  await expect(pin).toHaveAccessibleDescription(/Outside coverage/);
  await expect(page.locator('#product-pin-result a')).toHaveAttribute('href','#contact');
+ await expect(page.getByRole('button',{name:'Buy now'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Add 1 to bag'})).toBeEnabled();
+ await page.getByRole('button',{name:'Change PIN'}).click();
+ await expect(pin).toBeFocused();
  await pin.fill('201307');
  await expect(page.locator('#product-pin-result')).toHaveCount(0);
 });
@@ -871,4 +878,36 @@ test('a stale shared pack cannot silently show products priced for other sizes',
  await expect(cards(page)).toHaveCount(0);
  await page.getByRole('button',{name:'Remove unavailable pack'}).click();
  await expect(cards(page)).toHaveCount(3);
+});
+
+test('all sizes price range opens the matching variant and respects an explicit pack',async({page})=>{
+ const rose={...items[0],sizes:['3 ml','12 ml'],prices:{'3 ml':150,'12 ml':580},availability:{'3 ml':true,'12 ml':true},maxOrderQuantity:{'3 ml':3,'12 ml':2}};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose]}}));
+ await page.goto('/#shop');
+ await page.locator('.sv-refine-filters summary').click();
+ const bounds=page.locator('.sv-price-range input');
+ await bounds.first().fill('500');
+ await bounds.last().fill('600');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await expect(page.locator('.sv-tile .tile-price')).toContainText('₹580');
+ await expect(page.getByRole('button',{name:'12 ml',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByLabel('Available pack',{exact:true}).selectOption('3 ml');
+ await expect(cards(page)).toHaveCount(0);
+ await page.getByRole('button',{name:'Remove pack filter'}).click();
+ await cards(page).getByRole('link').click();
+ await expect(page.locator('.modal-price')).toContainText('12 ml');
+ await expect(page.locator('.modal-price')).toContainText('₹580');
+});
+
+test('joined rose water names agree in suggestions and search results',async({page})=>{
+ const water={...items[0],code:'SV-RW-001',name:'Gulab Jal — Rose Water',category:'Rose Water'};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[water,...items]}}));
+ await page.goto('/#shop');
+ const search=page.getByRole('combobox',{name:'Search all products'});
+ for(const text of ['rosewater','gulabjal']){
+  await search.fill(text);
+  await expect(page.getByRole('option',{name:/Gulab Jal/})).toBeVisible();
+  await expect(cards(page)).toHaveText([water.name]);
+  await search.press('Escape');
+ }
 });
