@@ -62,6 +62,7 @@ export function stockInput(value,sizes){
 
 // Suggestions for known service areas. This map never grants coverage or sets fees.
 const locations=new Map([
+ ["201301",{city:"Noida",state:"Uttar Pradesh"}],
  ["201307",{city:"Noida",state:"Uttar Pradesh"}],
  ["209725",{city:"Kannauj",state:"Uttar Pradesh"}],
  ["110001",{city:"New Delhi",state:"Delhi"}]

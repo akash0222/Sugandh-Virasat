@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState,useRef} from "react";
 import {discoverProducts} from "./catalogue-discovery.js";
+import {lowestPack} from "./quick-add.js";
 import {families} from "./shop-filters.js";
 
 export default function ShopCollection({filters,update,resetCatalogueFilters,products,packOptions,activePack,card,loadingCatalogue,offlineCatalogue,retry,familyDetails,editorialScent,editorialPath,editorialImageProps}){
@@ -9,6 +10,7 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  const setPackFilter=setter("pack"),setCodOnly=setter("codOnly"),setMinPrice=setter("minPrice"),setMaxPrice=setter("maxPrice");
  const unavailablePack=!!filters.pack&&!activePack&&!loadingCatalogue&&!offlineCatalogue;
  const filtersActive=unavailablePack||category!=="All"||search.trim()!==""||sort!=="default"||!!activePack||codOnly||minPrice!==""||maxPrice!=="";
+ const priceLimited=minPrice!==""||maxPrice!=="";
  const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
  const filtered=useMemo(()=>unavailablePack?[]:discoverProducts(products,{pack:activePack,category,search,sort,codOnly,minPrice,maxPrice}),[unavailablePack,products,activePack,category,search,sort,codOnly,minPrice,maxPrice]);
  return <section className="section-block collection-page sv-luxury-shop">
@@ -40,7 +42,7 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  </label>}
  <label className="catalogue-cod-filter">
  <input type="checkbox" checked={codOnly} onChange={e=>setCodOnly(e.target.checked)}/> Available for COD</label>
- <div className="sv-price-range" role="group" aria-label={activePack?activePack+" price range":"Starting price range"}>
+ <div className="sv-price-range" role="group" aria-label={activePack?activePack+" price range":"Available pack price range"}>
  <label>From ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/>
  </label>
  <label>To ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="Any" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/>
@@ -66,7 +68,7 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  <span/>
  <span/>
  <span/>
- </div>)}</div>:invalidRange?null:filtered.length?<div className="sv-tile-grid">{filtered.map(card)}</div>:<div className="empty-feature">
+ </div>)}</div>:invalidRange?null:filtered.length?<div className="sv-tile-grid">{filtered.map(product=>card(product,priceLimited?lowestPack(product,filters):activePack))}</div>:<div className="empty-feature">
  <h2>{loadingCatalogue?"Loading products":offlineCatalogue?"Unable to load the catalogue":"No matching products"}</h2>
  <p>{loadingCatalogue?"The latest products will appear here.":offlineCatalogue?"The server may be starting after inactivity. Retry loading, or contact us on WhatsApp.":unavailablePack?"The selected pack is no longer available. Remove the pack filter to see other sizes.":"Try another product name, category or price range, or clear your filters."}</p>{offlineCatalogue&&<button className="btn" type="button" onClick={retry}>Retry loading products ↻</button>}{!loadingCatalogue&&!offlineCatalogue&&<button className="outline" onClick={resetCatalogueFilters}>Clear filters</button>}</div>}</section>;
 }

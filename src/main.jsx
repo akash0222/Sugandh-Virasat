@@ -118,7 +118,12 @@ function requestCatalogue(){
  catalogueInFlight=readStorefront("/api/products",early).finally(()=>{catalogueInFlight=null});
  return catalogueInFlight;
 }
-function ProductDeliveryCheck({subtotal,shippingPolicy,question}){
+function ProductDeliveryCheck({subtotal,shippingPolicy,question,children}){
+ const input=useRef(null),form=useRef(null),quoteHeight=useRef(0);
+ function changePin(){
+  input.current?.focus();
+  input.current?.select();
+ }
  const request=useRef(0), checkedPin=useRef(/^[1-9][0-9]{5}$/.test(getPin())?getPin():null),activeCheck=useRef(null);
  const [pin,setPin]=useState(getPin),[result,setResult]=useState(null),[pending,setPending]=useState(false);
  useEffect(()=>{
@@ -135,6 +140,8 @@ function ProductDeliveryCheck({subtotal,shippingPolicy,question}){
   const controller=new AbortController();
   activeCheck.current=controller;
   const timeout=setTimeout(()=>controller.abort(),12000);
+  // Keep the purchase buttons in place during a quantity-driven quote refresh.
+  if(result)quoteHeight.current=form.current?.offsetHeight||0;
   const id=++request.current;setPending(true);setResult(null);
   try{
    const response=await fetch("/api/shipping/check?pincode="+encodeURIComponent(pin)+"&subtotal="+encodeURIComponent(subtotal.toFixed(2)),{cache:"no-store",signal:controller.signal});
@@ -144,12 +151,15 @@ function ProductDeliveryCheck({subtotal,shippingPolicy,question}){
   }catch(e){if(id===request.current)setResult({error:"Delivery check failed. Please try again."})}
   finally{clearTimeout(timeout);if(id===request.current)setPending(false)}
  }
- return <form className="sv-product-delivery" onSubmit={check}><label htmlFor="sv-product-delivery-pin">Check delivery to your PIN code</label><div><input id="sv-product-delivery-pin" aria-describedby={result?"product-pin-result":undefined} inputMode="numeric" pattern="[1-9][0-9]{5}" autoComplete="postal-code" value={pin} placeholder="6-digit PIN" onChange={e=>{const next=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
+ return <><form ref={form} className="sv-product-delivery" onSubmit={check}
+  style={pending&&quoteHeight.current?{minHeight:quoteHeight.current}:undefined}><label htmlFor="sv-product-delivery-pin">Check delivery to your PIN code</label><div><input ref={input} id="sv-product-delivery-pin" aria-describedby={result?"product-pin-result":undefined} inputMode="numeric" pattern="[1-9][0-9]{5}" autoComplete="postal-code" value={pin} placeholder="6-digit PIN" onChange={e=>{const next=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
  if(next===pin)return;
- checkedPin.current=null;
+ checkedPin.current=null;quoteHeight.current=0;
  keepPin(/^[1-9][0-9]{5}$/.test(next)?next:"");
  setPin(next);setResult(null)}}/><button type="submit" className="outline" disabled={pending||pin.length!==6||pin.startsWith("0")}>{pending?"Checking…":result?.error?"Retry":"Check"}</button></div>{pin.startsWith("0")&&<p role="status">Enter six digits starting with 1–9.</p>}{result&&<p id="product-pin-result" role="status" className={result.available?"sv-delivery-success":"sv-delivery-unavailable"}>{result.error||(!result.available?(result.reason||"Delivery is not available for this PIN code."):"COD available for "+pin+". "+[result.city,result.state].filter(Boolean).join(", ")+(result.city||result.state?". ":"")+(result.shipping===0?"No shipping charge.":"Shipping: "+currency(result.shipping)+".") )} {deliveryTiming(result,shippingPolicy)}
  {!result.available&&!result.error&&<><strong className="sv-pin-warning">Choose another PIN for cash on delivery.</strong><a href="#contact">Ask about delivery</a></>} {result.available&&result.freeShippingRemaining>0&&<>Add {currency(result.freeShippingRemaining)} more for free delivery.</>} {result.available&&!estimate(result)&&<> <a href="#shipping-policy">Shipping policy</a> · <a href={question}>Ask about delivery timing</a></>}</p>}</form>
+ {children({blocked:result?.available===false,checking:pending,changePin})}
+ </>
 }
 function ShareProduct({code}){
  const [message,setMessage]=useState("");
@@ -320,7 +330,10 @@ useEffect(()=>{
  return()=>window.removeEventListener("scroll",scroll);
 },[]);
 const orderableProducts=products.filter(availableForCOD);
-const actualBestSellers=bestSellerCodes.map(code=>products.find(p=>p.code===code)).filter(Boolean).slice(0,4);
+// Preserve delivered-order ranking while omitting duplicates and sold-out items.
+const actualBestSellers=[...new Set(bestSellerCodes)]
+ .map(code=>orderableProducts.find(p=>p.code===code))
+ .filter(p=>p&&sellableSizes(p).length>0).slice(0,4);
 const ranked=new Set(actualBestSellers.map(p=>p.code));
 const newArrivals=orderableProducts.filter(p=>!ranked.has(p.code)&&p.createdAt&&!Number.isNaN(Date.parse(p.createdAt))).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
 const inArrivals=new Set(newArrivals.map(p=>p.code));
@@ -388,15 +401,15 @@ function homeCard(p){
   <button className="sv-signature-save" type="button" aria-pressed={saved} aria-label={saved?"Remove "+p.name+" from wishlist":"Save "+p.name+" to wishlist"} onClick={e=>toggleSaved(e,p.code)}><Icon name="heart"/></button>
  </article>
 }
-function homeShelf(title,list){
+function homeShelf(title,list,caption){
  if(!list.length)return null;
  return <section className="section-block sv-signature-section sv-home-shelf">
-  <div className="section-intro"><h2>{title}</h2></div>
+  <div className="section-intro"><div><h2>{title}</h2>{caption&&<p>{caption}</p>}</div></div>
   <div className="sv-signature-grid">{list.map(homeCard)}</div>
  </section>;
 }
-function card(p){
- const preferredPack=page==="shop"?activePack:"";
+function card(p,pack){
+ const preferredPack=page==="shop"&&typeof pack==="string"?pack:"";
  return <ShopCard key={(p.id||p.code)+"|"+preferredPack} preferredPack={preferredPack} product={p} cart={cart} saved={wishlist.includes(p.code)} toggle={toggleSaved} choose={choose} add={quickAdd} currency={currency} startingPrice={startingPrice}>
   <ProductVisual product={p} photoCodes={photoCodes} imageSizes="(max-width: 700px) 45vw, (max-width: 1023px) 30vw, min(23vw, 340px)"/>
  </ShopCard>
@@ -442,7 +455,7 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {loadingCatalogue?<div className="sv-signature-grid" role="status" aria-label="Loading fragrances">{Array.from({length:4},(_,i)=><div className="sv-product-skeleton" key={i}><div/><span/><span/></div>)}</div>:offlineCatalogue?<div className="sv-retail-stock-empty" role="status"><h3>Products are temporarily unavailable</h3><button className="outline" type="button" onClick={()=>setCatalogueAttempt(n=>n+1)}>Retry loading products ↻</button></div>:signaturePicks.length?<div className="sv-signature-grid">{signaturePicks.map(homeCard)}
 <a className="sv-browse-all" href="#shop" onClick={resetCatalogueFilters}>Shop all fragrances <span aria-hidden="true">→</span></a></div>:<div className="sv-retail-stock-empty"><p>Explore the fragrances when the catalogue is available.</p><a className="outline" href="#shop">Browse catalogue</a></div>}
 </section>}
-{homeShelf(<>Bestselling <em>products</em></>,actualBestSellers)}
+{homeShelf(<>Bestselling <em>products</em></>,actualBestSellers,"Ranked by units delivered.")}
 {homeShelf(<>New <em>arrivals</em></>,newArrivals)}
 {products.length>0&&<DeferredReviews><ReviewHighlights products={products}/></DeferredReviews>}
 <section className="sv-retail-editorial"><div className="sv-retail-editorial-art sv-editorial-collection"><CloudCampaignMedia kind="heritage"><img src="/campaign/atelier-heritage.webp" {...(import.meta.env.PROD?{srcSet:"/campaign/atelier-heritage-480.webp 480w, /campaign/atelier-heritage-768.webp 768w, /campaign/atelier-heritage.webp 1120w",sizes:"(max-width:800px) 92vw, 48vw"}:{})} fetchPriority="low" width="1120" height="747" alt="Illustrative Indian fragrance workshop with copper distillation vessels and fresh roses" loading="lazy" decoding="async"/></CloudCampaignMedia></div><div className="sv-palace-story-copy"><h2>Our Kannauj heritage</h2><p>From rose petals to the scent of rain on earth, discover how Kannauj’s attar tradition inspires our fragrances.</p><a href="#about" className="text-link">Our story →</a></div></section>
@@ -459,7 +472,14 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {page==="product"&&<section className="sv-detail">
  <nav aria-label="Breadcrumb"><a href="#home">Home</a> / <a href="#shop">Shop</a>{selected&&<> / <span aria-current="page">{selected.name}</span></>}</nav>
  {selected?<React.Suspense fallback={<ProductPlaceholder/>}><ProductLayout><Photos concept={photoCodes.includes(selected.code)?"/products/"+selected.code+".webp":lifestyleConcept(selected)} key={selected.code} product={selected}><ProductVisual product={selected} photoCodes={photoCodes}/></Photos><div className="modal-info"><div className="sv-product-title-row"><div><small className="sv-product-category">{selected.category}</small><h1 tabIndex={-1} id="product-title">{selected.name}</h1></div><button className="sv-product-wishlist" type="button" aria-label={wishlist.includes(selected.code)?"Remove from wishlist":"Save to wishlist"} aria-pressed={wishlist.includes(selected.code)} onClick={()=>setWishlist(current=>toggleWishlist(current,selected.code))}><Icon name="heart"/><span>{wishlist.includes(selected.code)?"Saved":"Save"}</span></button></div>{selected.notes&&<p className="sv-product-intro">{selected.notes}</p>}{!selected.imageUrl&&!selected.gallery?.some(Boolean)&&<p className="sv-image-disclosure">Product images are illustrations; actual packaging may differ.</p>}<div className="sv-detail-stock" role="status"><span className={publicPrice(selected,size)!==null&&selected.trackInventory===true&&selected.availability?.[size]===true&&modalRemaining>0?"sv-stock-ready":"sv-stock-unavailable"}>{missingPack?"Select another size":publicPrice(selected,size)===null?"Pricing pending":selected.trackInventory===true&&selected.availability?.[size]===true&&modalRemaining>0?"In stock · Check COD by PIN": "Not available to add"}</span></div>{publicPrice(selected,size)!==null&&<p className="modal-price" aria-live="polite">{currency(publicPrice(selected,size))} <small>for {size}{rate&&" · "+currency(rate.value)+" per "+rate.unit}</small></p>}<fieldset className="sv-pack-picker" aria-label="Choose pack / bottle size"><legend>Select size</legend>{(selected.sizes||[]).map(s=><button key={s} type="button" className={size===s?"is-active":""} aria-label={s} aria-description={publicPrice(selected,s)!==null?currency(publicPrice(selected,s))+(selected.trackInventory===true&&selected.availability?.[s]!==true?" · Unavailable":""):undefined} aria-pressed={size===s} onClick={()=>{setSize(s);setProductQty(1)}}><span>{s}</span>{publicPrice(selected,s)!==null&&<small aria-hidden="true">{currency(publicPrice(selected,s))}{selected.trackInventory===true&&selected.availability?.[s]!==true?" · Unavailable":""}</small>}</button>)}</fieldset>
-{missingPack&&<p role="status">This pack is no longer listed. Select another size to continue.</p>}{!missingPack&&publicPrice(selected,size)===null&&<p className="sv-price-unavailable" role="status">Price not yet available. This item cannot be ordered online until pricing is enabled.</p>}{publicPrice(selected,size)!==null&&<>{selected.trackInventory===true&&selected.availability?.[size]===true?<><ProductDeliveryCheck key={selected.code} shippingPolicy={storeConfig?.policies?.shipping} question={questionLink(selected.code,size)} subtotal={(publicPrice(selected,size)??0)*Math.min(productQty,Math.max(0,modalRemaining))}/><div className="sv-product-quantity-row"><div className="sv-product-quantity"><span id="sv-product-qty-label">Quantity</span><div className="sv-quantity-stepper" role="group" aria-labelledby="sv-product-qty-label"><button type="button" aria-label="Decrease product quantity" disabled={productQty<=1||modalRemaining<1} onClick={()=>setProductQty(q=>Math.max(1,q-1))}>−</button><output aria-live="polite">{Math.min(productQty,Math.max(1,modalRemaining))}</output><button type="button" aria-label="Increase product quantity" disabled={productQty>=modalRemaining} onClick={()=>setProductQty(q=>Math.min(modalRemaining,q+1))}>+</button></div></div>{modalRemaining>0&&<p className="sv-product-total"><span>Item total</span><strong>{currency(publicPrice(selected,size)*Math.min(productQty,modalRemaining))}</strong></p>}</div>{modalRemaining>0?<><div className="sv-product-purchase-actions sv-purchase-dock"><div className="sv-dock-summary"><span>{size} · Qty {Math.min(productQty,modalRemaining)}</span><strong>{currency(publicPrice(selected,size)*Math.min(productQty,modalRemaining))}</strong></div><button className="outline" type="button" onClick={()=>addToCart(false)} disabled={productQty>modalRemaining}>Add {Math.min(productQty,modalRemaining)} to bag</button><button className="btn" type="button" onClick={()=>addToCart(true)} disabled={productQty>modalRemaining}>Buy now</button></div>{existingModalLine&&<p className="sv-product-bag-notice" role="status">{existingModalLine.quantity} in your shopping bag · <a href="#cart">View bag</a></p>}</>:<p className="form-error" role="status">No additional units can be added. Review your shopping bag or available stock.</p>}</>:<p className="form-error" role="status">This size is currently unavailable for online COD checkout.</p>}</>}</div><section className="sv-product-secondary" aria-label="Product information"><ScentEditorial category={selected.category}/><div className="sv-product-specs"><h2>Fragrance details</h2>{sellableSizes(selected).length>1&&<details className="sv-compare" key={"packs:"+selected.code}>
+{missingPack&&<p role="status">This pack is no longer listed. Select another size to continue.</p>}{!missingPack&&publicPrice(selected,size)===null&&<p className="sv-price-unavailable" role="status">Price not yet available. This item cannot be ordered online until pricing is enabled.</p>}{publicPrice(selected,size)!==null&&<>{selected.trackInventory===true&&selected.availability?.[size]===true?<><ProductDeliveryCheck key={selected.code} shippingPolicy={storeConfig?.policies?.shipping} question={questionLink(selected.code,size)} subtotal={(publicPrice(selected,size)??0)*Math.min(productQty,Math.max(0,modalRemaining))}>
+ {({blocked,checking,changePin})=><>
+ <div className="sv-product-quantity-row"><div className="sv-product-quantity"><span id="sv-product-qty-label">Quantity</span><div className="sv-quantity-stepper" role="group" aria-labelledby="sv-product-qty-label"><button type="button" aria-label="Decrease product quantity" disabled={productQty<=1||modalRemaining<1} onClick={()=>setProductQty(q=>Math.max(1,q-1))}>−</button><output aria-live="polite">{Math.min(productQty,Math.max(1,modalRemaining))}</output><button type="button" aria-label="Increase product quantity" disabled={productQty>=modalRemaining} onClick={()=>setProductQty(q=>Math.min(modalRemaining,q+1))}>+</button></div></div>{modalRemaining>0&&<p className="sv-product-total"><span>Item total</span><strong>{currency(publicPrice(selected,size)*Math.min(productQty,modalRemaining))}</strong></p>}</div>{modalRemaining>0?<><div className="sv-product-purchase-actions sv-purchase-dock"><div className="sv-dock-summary"><span>{size} · Qty {Math.min(productQty,modalRemaining)}</span><strong>{currency(publicPrice(selected,size)*Math.min(productQty,modalRemaining))}</strong></div><button className="outline" type="button" onClick={()=>addToCart(false)} disabled={productQty>modalRemaining}>Add {Math.min(productQty,modalRemaining)} to bag</button>
+ {blocked?<button type="button" className="btn" aria-describedby="product-pin-result" onClick={changePin}>Change PIN</button>:
+  <button className="btn" type="button" onClick={()=>addToCart(true)} disabled={checking||productQty>modalRemaining}>Buy now</button>}
+ </div>{existingModalLine&&<p className="sv-product-bag-notice" role="status">{existingModalLine.quantity} in your shopping bag · <a href="#cart">View bag</a></p>}</>:<p className="form-error" role="status">No additional units can be added. Review your shopping bag or available stock.</p>}
+ </>}
+ </ProductDeliveryCheck></>:<p className="form-error" role="status">This size is currently unavailable for online COD checkout.</p>}</>}</div><section className="sv-product-secondary" aria-label="Product information"><ScentEditorial category={selected.category}/><div className="sv-product-specs"><h2>Fragrance details</h2>{sellableSizes(selected).length>1&&<details className="sv-compare" key={"packs:"+selected.code}>
  <summary>Compare available packs</summary>
  <table aria-label="Available pack prices"><thead><tr><th>Pack</th><th>Price</th><th>Unit price</th></tr></thead>
  <tbody>{sellableSizes(selected).map(pack=>{

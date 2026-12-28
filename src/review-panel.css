@@ -5,3 +5,8 @@
 .sv-product-reviews a,.sv-review-card a{text-decoration:underline;text-underline-offset:3px}
 .sv-product-reviews :is(select,button,summary){min-height:44px}
 .sv-product-reviews textarea{box-sizing:border-box;width:100%;resize:vertical}
+
+.site .sv-review-card {min-width:0;overflow-wrap:anywhere}
+.site .sv-review-card > span {color:#825d22}
+.site .sv-review-card small {font-size:13px;color:#465f50}
+.site .sv-review-card small a {display:inline-flex;align-items:center;min-height:44px;color:#173f30}

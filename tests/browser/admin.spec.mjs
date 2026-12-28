@@ -176,6 +176,7 @@ test('Phase 44: delivery editor counts default and PIN-specific estimates separa
  const editor=page.getByRole('group',{name:'Delivery area editor'});
  await expect(editor).toContainText('1 of 2 PINs have delivery estimates');
  await expect(editor).toContainText('201307 · Location missing · No estimate');
+ await expect(editor).toContainText('general shipping guidance');
  const defaults=page.locator('.sv-commerce-grid > label');
  await defaults.filter({hasText:'Minimum calendar days'}).locator('input').fill('2');
  await defaults.filter({hasText:'Maximum calendar days'}).locator('input').fill('4');

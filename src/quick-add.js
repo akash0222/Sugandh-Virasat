@@ -19,9 +19,22 @@ export function quickAddRemaining(product,size,cart,{maxUnits=30,maxLines=20}={}
   (product.maxOrderQuantity?.[size]??0)-(row?.quantity||0)));
 }
 
+// Preserve catalogue order for ties. A missing explicit choice is never replaced.
+export function lowestPack(product,{pack="",minPrice="",maxPrice=""}={}){
+ const prices=product?.prices;
+ let best="";
+ for(const size of sellableSizes(product)){
+  const price=prices[size];
+  if((pack&&size!==pack)||!Number.isFinite(price))continue;
+  if((minPrice!==""&&price<Number(minPrice))||(maxPrice!==""&&price>Number(maxPrice)))continue;
+  if(!best||price<prices[best])best=size;
+ }
+ return best;
+}
+
 // Never substitute another bottle when a previously selected variant has gone away.
 export function detailSize(product,requested){
  if(!product)return "";
  if(requested)return product.sizes?.includes(requested)?requested:"";
- return sellableSizes(product)[0]||product.sizes?.[0]||"";
+ return lowestPack(product)||product.sizes?.[0]||"";
 }
