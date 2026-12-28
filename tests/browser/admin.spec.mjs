@@ -462,3 +462,74 @@ test('module search clears before drawer close and Enter opens a unique allowed 
  await expect(page.getByRole('heading',{name:'COD order management'})).toBeVisible();
  await expect(toggle).toHaveAttribute('aria-expanded','false');
 });
+
+test('an unconfirmed coupon stays editable until deliberately discarded',async({page})=>{
+ const writes=await setup(page);
+ await nav(page,'Coupons & Discounts');
+ await page.route('**/api/admin/coupons',r=>r.request().method()==='POST'?r.fulfill({json:{ok:false}}):r.fallback());
+ const code=page.getByLabel('Coupon code');
+ await code.fill('WINTER10');
+ await page.getByLabel('Starts',{exact:true}).fill('2026-12-24T09:00');
+ await page.getByLabel('Expires',{exact:true}).fill('2027-12-24T09:00');
+ await page.getByRole('button',{name:'Create coupon'}).click();
+ await expect(page.getByRole('alert')).toContainText('Could not confirm');
+ await expect(code).toHaveValue('WINTER10');
+ await page.getByRole('button',{name:'Refresh',exact:true}).click();
+ await expect(page.getByText('Unsaved coupon',{exact:true})).toBeVisible();
+ const stay=page.waitForEvent('dialog').then(d=>d.dismiss());
+ await changeModule(page,'Products');await stay;
+ await expect(code).toHaveValue('WINTER10');
+ const leave=page.waitForEvent('dialog').then(d=>d.accept());
+ await changeModule(page,'Products');await leave;
+ await expect(page.getByRole('button',{name:/Add product/})).toBeVisible();
+ expect(writes).toEqual([]);
+});
+
+test('dispatch draft survives filtering, paging and failed saves and clears after confirmation',async({page})=>{
+ await setup(page);
+ let saves=0;
+ const order={id:'507f1f77bcf86cd799439011',name:'Dispatch Fixture',status:'Confirmed',createdAt:revision,total:200,items:[]};
+ await page.route('**/api/admin/orders?*',r=>{
+  const p=new URL(r.request().url()).searchParams;
+  const number=Number(p.get('page'));
+  const found=number===1&&p.get('status')!=='New';
+  const items=found?[order]:[];
+  return r.fulfill({json:{page:number,items,total:p.get('status')==='New'?0:26}});
+ });
+ await page.route('**/api/admin/orders/*/dispatch',r=>{
+  if(++saves===1)return r.fulfill({status:503,json:{error:'Temporary failure'}});
+  order.dispatch=r.request().postDataJSON();
+  return r.fulfill({json:{ok:true,dispatch:order.dispatch}});
+ });
+ await nav(page,'Orders');
+ await page.getByRole('button',{name:'View order details'}).click();
+ await page.getByRole('button',{name:'Edit dispatch'}).click();
+ const courier=page.getByLabel('Courier (optional)',{exact:true});
+ await courier.fill('Sample Courier');
+ await expect(page.getByLabel('Update order status')).toBeDisabled();
+ const filter=page.getByLabel('Filter order status');
+ await filter.selectOption('New');
+ await expect(page.locator('.sv-order-card')).toHaveCount(0);
+ await filter.selectOption('All');
+ await expect(courier).toHaveValue('Sample Courier');
+ await page.locator('.sv-record-controls').getByRole('button',{name:'Next'}).click();
+ await expect(page.locator('.sv-order-card')).toHaveCount(0);
+ await page.locator('.sv-record-controls').getByRole('button',{name:'Previous'}).click();
+ await expect(courier).toHaveValue('Sample Courier');
+ const stay=page.waitForEvent('dialog').then(d=>d.dismiss());
+ await changeModule(page,'Products');await stay;
+ await expect(courier).toHaveValue('Sample Courier');
+ const cancel=page.waitForEvent('dialog').then(d=>d.dismiss());
+ await page.locator('.sv-dispatch-form').getByRole('button',{name:'Cancel'}).click();await cancel;
+ const save=page.getByRole('button',{name:'Save dispatch details'});
+ await save.click();
+ await expect(page.getByText('Temporary failure')).toBeVisible();
+ await expect(courier).toHaveValue('Sample Courier');
+ await save.click();
+ await expect(page.getByText('Dispatch details updated')).toBeVisible();
+ await expect(courier).toHaveCount(0);
+ await expect(page.getByLabel('Update order status')).toBeEnabled();
+ await changeModule(page,'Products');
+ await expect(page.getByRole('button',{name:/Add product/})).toBeVisible();
+ expect(saves).toBe(2);
+});

@@ -1,6 +1,6 @@
 import {observeVisit} from "./field-performance.jsx";
 import {lifestyleConcept,storefrontMedia,searchThumbnail} from "./catalogue-media.js";
-import {localImageProps} from "./responsive-images.js";
+import {defaults,shopHash,readShopFilters} from "./shop-filters.js";
 import photoManifest from "../public/products/manifest.json";
 import {unitPrice,bestPack} from "./pack-units.js";
 import {pageMeta,updateHead} from "./page-meta.js";
@@ -12,6 +12,8 @@ import {isPlaceholder} from "../api/policy-text.js";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import{createRoot}from"react-dom/client";
 const MeasurementChoice=React.lazy(()=>import("./MeasurementChoice.jsx"));
+const ShopCollection=React.lazy(()=>import("./ShopCollection.jsx"));
+const Packaging=React.lazy(()=>import("./Packaging.jsx"));
 const Admin=React.lazy(()=>import("./Admin.jsx"));
 const CartCheckout=React.lazy(()=>import("./CartCheckout.jsx"));
 import {validateCart,addCartQuantity,MAX_CART_UNITS,MAX_CART_LINES,cartUnits} from "./cart-utils.js";
@@ -26,7 +28,7 @@ function DeferredReviews({children,reserve=false}){
 const OrderTracking=React.lazy(()=>import("./OrderTracking.jsx"));
 const MyOrders=React.lazy(()=>import("./MyOrders.jsx"));
 const CustomerAccount=React.lazy(()=>import("./CustomerAccount.jsx"));
-import {discoverProducts,availableForCOD,visibleStartingPrice,matchesCategory} from "./catalogue-discovery.js";
+import {availableForCOD,visibleStartingPrice,matchesCategory} from "./catalogue-discovery.js";
 import {sanitizeCodes,toggleWishlist,recordView,resolveCodes,RECENT_LIMIT} from "./customer-collections.js";
 import {Campaign,Categories,ShopCard} from "./CompactShop.jsx";
 import "./style.css";
@@ -49,27 +51,12 @@ class RouteBoundary extends React.Component {
 }
 
 const names=["Gulab-e-Shahi","Mogra Mehfil","Mitti Ki Khushboo","Khus-e-Bahar","Chandan Amrit","Oud-e-Sultan","Musk Safed","Shahi Shamama","Kesar Mahal","Kewra Noor"];
-const families=["All","Attar","Floral","Earthy","Woody","Musk","Spiced","Rose Water","Dhoop Batti","Agarbatti"];
 const familyDetails=[["Attar","Traditional perfume oils","❦"],["Floral","Petals & blossoms","✿"],["Earthy","Rain & rooted notes","◈"],["Woody","Warm & profound","♧"],["Musk","Soft & delicate","◇"],["Spiced","Warm & expressive","✧"],["Rose Water","Rose water","✿"],["Dhoop Batti","Traditional dhoop","♨"],["Agarbatti","Incense sticks","✧"]];
 
 const currency=value=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2}).format(value);
 const publicPrice=(p,size)=>p?.showPrice===true&&typeof p.prices?.[size]==="number"&&p.prices[size]>0?p.prices[size]:null;
 const startingPrice=p=>{const available=(p.sizes||[]).map(sz=>publicPrice(p,sz)).filter(v=>v!==null);return available.length?Math.min(...available):null;};
 import {Bottle,ProductVisual} from "./ProductVisual.jsx";
-function CollectionVisual({variant,photoCodes,priority=false}){
- const has=(code)=>photoCodes.includes(code);
- const photo=(code,label,primary=false)=>has(code)?<img src={"/products/"+code+".webp"} alt={label} {...localImageProps("/products/"+code+".webp","(max-width: 800px) 30vw, 220px")} loading={priority?"eager":"lazy"} fetchPriority={priority&&primary?"high":"auto"} decoding="async"/>:null;
- if(variant==="classic")return <div className="collection-visual collection-classic" role="img" aria-label="Illustrative classic attar collection featuring three golden-capped glass bottles">
-  <div className="classic-vials">{["SV-001","SV-002","SV-010"].map((code,i)=><div className={"classic-vial classic-vial-"+i} key={code}>{photo(code,"Classic attar bottle concept",i===1)||<span className="vial-fallback">❦</span>}</div>)}</div><span className="collection-watermark">CLASSIC</span>
- </div>;
- if(variant==="heritage")return <div className="collection-visual collection-heritage" role="img" aria-label="Illustrative carved wooden presentation case with an attar bottle">
-  <div className="wooden-case"><div className="wooden-arch">❦</div><span>SUGANDH<br/>VIRASAT</span></div><div className="heritage-vial">{photo("SV-003","Mitti Ki Khushboo attar concept")||<span className="vial-fallback">❦</span>}</div>
- </div>;
- if(variant==="royal")return <div className="collection-visual collection-royal">{photo("SV-006","Oud-e-Sultan ornamental amber attar concept")||<span className="vial-fallback">❦</span>}<span className="royal-gilt">ROYAL SIGNATURE</span></div>;
- return <div className="collection-visual collection-gift" role="img" aria-label="Illustrative gift presentation case containing five attar fragrance bottles">
- <div className="gift-lid"><span>❦</span><strong>SUGANDH VIRASAT</strong><small>HERITAGE FRAGRANCES</small></div><div className="gift-tray">{["SV-001","SV-002","SV-003","SV-006","SV-009"].map(code=><div className="gift-vial" key={code}>{photo(code,code+" gift bottle concept")||<span className="vial-fallback">❦</span>}</div>)}</div>
- </div>;
-}
 // Original editorial mood imagery. These scenes do not identify actual products,
  // ingredients, packaging or manufacturing facilities.
 const editorialScent={
@@ -182,6 +169,7 @@ function ShareProduct({code}){
 function App(){
 const [route,setRoute]=useState(()=>readRoute(location));
 const page=route.page;
+const adminExit=useRef(null);
 const measured=useRef(false);
 useEffect(()=>{
  if(measured.current)return;
@@ -211,15 +199,16 @@ const [recent,setRecent]=useState(()=>{try{return sanitizeCodes(JSON.parse(local
 React.useLayoutEffect(()=>{try{localStorage.setItem("sv_wishlist",JSON.stringify(wishlist))}catch{}},[wishlist]);
 useEffect(()=>{try{localStorage.setItem("sv_recent",JSON.stringify(recent))}catch{}},[recent]);
 useEffect(()=>{const sync=()=>{try{setWishlist(sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]")))}catch{}};window.addEventListener("sv-wishlist-sync",sync);return()=>window.removeEventListener("sv-wishlist-sync",sync)},[]);
-const [packFilter,setPackFilter]=useState("");
-const [sort,setSort]=useState("default"),[codOnly,setCodOnly]=useState(false),[minPrice,setMinPrice]=useState(""),[maxPrice,setMaxPrice]=useState("");
+const [filters,setFilters]=useState(()=>readShopFilters(location));
+const {category,search,pack:packFilter}=filters;
+const lastUrl=useRef("");
 const [bestSellerCodes,setBestSellerCodes]=useState([]);
 const [businessInfo,setBusinessInfo]=useState(null);
 const [homeContent,setHomeContent]=useState({announcement:{enabled:false,text:""},banners:[]});
 useEffect(()=>{let live=true;fetch("/api/storefront/business",{cache:"default",credentials:"omit",priority:"low"}).then(r=>r.ok?r.json():null).then(d=>{if(live&&d?.categories)setBusinessInfo(d)}).catch(()=>{});return()=>{live=false}},[]);
 
 const [storeConfig,setStoreConfig]=useState(null),[storeConfigState,setStoreConfigState]=useState("loading"),[catalogueAttempt,setCatalogueAttempt]=useState(0);
-const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[category,setCategory]=useState("All"),[search,setSearch]=useState(""),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
+const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
 
 const packOptions=useMemo(()=>[...new Set(products.flatMap(sellableSizes))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})),[products]);
 const activePack=packOptions.includes(packFilter)?packFilter:"";
@@ -244,8 +233,21 @@ useEffect(()=>{
  document.addEventListener("visibilitychange",refresh);
  return()=>{controller.abort();clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
 },[page==="home",page==="admin"]);
-const filtersActive=category!=="All"||search.trim()!==""||sort!=="default"||!!activePack||codOnly||minPrice!==""||maxPrice!=="";
-function resetCatalogueFilters(){setPackFilter("");setCategory("All");setSearch("");setSort("default");setCodOnly(false);setMinPrice("");setMaxPrice("")}
+function updateFilters(next){
+ setFilters(next);
+ if(page!=="shop"||readRoute(location).page!=="shop")return;
+ // Replace rather than pushing an entry for every keystroke.
+ const target="/"+shopHash(next);
+ history.replaceState(history.state,"",target);
+ lastUrl.current=location.href;
+}
+function resetCatalogueFilters(){updateFilters(defaults)}
+function openShop(selection){
+ const next={...defaults,...selection};
+ if(page==="shop")updateFilters(next);
+ else location.hash=shopHash(next);
+ setMenu(false);window.scrollTo(0,0);
+}
 useEffect(()=>{try{sessionStorage.setItem("sv_cart",JSON.stringify(validateCart(cart)))}catch{}},[cart]);
 
 const selected=page==="product"?products.find(p=>p.code===route.code):null;
@@ -253,18 +255,25 @@ const size=detailSize(selected,route.pack);
 const missingPack=Boolean(selected&&route.pack&&!size);
 function setSize(pack){
  history.replaceState(history.state,"",productPath(selected.code,pack));
+ lastUrl.current=location.href;
  setRoute(current=>({...current,pack}));
 }
 useEffect(()=>{
- let last="";
  function navigate(){
+  const last=lastUrl.current;
   if(last===location.href)return;
   const next=readRoute(location);
+  // Hash changes and browser Back do not trigger beforeunload.
+  if(last&&next.page!=="admin"&&adminExit.current&&!adminExit.current()){
+   history.pushState(history.state,"",last);
+   return;
+  }
   const pendingStyles=window.svRouteStyles?.ensure(next.page);
   if(pendingStyles){const intended=location.href;pendingStyles.then(()=>{if(location.href===intended)navigate()},()=>{if(location.href===intended)location.reload()});return;}
   if(next.page==="product"&&next.code&&location.hash)history.replaceState(history.state,"",productPath(next.code,next.pack));
-  else if(next.page!=="product"&&location.pathname.startsWith("/product/"))history.replaceState(history.state,"","/"+location.hash);
-  const lastNavigation=last;last=location.href;
+  else if(next.page!=="product"&&location.hash&&location.pathname!=="/")history.replaceState(history.state,"","/"+location.hash);
+  const lastNavigation=last;lastUrl.current=location.href;
+  if(next.page==="shop")setFilters(readShopFilters(location));
   setMenu(false);
   document.querySelectorAll("#public-nav details[open]").forEach(d=>d.open=false);
   setRoute(next);
@@ -302,8 +311,6 @@ useEffect(()=>{
 useEffect(()=>{let active=true;setCatalogueState(previous=>previous==="ready"?"ready":"loading");requestCatalogue().then(json=>{if(active&&Array.isArray(json?.items)){setProducts(json.items.map((p,i)=>({...p,...storefrontMedia(p),notes:productNotes(p),i})));setCatalogueState("ready")}else if(active){setCatalogueState(previous=>previous==="ready"?"ready":"offline")}}).catch(()=>{if(active)setCatalogueState(previous=>previous==="ready"?"ready":"offline")});return()=>{active=false}},[catalogueAttempt]);
 useEffect(()=>{let alive=true;readStorefront("/api/storefront-config").then(data=>{if(alive){setStoreConfig(data);setStoreConfigState("ready")}}).catch(()=>{if(alive)setStoreConfigState("offline")});return()=>{alive=false}},[]);
 useEffect(()=>{let active=true;fetch("/api/storefront/bestsellers",{cache:"default",credentials:"omit",priority:"low"}).then(r=>r.ok?r.json():{codes:[]}).then(data=>{if(active)setBestSellerCodes(Array.isArray(data.codes)?data.codes:[])}).catch(()=>{});return()=>{active=false}},[]);
-const invalidRange=[minPrice,maxPrice].some(v=>v!==""&&(Number(v)<0||Number(v)>10000000))||(minPrice!==""&&maxPrice!==""&&Number(maxPrice)<Number(minPrice));
-const filtered=useMemo(()=>discoverProducts(products,{pack:activePack,category,search,sort,codOnly,minPrice,maxPrice}),[products,activePack,category,search,sort,codOnly,minPrice,maxPrice]);
 const activeBanners=(homeContent.banners||[]).filter(b=>b.enabled&&b.title);
 const [compact,setCompact]=useState(false);
 useEffect(()=>{
@@ -356,7 +363,7 @@ function addToCart(goToCheckout=false){
 }
 const {phone,email,tel,wa}=supportContacts(businessInfo?.profile);
 const policy=storeConfig?.policies?.[page==="shipping-policy"?"shipping":page==="return-policy"?"returns":"privacy"];
-function shopFamily(family){resetCatalogueFilters();setCategory(family);location.hash="shop";window.scrollTo(0,0)}
+function shopFamily(category){openShop({category})}
 function quickAdd(p,variant){
  const available=quickAddRemaining(p,variant,cart,{maxUnits:MAX_CART_UNITS,maxLines:MAX_CART_LINES});
  if(available<1)return;
@@ -399,7 +406,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
  const main=document.getElementById("sv-main");
  main.focus({preventScroll:true});
  main.scrollIntoView({block:"start"});
-}}>Skip to main content</button>{storeConfig?.orderMode==="testing"?<div className="top" role="status">Testing only · Orders will not be shipped</div>:homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home"><img className="brand-icon" src="/favicon.svg?v=sv1" alt="" width="30" height="40" style={{width:"0.81em",height:"1.08em",flexShrink:0}}/><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} setQuery={setSearch} choose={p=>{setMenu(false);choose(p)}} submit={()=>{resetCatalogueFilters();setSearch(search.trim());setMenu(false);location.hash="shop";window.scrollTo(0,0)}}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+(wishlist.length===1?" saved product":" saved products")} title="Wishlist"><Icon name="heart"/> <span className="sv-header-label">Wishlist</span><span className="sv-header-count">{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+(cartUnits(cart)===1?" unit":" units")} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span className="sv-header-label">Bag</span><span className="sv-header-count">{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
+}}>Skip to main content</button>{storeConfig?.orderMode==="testing"?<div className="top" role="status">Testing only · Orders will not be shipped</div>:homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home"><img className="brand-icon" src="/favicon.svg?v=sv1" alt="" width="30" height="40" style={{width:"0.81em",height:"1.08em",flexShrink:0}}/><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} setQuery={search=>updateFilters({...filters,search})} choose={p=>{setMenu(false);choose(p)}} submit={()=>openShop({search:search.trim()})}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+(wishlist.length===1?" saved product":" saved products")} title="Wishlist"><Icon name="heart"/> <span className="sv-header-label">Wishlist</span><span className="sv-header-count">{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+(cartUnits(cart)===1?" unit":" units")} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span className="sv-header-label">Bag</span><span className="sv-header-count">{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
  const details=e.target.closest("details");
  e.currentTarget.querySelectorAll("details[open]").forEach(d=>{if(d!==details||e.target.closest("a"))d.open=false});
  if(e.target.closest("a"))setMenu(false);
@@ -408,7 +415,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
 {loadingCatalogue&&slowStart&&["shop","product","home","wishlist","cart","gallery"].includes(page)&&<p role="status" style={{textAlign:"center",padding:"12px 16px",background:"#faf5e9",color:"#204537"}}>Still loading the collection. This can take a minute. You can stay on this page.</p>}
 <RouteBoundary key={page}><React.Suspense fallback={<p role="status" className="section-block">Loading page…</p>}>
 {["shipping-policy","return-policy","privacy-policy"].includes(page)&&<section className="section-block sv-public-policy"><div className="page-heading"><h1>{page==="shipping-policy"?"Shipping & Delivery":page==="return-policy"?"Returns & Cancellations":"Privacy"} <em>Policy</em></h1></div><article>{policy&&!isPlaceholder(policy)?<p>{policy}</p>:<p>{storeConfigState==="loading"?"Loading policy details…":storeConfigState==="offline"?"Policy details are temporarily unavailable. Please contact us for current terms.":"This policy has not yet been published."}</p>}{(!policy||isPlaceholder(policy))&&storeConfigState!=="loading"&&<p>{page==="shipping-policy"?"Check your PIN on the product page for delivery coverage and charges. Contact us for dispatch timing.":page==="return-policy"?"Before ordering, ask us about cancellation deadlines, return eligibility and refunds.":"Contact us about how your information is used before sharing personal details."}</p>}</article>{page==="privacy-policy"&&<MeasurementChoice/>}<a className="outline" href="#contact">Contact us ↗</a></section>}
-{page==="admin"&&<Admin testing={storeConfig?.orderMode==="testing"}/>}
+{page==="admin"&&<Admin exitGuard={adminExit} testing={storeConfig?.orderMode==="testing"}/>}
 {page==="track-order"&&<OrderTracking/>}
 {page==="my-orders"&&<MyOrders/>}
 {page==="account"&&<CustomerAccount checkout={Boolean(cart.length&&checkoutPending())} onSignedIn={()=>{
@@ -440,21 +447,11 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {products.length>0&&<DeferredReviews><ReviewHighlights products={products}/></DeferredReviews>}
 <section className="sv-retail-editorial"><div className="sv-retail-editorial-art sv-editorial-collection"><CloudCampaignMedia kind="heritage"><img src="/campaign/atelier-heritage.webp" {...(import.meta.env.PROD?{srcSet:"/campaign/atelier-heritage-480.webp 480w, /campaign/atelier-heritage-768.webp 768w, /campaign/atelier-heritage.webp 1120w",sizes:"(max-width:800px) 92vw, 48vw"}:{})} fetchPriority="low" width="1120" height="747" alt="Illustrative Indian fragrance workshop with copper distillation vessels and fresh roses" loading="lazy" decoding="async"/></CloudCampaignMedia></div><div className="sv-palace-story-copy"><h2>Our Kannauj heritage</h2><p>From rose petals to the scent of rain on earth, discover how Kannauj’s attar tradition inspires our fragrances.</p><a href="#about" className="text-link">Our story →</a></div></section>
 </>}
-{page==="shop"&&<section className="section-block collection-page sv-luxury-shop"><div className={"page-heading"+(editorialScent[category]?" sv-collection-heading":"")}><div><h1>{category==="All"?<>Discover your <em>signature.</em></>:<>{category==="Rose Water"?"Gulab Jal":category} <em>collection.</em></>}</h1><p>{category==="All"?"Attars, rose water and incense.":familyDetails.find(f=>f[0]===category)?.[1]}</p></div>{editorialScent[category]&&<figure><img src={editorialPath(editorialScent[category].image)} {...editorialImageProps(editorialScent[category].image,"(max-width:700px) 90vw, 35vw")} alt={category+" — illustrative collection imagery"} loading="lazy" decoding="async"/></figure>}</div><div className="collection-tools"><CategoryRail category={category} setCategory={setCategory}/><label className="catalogue-sort">Sort by <select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}><option value="default">Catalogue order</option><option value="featured">Featured first</option><option value="name">Name A–Z</option><option value="price-asc">Price: Low to high</option><option value="price-desc">Price: High to low</option></select></label><details className="sv-refine-filters"><summary>Refine results{(activePack||codOnly||minPrice!==""||maxPrice!=="")&&<span className="sv-refine-active">Active · {Number(!!activePack)+Number(codOnly)+Number(minPrice!=="")+Number(maxPrice!=="")}</span>}</summary><div className="sv-refine-fields">
- {packOptions.length>0&&<label className="catalogue-sort">Available pack <select aria-label="Available pack" value={activePack} onChange={e=>setPackFilter(e.target.value)}><option value="">All sizes</option>{packOptions.map(size=><option key={size}>{size}</option>)}</select></label>}
- <label className="catalogue-cod-filter"><input type="checkbox" checked={codOnly} onChange={e=>setCodOnly(e.target.checked)}/> Available for COD</label><div className="sv-price-range" role="group" aria-label={activePack?activePack+" price range":"Starting price range"}><label>From ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/></label><label>To ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="Any" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/></label></div></div></details></div>
-{filtersActive&&<div className="sv-applied" role="group" aria-label="Applied filters">
- {search.trim()&&<button type="button" onClick={()=>setSearch("")} aria-label="Remove search filter">Search “{search.trim()}” ×</button>}
- {category!=="All"&&<button type="button" onClick={()=>setCategory("All")} aria-label="Remove category filter">{category==="Rose Water"?"Gulab Jal":category} ×</button>}
- {sort!=="default"&&<button type="button" onClick={()=>setSort("default")} aria-label="Reset sort order">{{featured:"Featured first",name:"Name A–Z","price-asc":"Lowest price first","price-desc":"Highest price first"}[sort]} ×</button>}
- {activePack&&<button type="button" onClick={()=>setPackFilter("")} aria-label="Remove pack filter">{activePack} ×</button>}
- {codOnly&&<button type="button" onClick={()=>setCodOnly(false)} aria-label="Remove COD filter">COD available ×</button>}
- {minPrice!==""&&<button type="button" onClick={()=>setMinPrice("")} aria-label="Remove minimum price">From ₹{minPrice} ×</button>}
- {maxPrice!==""&&<button type="button" onClick={()=>setMaxPrice("")} aria-label="Remove maximum price">To ₹{maxPrice} ×</button>}
-</div>}
-{invalidRange&&<p id="sv-price-error" className="form-error" role="alert">Enter prices between ₹0 and ₹10,000,000 with the maximum at least as high as the minimum.</p>}<div className="sv-catalogue-results"><p className="result-count" aria-live="polite">{loadingCatalogue?"Loading products…":offlineCatalogue?"The product catalogue is temporarily unavailable. Please try again shortly.":invalidRange?"Correct the price range to view products.":`${filtered.length} ${filtered.length===1?"product":"products"} found`}</p>{filtersActive&&<button type="button" className="sv-reset-catalogue" onClick={resetCatalogueFilters} aria-label="Reset catalogue filters">Clear all filters ✕</button>}</div>{loadingCatalogue?<div className="grid sv-skeleton-grid" aria-label="Loading products" role="status">{Array.from({length:8},(_,i)=><div className="sv-product-skeleton" key={i}><div/><span/><span/><span/></div>)}</div>:invalidRange?null:filtered.length?<div className="sv-tile-grid">{filtered.map(card)}</div>:<div className="empty-feature"><h2>{loadingCatalogue?"Loading products":offlineCatalogue?"Unable to load the catalogue":"No matching products"}</h2><p>{loadingCatalogue?"The latest products will appear here.":offlineCatalogue?"The server may be starting after inactivity. Retry loading, or contact us on WhatsApp.":"Try another product name, category or price range, or clear your filters."}</p>{offlineCatalogue&&<button className="btn" type="button" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry loading products ↻</button>}{!loadingCatalogue&&!offlineCatalogue&&<button className="outline" onClick={resetCatalogueFilters}>Clear filters</button>}</div>}</section>}
+{page==="shop"&&<ShopCollection filters={filters} update={updateFilters} resetCatalogueFilters={resetCatalogueFilters}
+ products={products} packOptions={packOptions} activePack={activePack} card={card} loadingCatalogue={loadingCatalogue} offlineCatalogue={offlineCatalogue}
+ retry={()=>setCatalogueAttempt(v=>v+1)} familyDetails={familyDetails} editorialScent={editorialScent} editorialPath={editorialPath} editorialImageProps={editorialImageProps}/>}
 {(page==="home"||page==="shop")&&recentlyViewed.length>0&&<section className="section-block sv-recent-section"><div className="section-intro"><div><h2>Recently <em>viewed.</em></h2></div><button type="button" className="outline" onClick={clearRecent}>Clear history</button></div><p className="sv-recent-note">Your browsing history is saved only in this browser.</p><div className="sv-recent-horizontal" aria-label="Recently viewed products">{recentlyViewed.map(p=><button className="sv-recent-mini" type="button" key={p.code} onClick={()=>choose(p)}><span className="sv-recent-mini-photo"><ProductVisual imageSizes="83px" product={p} photoCodes={photoCodes}/></span><span className="sv-recent-mini-info"><small>{p.category}</small><strong>{p.name}</strong><span>{startingPrice(p)!==null?currency(startingPrice(p)):"Explore details"}</span></span></button>)}</div></section>}
-{page==="gallery"&&<section className="section-block"><div className="sv-atelier-collection-head"><div className="page-heading"><h1>Our <em>collections.</em></h1><p>Packaging concepts; actual packaging may differ.</p><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Shop fragrances →</a></div><figure><img src="/campaign/atelier-collection.webp" width="1000" height="1000" alt="Illustrative fragrance collection with attar, rose water and incense" loading="eager" decoding="async"/></figure></div><div className="collection-gallery">{[["Classic Collection","Clear glass and gold botanical detailing","classic"],["Heritage Collection","Carved wooden presentation box concept","heritage"],["Royal Signature","Ornamental amber glass and gold cap concept","royal"],["Luxury Gift Collection","Decorative multi-bottle gift box concept","gift"]].map(([name,description,variant])=><article className="gallery-card collection-card" key={name}><div className="gallery-media"><CollectionVisual variant={variant} photoCodes={photoCodes}/></div><div><h2>{name}</h2><p>{description}</p><a href={wa("Hello, I would like to enquire about "+name)} target="_blank" rel="noopener noreferrer">Enquire about this collection ↗</a></div></article>)}</div></section>}
+{page==="gallery"&&<Packaging photoCodes={photoCodes} wa={wa} resetCatalogueFilters={resetCatalogueFilters}/>}
 {page==="about"&&<><section className="about-hero sv-story-hero"><div><p className="eyebrow">THE STORY OF SUGANDH VIRASAT</p><h1>Rooted in tradition.<br/><em>Made to be remembered.</em></h1><p>“Sugandh” means fragrance, and “Virasat” means heritage. Together they express our inspiration: the enduring place of scent in Indian traditions.</p><a className="btn" href="#shop" onClick={resetCatalogueFilters}>Explore our fragrances</a></div><figure><img src={editorialPath("craft")} {...editorialImageProps("craft","(max-width:800px) 90vw, 48vw")} alt="Illustrative copper distillation vessels and rose petals" loading="eager" decoding="async"/><figcaption>Illustration, not our workshop.</figcaption></figure></section><section className="section-block two-column"><div><p className="eyebrow">OUR APPROACH</p><h2>Tradition meets <em>discovery.</em></h2></div><div><p>Our range is organised around fragrance personalities — the freshness of florals, grounding earth, comforting woods, delicate musks and expressive spices.</p><p>Browse our catalogue, explore different bottle sizes and reach out directly for personal, gifting or wholesale enquiries.</p><a className="btn" href="#shop">Discover fragrances ↗</a></div></section></>}
 {page==="contact"&&<section className="section-block contact-page"><div className="contact-intro"><h1>How can we <em>help?</em></h1><p>Whether you're exploring a fragrance, planning a gift, or enquiring about wholesale quantities, tell us what you have in mind.</p><div className="contact-method"><span>WHATSAPP & PHONE</span><a href={tel}>{phone}</a></div><div className="contact-method"><span>EMAIL</span><a href={"mailto:"+email}>{email}</a></div><a className="outline" href={wa("Hello, I would like to enquire about Sugandh Virasat fragrances.")} target="_blank" rel="noopener noreferrer">Continue on WhatsApp ↗</a></div><div className="contact-card"><h2>{route.productQuestion?"Product enquiries":"Send an enquiry"}</h2>{route.productQuestion&&loadingCatalogue?<p role="status">Loading product details…</p>:
  <EnquiryForm emailEnabled={storeConfig?.enquiryEmail===true} key={JSON.stringify(route)} products={products} productQuestion={route.productQuestion} initialCode={route.code} initialPack={route.pack}/>}</div></section>}
@@ -496,37 +493,3 @@ if(window.svRouteStyles){
   if(status){status.textContent="The storefront styles could not load. Please refresh the page.";status.setAttribute("role","alert")}
  });
 }else mount();
-
-
-
-function CategoryRail({category,setCategory}){
- const rail=useRef(null);
- const [edges,setEdges]=useState([false,false]);
- useEffect(()=>{
-  const el=rail.current;
-  function measure(){
-   const left=el.scrollLeft>1,right=el.scrollLeft+el.clientWidth<el.scrollWidth-1;
-   setEdges(old=>old[0]===left&&old[1]===right?old:[left,right]);
-  }
-  const observer=new ResizeObserver(measure);
-  observer.observe(el);
-  el.addEventListener("scroll",measure);
-  measure();
-  return ()=>{observer.disconnect();el.removeEventListener("scroll",measure)};
- },[]);
- useEffect(()=>{
-  const el=rail.current,active=el.querySelector('[aria-pressed=true]');
-  if(!active)return;
-  const box=active.getBoundingClientRect(),bounds=el.getBoundingClientRect();
-  if(box.left<bounds.left||box.right>bounds.right)el.scrollLeft+=box.left-bounds.left-(bounds.width-box.width)/2;
- },[category]);
- function move(direction){
-  const el=rail.current;
-  el.scrollBy({left:direction*el.clientWidth*.8,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
- }
- return <div className="sv-category-rail">
-  <button type="button" aria-label="Previous categories" disabled={!edges[0]} onClick={()=>move(-1)}>‹</button>
-  <div className="filter-pills" ref={rail} role="group" aria-label="Filter by product category">{families.map(f=><button type="button" key={f} className={category===f?"active":""} aria-pressed={category===f} onClick={()=>setCategory(f)}>{f}</button>)}</div>
-  <button type="button" aria-label="More categories" disabled={!edges[1]} onClick={()=>move(1)}>›</button>
- </div>;
-}

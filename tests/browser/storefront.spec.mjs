@@ -150,3 +150,24 @@ test('help and missing-page links work on compact and desktop screens',async({pa
  await page.getByRole('link',{name:'Track an order'}).click();
  await expect(page.getByLabel('Checkout phone number')).toBeVisible();
 });
+
+test('built HTML serves public metadata and a private noindex fallback before JS runs',async({request})=>{
+ const origin='https://sugandhvirasat.vercel.app';
+ const sitemap=await request.get('/sitemap.xml');
+ expect(sitemap.ok()).toBeTruthy();
+ const locations=[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]));
+ expect(locations).toHaveLength(8);
+ for(const {pathname} of locations){
+  const response=await request.get(pathname==='/'?'/':'/pages'+pathname+'.html');
+  expect(response.ok()).toBeTruthy();
+  const source=await response.text();
+  expect(source).toContain('rel="canonical" href="'+origin+pathname+'"');
+  expect(source).toContain('property="og:url" content="'+origin+pathname+'"');
+  expect(source).toContain('id="sv-intro"');
+  if(pathname!=='/')expect(source).toContain('id="sv-navigation-schema"');
+ }
+ const privatePage=await (await request.get('/pages/private.html')).text();
+ expect(privatePage).toContain('name="robots" content="noindex,nofollow"');
+ expect(privatePage).not.toContain('rel="canonical"');
+ expect(privatePage).not.toContain('property="og:url"');
+});

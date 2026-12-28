@@ -20,13 +20,27 @@ const draftFrom=o=>({
  estimatedDispatchDate:o.dispatch?.estimatedDispatchDate||"",
  courier:o.dispatch?.courier||"",trackingNumber:o.dispatch?.trackingNumber||"",trackingUrl:o.dispatch?.trackingUrl||""
 });
-function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
+function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail,pending,updateDraft}){
  const courierUrl=publicDispatch(order.dispatch)?.trackingUrl;
- const [expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(()=>draftFrom(order));
+ const [expanded,setExpanded]=useState(Boolean(pending)),[editing,setEditing]=useState(Boolean(pending));
+ const original=pending?.original||draftFrom(order);
+ const draft=pending?.draft||original;
+ const changed=!!pending&&JSON.stringify(draftFrom(order))!==JSON.stringify(original);
+ function setDraft(change){
+  const value=change(draft);
+  updateDraft(order.id,JSON.stringify(original)===JSON.stringify(value)?null:{original,draft:value});
+ }
+ function closeEditor(){
+  updateDraft(order.id,null);
+  setEditing(false);
+ }
+ function cancel(){
+  if(!pending||window.confirm("Discard unsaved dispatch changes for this order?"))closeEditor();
+ }
  const canEdit=order.cancellation?.status!=="Requested"&&["Confirmed","Packed","Shipped"].includes(order.status);
  const history=orderHistory(order);
  const wa=whatsappUrl({...order,dispatch:order.status==="Cancelled"?null:publicDispatch(order.dispatch)});
- function save(e){e.preventDefault();onDispatch(order.id,draft,()=>setEditing(false))}
+ function save(e){e.preventDefault();if(!disabled&&canEdit&&!changed&&pending)onDispatch(order.id,draft,closeEditor)}
  return <article className="sv-order-card">
   <div className="sv-order-card-top">
    <div className="sv-order-reference"><small>ORDER ENDING IN</small><strong>#{order.id.slice(-8).toUpperCase()}</strong><span>{dateTime(order.createdAt)}</span></div>
@@ -40,13 +54,14 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
   <div className="sv-order-controls">
    {order.cancellation?.status==="Requested"?<div className="sv-cancel-review">
     <strong>Cancellation requested · {dateTime(order.cancellation.requestedAt)}</strong>
-    <button className="sv-primary" disabled={disabled} onClick={()=>onStatus(order.id,"approveCancellation")}>Approve cancellation</button>
-    <button className="sv-secondary" disabled={disabled} onClick={()=>onStatus(order.id,"declineCancellation")}>Decline request</button>
+    <button className="sv-primary" disabled={disabled||!!pending} onClick={()=>onStatus(order.id,"approveCancellation")}>Approve cancellation</button>
+    <button className="sv-secondary" disabled={disabled||!!pending} onClick={()=>onStatus(order.id,"declineCancellation")}>Decline request</button>
    </div>:<label>Update order status
-    <select disabled={disabled} value={order.status} onChange={e=>onStatus(order.id,e.target.value)}>
+    <select disabled={disabled||!!pending} value={order.status} onChange={e=>onStatus(order.id,e.target.value)}>
      {[order.status,...(statusTransitions[order.status]||[])].map(s=><option key={s} value={s}>{s}</option>)}
     </select>
    </label>}
+   {pending&&<span className="sv-draft-status">Unsaved dispatch</span>}
    <button type="button" className="sv-secondary" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}>{expanded?"Hide details":"View order details"}</button>
    {["Confirmed","Packed","Shipped","Delivered"].includes(order.status)&&<a className="sv-secondary sv-invoice-action" href={"/api/admin/orders/"+order.id+"/invoice"} target="_blank" rel="noopener noreferrer">Print order copy ↗</a>}
    {wa&&<a className="sv-mini-action" href={wa} rel="noopener noreferrer" target="_blank" title="Opens a prepared message; you choose whether to send it">Message on WhatsApp ↗</a>}
@@ -65,13 +80,14 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
    <section><h3>Status history</h3><ol className="sv-admin-history">{history.map((entry,i)=><li key={i}><span>{entry.status}</span><time>{dateTime(entry.at)}</time></li>)}</ol>
     {history.length===1&&order.status!=="New"&&<p className="sv-order-legacy-note">Older status-change timestamps were not recorded. New changes will appear here.</p>}
    </section>
-   <section><div className="sv-order-section-head"><h3>Dispatch information</h3>{canEdit&&!editing&&<button type="button" className="sv-secondary" onClick={()=>{setDraft(draftFrom(order));setEditing(true)}}>Edit dispatch</button>}</div>
+   <section><div className="sv-order-section-head"><h3>Dispatch information</h3>{canEdit&&!editing&&<button type="button" className="sv-secondary" onClick={()=>setEditing(true)}>Edit dispatch</button>}</div>
     {editing?<form className="sv-dispatch-form" onSubmit={save}>
       <label>Estimated dispatch date (optional)<input type="date" disabled={disabled} value={draft.estimatedDispatchDate} onChange={e=>setDraft(v=>({...v,estimatedDispatchDate:e.target.value}))}/></label>
       <label>Courier (optional)<input maxLength={100} disabled={disabled} value={draft.courier} onChange={e=>setDraft(v=>({...v,courier:e.target.value}))} placeholder="Courier name"/></label>
-      <label>Tracking number (optional)<input maxLength={100} value={draft.trackingNumber} onChange={e=>setDraft(v=>({...v,trackingNumber:e.target.value}))}/></label>
+      <label>Tracking number (optional)<input disabled={disabled} maxLength={100} value={draft.trackingNumber} onChange={e=>setDraft(v=>({...v,trackingNumber:e.target.value}))}/></label>
       <label>Courier tracking URL (optional)<input type="url" maxLength={500} disabled={disabled} value={draft.trackingUrl} onChange={e=>setDraft(v=>({...v,trackingUrl:e.target.value}))} placeholder="https://..."/></label>
-      <div className="sv-form-actions"><button className="sv-primary" disabled={disabled}>Save dispatch details</button><button type="button" className="sv-secondary" disabled={disabled} onClick={()=>setEditing(false)}>Cancel</button></div>
+      {(changed||!canEdit)&&<p role="alert">This order has changed. Copy any edits you need, then cancel this draft and review the latest details.</p>}
+      <div className="sv-form-actions"><button className="sv-primary" disabled={disabled||!pending||changed||!canEdit}>Save dispatch details</button><button type="button" className="sv-secondary" disabled={disabled} onClick={cancel}>Cancel</button></div>
     </form>:<div className="sv-order-dispatch-values">
       <p>Expected dispatch: <strong>{order.dispatch?.estimatedDispatchDate||"Not provided"}</strong></p>
       <p>Courier: <strong>{order.dispatch?.courier||"Not provided"}</strong></p>
@@ -83,7 +99,21 @@ function OrderCard({order,disabled,onStatus,onDispatch,onRetryEmail}){
   </div>}
  </article>;
 }
-export default function AdminOrders({api,source,orders,busy,onStatus,onDispatch,onRetryEmail}){
+export default function AdminOrders({api,source,orders,busy,onStatus,onDispatch,onRetryEmail,guard}){
+ // The order list can unmount individual cards during search, paging or a retry.
+ // Keep draft fields only in memory, indexed by order, until a confirmed save or discard.
+ const [drafts,setDrafts]=useState(()=>new Map());
+ function updateDraft(id,entry){
+  setDrafts(previous=>{
+   const next=new Map(previous);
+   if(entry)next.set(id,entry);else next.delete(id);
+   return next;
+  });
+ }
+ React.useLayoutEffect(()=>{
+  guard.current=()=>({busy,dirty:drafts.size>0,label:"dispatch"});
+  return()=>{guard.current=null};
+ },[guard,busy,drafts.size]);
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("All");
  const visible=useMemo(()=>orders.filter(o=>(filter==="All"||o.status===filter||(filter==="Cancellation requests"&&o.cancellation?.status==="Requested"))&&[o.id,o.name,o.phone,...(o.items||[]).map(i=>i.name)].join(" ").toLowerCase().includes(query.toLowerCase().trim())),[orders,query,filter]);
  const records=usePages({rows:visible,source,kind:"orders",api,filters:{query,status:filter}});
@@ -98,8 +128,9 @@ export default function AdminOrders({api,source,orders,busy,onStatus,onDispatch,
   <div className="sv-panel">
    <div className="sv-panel-heading"><div><small>ORDER WORKSPACE</small><h2>Customer orders</h2></div></div>
    <div className="sv-filters"><label className="sv-search"><span>⌕</span><input type="search" aria-label="Search orders" value={query} placeholder="Order reference, customer or fragrance" onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter order status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All","Cancellation requests",...statuses].map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+   {drafts.size>0&&<p role="status" className="sv-draft-status">{drafts.size} unsaved dispatch {drafts.size===1?"draft":"drafts"}. Changes are kept while you browse orders.</p>}
    {records.controls}
-   {records.items.map(o=><OrderCard key={o.id} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch} onRetryEmail={onRetryEmail}/>)}{records.empty&&<p className="sv-empty">No orders match your search and filters.</p>}
+   {records.items.map(o=><OrderCard key={o.id} pending={drafts.get(o.id)} updateDraft={updateDraft} order={o} disabled={busy} onStatus={onStatus} onDispatch={onDispatch} onRetryEmail={onRetryEmail}/>)}{records.empty&&<p className="sv-empty">No orders match your search and filters.</p>}
   </div>
  </section>;
 }

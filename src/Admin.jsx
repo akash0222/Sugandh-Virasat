@@ -46,7 +46,7 @@ function AdminLogo({sidebar=false}){
  return <img src="/favicon.svg?v=sv1" className={sidebar?"sv-sidebar-logo":"sv-auth-logo"} width={sidebar?30:48} height={sidebar?40:64} alt={sidebar?"":"Sugandh Virasat"}/>;
 }
 
-export default function Admin({testing=false}){
+export default function Admin({testing=false,exitGuard}){
  const [authorized,setAuthorized]=useState(false),[checking,setChecking]=useState(true);
  const [adminRole,setAdminRole]=useState("owner"),[permittedSections,setPermittedSections]=useState(["overview"]);
  const [moduleQuery,setModuleQuery]=useState("");
@@ -133,13 +133,20 @@ export default function Admin({testing=false}){
  },[mobileMenu,authorized]);
  function confirmDiscard(){if(uploading)return false;
   const state=settingsGuard.current?.();
-  if(state?.busy){setError("Wait for the current save to finish before leaving.");return false}
-  if(state?.dirty)return window.confirm("Discard unsaved changes in this module?");
+  if(state?.busy||busy){setError("Wait for the current save to finish before leaving.");return false}
+  if(state?.dirty)return window.confirm(state.label?"Discard unsaved "+state.label+" changes?":"Discard unsaved changes in this module?");
   if(homeDirty)return window.confirm("Discard unsaved homepage changes?");return !isDraftDirty()||window.confirm("Discard unsaved product changes?")}
- useEffect(()=>{const warn=e=>{if(isDraftDirty()||settingsGuard.current?.().dirty){e.preventDefault();e.returnValue=""}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[draft,editing]);
- function visitStore(e){
-  if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&!confirmDiscard())e.preventDefault();
- }
+ React.useLayoutEffect(()=>{
+  exitGuard.current=confirmDiscard;
+  function warn(event){
+   const state=settingsGuard.current?.();
+   if(homeDirty||isDraftDirty()||state?.dirty||state?.busy||uploading||busy){
+    event.preventDefault();event.returnValue="";
+   }
+  }
+  window.addEventListener("beforeunload",warn);
+  return()=>{exitGuard.current=null;window.removeEventListener("beforeunload",warn)};
+ });
  function switchPage(value){
   if(!permittedSections.includes(value))return;
   setMobileMenu(false);
@@ -193,7 +200,11 @@ export default function Admin({testing=false}){
    await load();setMessage("Email accepted by the delivery service.");
   })
  }
- function saveDispatch(id,dispatch,done){act(async()=>{await api("/api/admin/orders/"+id+"/dispatch",{method:"PATCH",body:JSON.stringify(dispatch)});await load();done?.();setMessage("Dispatch details updated")})}
+ function saveDispatch(id,dispatch,done){act(async()=>{
+  const result=await api("/api/admin/orders/"+id+"/dispatch",{method:"PATCH",body:JSON.stringify(dispatch)});
+  if(result.ok!==true)throw Error("Could not confirm the dispatch update. Review the order before retrying.");
+  done?.();await load();setMessage("Dispatch details updated");
+ })}
  function signOut(){if(!confirmDiscard())return;act(async()=>{await api("/api/admin/logout",{method:"POST"});setAuthorized(false);setAdminRole("owner");setPermittedSections(["overview"]);latestLoad.current++;setOrderPage(null);setInbox(null);setProducts([]);setEnquiries([]);setOrders([]);setReportPeriod("30");setPassword("");setPage("overview")})}
  async function uploadImage(e){
   const files=Array.from(e.target.files||[]);
@@ -263,10 +274,10 @@ export default function Admin({testing=false}){
      }
     }} onChange={e=>setModuleQuery(e.target.value)}/></label>}
     <nav aria-label="Admin sections">{[["BUSINESS",["overview","sales","activity","storefront","coupons"]],["CATALOGUE & INVENTORY",["products","categories","commerce"]],["CUSTOMERS & ORDERS",["orders","returns","customers","enquiries","reviews"]],["SETTINGS",["business","staff"]]].map(([group,ids])=>[group,navItems.filter(([id,,label])=>ids.includes(id)&&permittedSections.includes(id)&&(sidebarCollapsed||label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))) ]).filter(([,links])=>links.length).map(([group,links])=><div className="sv-admin-nav-group" key={group}><span className="sv-admin-nav-heading">{group}</span>{links.map(([id,icon,label])=><button type="button" key={id} title={label} aria-label={label} aria-current={page===id?"page":undefined} className={page===id?"selected":""} onClick={()=>switchPage(id)}><span className="sv-nav-icon" aria-hidden="true">{icon}</span>{label}{((id==="enquiries"&&metrics.new>0)||(id==="orders"&&metrics.newOrders>0))&&<span className="sv-nav-count">{id==="orders"?metrics.newOrders:metrics.new}</span>}</button>)}</div>)}{!sidebarCollapsed&&moduleQuery.trim()&&!navItems.some(([id,,label])=>permittedSections.includes(id)&&label.toLowerCase().includes(moduleQuery.trim().toLowerCase()))&&<p className="sv-module-no-match" role="status">No matching modules</p>}</nav>
-    <div className="sv-sidebar-bottom"><a href="#home" onClick={visitStore}>↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>{testing?"Test checkout enabled":"Protected administration"}</small></div>
+    <div className="sv-sidebar-bottom"><a href="#home">↗ View public website</a><button onClick={signOut} disabled={busy||uploading}>⇥ Sign out</button><small>{testing?"Test checkout enabled":"Protected administration"}</small></div>
    </aside>
    <div className="sv-workspace">
-    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-controls="sv-admin-sidebar" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="categories"?"Categories":page==="business"?"Business Profile":page==="staff"?"Staff & Permissions":page==="coupons"?"Coupons & Discounts":page==="returns"?"Returns & Refunds":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions">{testing&&<span className="sv-testing-badge">Test mode</span>}<a href="#home" onClick={visitStore}>Visit website ↗</a><span className="sv-admin-role">{adminRole==="owner"?"Owner":adminRole.replace(/_/g," ")}</span></div></header>
+    <header className="sv-workspace-header"><button className="sv-mobile-nav" aria-label="Toggle admin navigation" aria-controls="sv-admin-sidebar" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?"✕":"☰"}</button><div className="sv-breadcrumb">Workspace <span>/</span> {page==="overview"?"Overview":page==="products"?"Product catalogue":page==="orders"?"Orders":page==="sales"?"Sales Insights":page==="customers"?"Customers":page==="storefront"?"Homepage Content":page==="reviews"?"Product Reviews":page==="categories"?"Categories":page==="business"?"Business Profile":page==="staff"?"Staff & Permissions":page==="coupons"?"Coupons & Discounts":page==="returns"?"Returns & Refunds":page==="activity"?"Activity Logs":page==="commerce"?"Inventory & Delivery":"Customer enquiries"}</div><div className="sv-header-actions">{testing&&<span className="sv-testing-badge">Test mode</span>}<a href="#home">Visit website ↗</a><span className="sv-admin-role">{adminRole==="owner"?"Owner":adminRole.replace(/_/g," ")}</span></div></header>
     <div className="sv-workspace-inner">
      {loadingIssues.length>0&&<div className="sv-alert error" role="alert"><strong>Some admin data could not load.</strong> Your login is still active. Other modules remain available. <button type="button" className="sv-secondary" disabled={busy} onClick={()=>act(load)}>Retry data loading</button><ul>{loadingIssues.map(item=><li key={item}>{item}</li>)}</ul></div>}
      {error&&<div className="sv-alert error" role="alert">{error}<button type="button" onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
@@ -296,7 +307,7 @@ export default function Admin({testing=false}){
      </>}
      <React.Suspense fallback={<p role="status" className="sv-muted">Loading administration module…</p>}>
      {page==="commerce"&&<CommerceAdmin guard={settingsGuard} products={products} onRefresh={load}/>}
-     {page==="orders"&&<AdminOrders api={api} source={orderPage} orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch} onRetryEmail={retryOrderEmail}/>}
+     {page==="orders"&&<AdminOrders guard={settingsGuard} api={api} source={orderPage} orders={orders} busy={busy} onStatus={changeOrderStatus} onDispatch={saveDispatch} onRetryEmail={retryOrderEmail}/>}
      {page==="sales"&&<SalesInsights period={reportPeriod} onPeriodChange={setReportPeriod}/>}
      {page==="activity"&&<AdminActivity/>}
      {page==="customers"&&<AdminCustomers/>}
@@ -305,7 +316,7 @@ export default function Admin({testing=false}){
      {page==="categories"&&<AdminBusinessSettings guard={settingsGuard} section="categories"/>}
      {page==="business"&&<AdminBusinessSettings guard={settingsGuard} section="business"/>}
      {page==="staff"&&adminRole==="owner"&&<AdminStaff/>}
-     {page==="coupons"&&adminRole==="owner"&&<AdminCoupons/>}
+     {page==="coupons"&&adminRole==="owner"&&<AdminCoupons guard={settingsGuard}/>}
      {page==="returns"&&adminRole==="owner"&&<AdminReturns/>}
      </React.Suspense>
      {page==="enquiries"&&<>

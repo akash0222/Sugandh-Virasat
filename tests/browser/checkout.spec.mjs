@@ -448,3 +448,33 @@ test('tracking explains a short reference before contacting the order API',async
  await expect(panel.getByRole('alert')).toContainText('full 24-character');
  expect(calls).toBe(0);
 });
+
+test('bag actions, labels and checkout controls fit narrow, landscape and wide screens',async({page})=>{
+ const orders=await setup(page);
+ await page.route('**/api/products',r=>r.fulfill({json:{items:[{...product,imageUrl:'/products/SV-001.webp',name:'Gulab-e-Shahi'}]}}));
+ await page.goto('/#cart');
+ await expect(page.locator('.sv-cart-line')).toContainText('Gulab-e-Shahi');
+ await address(page);
+ const line=page.locator('.sv-cart-line');
+ for(const [width,height] of [[320,640],[360,800],[390,844],[768,1024],[740,360],[1348,926]]){
+  await page.setViewportSize({width,height});
+  const geometry=await line.evaluate(el=>{
+   const rect=s=>el.querySelector(s).getBoundingClientRect();
+   const buttons=[...el.querySelectorAll('.sv-bag-actions>button')].map(b=>b.getBoundingClientRect());
+   const nav=[...document.querySelectorAll('.sv-mobile-bottom-nav>a')].filter(a=>a.offsetWidth);
+   return {inline:rect('.bag-item strong').left>=rect('.bag-picture').right,
+    height:buttons.every(b=>b.height>=44),paired:Math.abs(buttons[0].top-buttons[1].top)<2,
+    labels:nav.every(a=>parseFloat(getComputedStyle(a).fontSize)>=12&&a.offsetHeight>=44),
+    count:nav.length,overflow:document.documentElement.scrollWidth-innerWidth};
+  });
+  expect(geometry.overflow).toBeLessThanOrEqual(1);
+  expect(geometry).toMatchObject({inline:true,height:true,labels:true,count:width<=800?5:0});
+  if(width>=360)expect(geometry.paired).toBe(true);
+  await place(page).scrollIntoViewIfNeeded();
+  await expect(place(page)).toBeInViewport();
+ }
+ await page.setViewportSize({width:360,height:800});
+ await page.addStyleTag({content:'html{font-size:125% !important}'});
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ expect(orders).toHaveLength(0);
+});

@@ -472,3 +472,6 @@
  .sv-admin .sv-workspace .sv-page-title{gap:12px;flex-wrap:wrap}
  .sv-admin .sv-workspace .sv-page-title h1{font-size:clamp(23px,6vw,30px);line-height:1.18;text-wrap:balance}
 }
+
+.sv-admin .sv-draft-status{display:inline-block;max-width:100%;padding:7px 11px;background:#fbf1dc;color:#644615;border-left:3px solid #b08438;font:600 13px/1.5 system-ui;overflow-wrap:anywhere}
+.sv-admin .sv-dispatch-form [role=alert]{grid-column:1/-1;overflow-wrap:anywhere;color:#852b2b}
