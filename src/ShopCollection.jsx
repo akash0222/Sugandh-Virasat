@@ -25,7 +25,9 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  </figure>}</div>
  <div className="collection-tools">
  <CategoryRail category={category} setCategory={setCategory}/>
- <label className="catalogue-sort">Sort by <select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}>
+ <div className="sv-catalogue-results">
+ <p className="result-count" aria-live="polite">{loadingCatalogue?"Loading products…":offlineCatalogue?"The product catalogue is temporarily unavailable. Please try again shortly.":invalidRange?"Correct the price range to view products.":`${filtered.length} ${filtered.length===1?"product":"products"} found`}</p>{filtersActive&&<button type="button" className="sv-reset-catalogue" onClick={resetCatalogueFilters} aria-label="Reset catalogue filters">Clear all filters ✕</button>}</div>
+ <label className="catalogue-sort"><span>Sort by</span> <select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}>
  <option value="default">Catalogue order</option>
  <option value="featured">Featured first</option>
  <option value="name">Name A–Z</option>
@@ -61,8 +63,7 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  {minPrice!==""&&<button type="button" onClick={()=>setMinPrice("")} aria-label="Remove minimum price">From ₹{minPrice} ×</button>}
  {maxPrice!==""&&<button type="button" onClick={()=>setMaxPrice("")} aria-label="Remove maximum price">To ₹{maxPrice} ×</button>}
 </div>}
-{invalidRange&&<p id="sv-price-error" className="form-error" role="alert">Enter prices between ₹0 and ₹10,000,000 with the maximum at least as high as the minimum.</p>}<div className="sv-catalogue-results">
- <p className="result-count" aria-live="polite">{loadingCatalogue?"Loading products…":offlineCatalogue?"The product catalogue is temporarily unavailable. Please try again shortly.":invalidRange?"Correct the price range to view products.":`${filtered.length} ${filtered.length===1?"product":"products"} found`}</p>{filtersActive&&<button type="button" className="sv-reset-catalogue" onClick={resetCatalogueFilters} aria-label="Reset catalogue filters">Clear all filters ✕</button>}</div>{loadingCatalogue?<div className="grid sv-skeleton-grid" aria-label="Loading products" role="status">{Array.from({length:8},(_,i)=>
+{invalidRange&&<p id="sv-price-error" className="form-error" role="alert">Enter prices between ₹0 and ₹10,000,000 with the maximum at least as high as the minimum.</p>}{loadingCatalogue?<div className="grid sv-skeleton-grid" aria-label="Loading products" role="status">{Array.from({length:8},(_,i)=>
  <div className="sv-product-skeleton" key={i}>
  <div/>
  <span/>

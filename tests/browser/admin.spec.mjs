@@ -534,3 +534,23 @@ test('dispatch draft survives filtering, paging and failed saves and clears afte
  await expect(page.getByRole('button',{name:/Add product/})).toBeVisible();
  expect(saves).toBe(2);
 });
+
+test('catalogue plan distinguishes illustrations and flags mixed-pack prices without a write',async({page})=>{
+ const writes=await setup(page);
+ const incense={id:'p1',name:'Agarbatti — Rose',code:'SV-AG-001',category:'Agarbatti',
+  imageUrl:'https://encrypted-tbn0.gstatic.com/images?q=fixture',sizes:['20 sticks','40 sticks','100 sticks'],
+  prices:{'20 sticks':100,'40 sticks':180,'100 sticks':480},stock:{},active:true,trackInventory:true,showPrice:true};
+ await page.route('**/api/admin/products*',route=>route.fulfill({json:{items:[incense]}}));
+ await page.reload();
+ await nav(page,'Products');
+ const check=page.getByRole('button',{name:/Review pack prices/});
+ await expect(check).toContainText('1');
+ await check.click();
+ await expect(page.locator('.sv-product-table .sv-admin-thumb')).toHaveAttribute('src','/products/SV-AG-001.webp');
+ const plan=page.locator('.catalogue-plan');
+ await plan.locator('summary').click();
+ await expect(plan.locator('img')).toHaveCount(4);
+ await expect(plan).toContainText('4 illustrations · No merchant photos');
+ await expect(plan.locator('.pack-warning')).toHaveText('One pack of 100 sticks costs ₹480.00. Pay ₹460.00 for 2 × 40 sticks + 1 × 20 sticks and save ₹20.00.');
+ expect(writes).toEqual([]);
+});

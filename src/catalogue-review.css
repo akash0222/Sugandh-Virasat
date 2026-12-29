@@ -8,7 +8,13 @@
 .sv-admin .pack-gallery strong{display:block;margin:8px 0}
 .sv-admin .pack-gallery button{padding:9px;color:#264233;background:white;border:1px solid #c7b896;margin:2px}
 .sv-admin .pack-review{display:grid;gap:6px;margin:12px 0;font-size:14px;color:#25412e}
-.sv-admin .pack-review p{padding:10px;border-left:3px solid #a87c39;background:#fff1cd;color:#694512;margin:6px 0}
+.sv-admin .pack-warning{padding:10px;border-left:3px solid #a87c39;background:#fff1cd;color:#694512;margin:6px 0}
 .sv-admin .pack-preview{max-height:340px;overflow:auto}
 .sv-admin .pack-preview summary{cursor:pointer;font-weight:600}
 .sv-admin .pack-preview>div{border-top:1px solid #d9ceb8;padding:12px 0}
+
+.sv-admin .catalogue-plan summary{cursor:pointer;font-weight:600;padding-block:6px}
+.sv-admin .catalogue-plan ul{list-style:none;padding:0;margin:0}
+.sv-admin .catalogue-plan li{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;padding-block:16px;border-top:1px solid #ddd3c1;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.sv-admin .plan-views{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.sv-admin .plan-views img{object-fit:contain;background:#f3eddf;border-radius:4px}
