@@ -1,4 +1,4 @@
-import {localImageProps} from "./responsive-images.js";
+import {localImageProps,viewerImageProps} from "./responsive-images.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productConceptGallery} from "./catalogue-media.js";
 import {matchesSearch} from "./catalogue-discovery.js";
@@ -66,16 +66,16 @@ export function Details({product}){
   <div><dt>Collection</dt><dd>{product.category}</dd></div>
   {product.sizes?.length>0&&<div><dt>Pack options</dt><dd>{product.sizes.join(" · ")}</dd></div>}{label&&<div><dt>Scent inspiration</dt><dd>{label}</dd></div>}{Object.entries(attributes).map(([key,label])=>product[key]?<div key={key}><dt>{label}</dt><dd>{product[key]}</dd></div>:null)}</dl>
 }
-export function Photos({product,children,concept}){
- const [index,setIndex]=useState(0),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
+export function Photos({product,children,size}){
+ const [chosen,setChosen]=useState(""),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
  const [expanded,setExpanded]=useState(false);
  const swipe=useRef(null),viewer=useRef(null),dialog=useRef(null),large=useRef(null);
  const photos=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
  const fallback=productConceptGallery(product);
- const links=photos.length?photos:(fallback.length?fallback:concept?[concept]:[]).filter(u=>!broken.includes(u));
- const currentIndex=index<links.length?index:0;
+ const links=photos.length?photos:fallback.filter(u=>!broken.includes(u));
+ const currentIndex=Math.max(0,links.indexOf(chosen));
  const current=links[currentIndex];
- function show(i){setZoom(false);setIndex((i+links.length)%links.length)}
+ function show(i){setZoom(false);setChosen(links[(i+links.length)%links.length])}
  const focalPoint=useRef(null);
  useLayoutEffect(()=>{
   const area=expanded?large.current:viewer.current;
@@ -85,13 +85,13 @@ export function Photos({product,children,concept}){
   area.scrollTo(zoom?area.scrollWidth*x-area.clientWidth/2:0,zoom?area.scrollHeight*y-area.clientHeight/2:0);
  },[zoom,current,expanded]);
  function imageFailed(img,url){
-  if(img.hasAttribute("srcset")){
+  if(img.hasAttribute("srcset")&&img.currentSrc!==img.src){
    img.removeAttribute("srcset");
    img.src=url;
    return;
   }
   setBroken(old=>old.includes(url)?old:[...old,url]);
-  if(url===current)show(0);
+  if(url===current){setZoom(false);setChosen("")}
  }
  const swipeHandlers={
    onTouchCancel:()=>{swipe.current=null},
@@ -124,7 +124,7 @@ export function Photos({product,children,concept}){
      focalPoint.current={x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height};
     }
     setZoom(v=>!v)}}>
-   <img src={current} {...(!zoom?localImageProps(current,"(max-width: 760px) 92vw, 520px"):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={e=>imageFailed(e.currentTarget,current)}/>
+   <img key={current} src={current} {...(!zoom?viewerImageProps(current):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={e=>imageFailed(e.currentTarget,current)}/>
   </button>
   <div className="sv-photo-tools"><span className="sv-screen-reader" role="status">{`Image ${currentIndex+1} of ${links.length}`}</span>
    <button type="button" aria-label="Full screen" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}><span aria-hidden="true">⛶</span></button>
@@ -148,5 +148,8 @@ export function Photos({product,children,concept}){
    {links.map((url,i)=><button key={url} type="button" aria-label={"Show photo "+(i+1)} aria-pressed={i===currentIndex} onClick={()=>show(i)}><img src={url} {...localImageProps(url,"(max-width: 760px) 54px, 68px")} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" alt="" onError={e=>imageFailed(e.currentTarget,url)}/></button>)}
    <button type="button" aria-label="Next photo" onClick={()=>show(currentIndex+1)}>›</button>
   </div>}
+  {!photos.length&&<p className="sv-image-disclosure">{product.code==="SV-DB-001"&&size?.endsWith(" sticks")?
+   "The illustration shows cones. You selected incense sticks.":
+   "Product images are illustrations; actual packaging may differ."}</p>}
  </section>
 }

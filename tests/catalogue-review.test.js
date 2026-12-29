@@ -41,3 +41,19 @@ test("curated scent descriptions yield to merchant edits",()=>{
   assert.equal(inspiration({...item,...edit}),"");
  }
 });
+
+test("mixed packs identify an exact cheaper incense combination in either listing order",()=>{
+ const p={sizes:["100 sticks","20 sticks","40 sticks"],prices:{"20 sticks":"100","40 sticks":180,"100 sticks":480}};
+ const deal=packReview(p).find(r=>r.size==="100 sticks").alternative;
+ assert.deepEqual(deal,{parts:[{size:"40 sticks",count:2},{size:"20 sticks",count:1}],cost:46000});
+ assert.equal(checks["Review pack prices"](p),true);
+ assert.equal(checks["Review pack prices"]({...p,prices:{...p.prices,"100 sticks":460}}),false);
+ assert.equal(checks["Review pack prices"]({...p,prices:{...p.prices,"40 sticks":195}}),false);
+ assert.equal(checks["Review pack prices"]({...p,prices:{...p.prices,"20 sticks":""}}),false);
+});
+
+test("pack checks keep cones and sticks separate and compare at paise precision",()=>{
+ const incense={sizes:["10 cones","20 cones","20 sticks","40 sticks"],prices:{"10 cones":20,"20 cones":40,"20 sticks":100.50,"40 sticks":201}};
+ assert.equal(checks["Review pack prices"](incense),false);
+ assert.equal(checks["Review pack prices"]({...incense,prices:{...incense.prices,"40 sticks":201.01}}),true);
+});

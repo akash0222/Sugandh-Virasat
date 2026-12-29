@@ -911,3 +911,36 @@ test('joined rose water names agree in suggestions and search results',async({pa
   await search.press('Escape');
  }
 });
+
+test('unit costs follow the selected pack and distinguish dhoop sticks from the cone illustration',async({page})=>{
+ const product={...base,name:'Dhoop Batti — Classic',code:'SV-DB-001',category:'Dhoop Batti',imageUrl:'',gallery:[],
+  sizes:['20 sticks','10 cones'],prices:{'20 sticks':100,'10 cones':50},availability:{'20 sticks':true,'10 cones':true},maxOrderQuantity:{'20 sticks':3,'10 cones':3}};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[product]}}));
+ await page.goto('/product/SV-DB-001');
+ const packs=page.getByRole('group',{name:'Choose pack / bottle size'});
+ await expect(packs.getByRole('button',{name:'10 cones'})).toHaveAccessibleDescription('₹50 · ₹5 / cone');
+ await page.getByRole('button',{name:'Show photo 3'}).click();
+ const sticks=packs.getByRole('button',{name:'20 sticks'});
+ await expect(sticks).toContainText('₹5 / stick');
+ await sticks.click();
+ await expect(page.locator('.sv-image-disclosure')).toContainText('You selected incense sticks.');
+ await expect(page.getByRole('button',{name:'Show photo 3'})).toHaveAttribute('aria-pressed','true');
+ await page.getByText('Compare available packs',{exact:true}).click();
+ await expect(page.locator('.sv-compare tr[aria-current=true] th')).toHaveText('20 sticks');
+});
+
+test('broken merchant media falls back to matching illustrations only',async({page})=>{
+ const product={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'/unavailable-cover.jpg',gallery:[]};
+ await page.route('**/unavailable-cover.jpg',route=>route.abort());
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[product]}}));
+ await page.goto('/#shop');
+ await expect(page.locator('.sv-tile img.product-image')).toHaveAttribute('src','/products/SV-001.webp');
+ await page.goto('/product/SV-001');
+ await expect(page.locator('.sv-image-disclosure')).toBeVisible();
+ await expect(page.locator('.gallery-rail img')).toHaveCount(4);
+ product.name='New fragrance';
+ await page.reload();
+ await expect(page.locator('#product-title')).toHaveText(product.name);
+ await expect(page.getByRole('img',{name:'Illustrative bottle for New fragrance'})).toBeVisible();
+ await expect(page.locator('img[src*="/products/SV-001"]')).toHaveCount(0);
+});

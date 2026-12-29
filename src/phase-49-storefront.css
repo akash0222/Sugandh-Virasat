@@ -15,22 +15,23 @@
  .site:not(.sv-admin-site) .sv-home-campaign .hero-visual{grid-column:2;grid-row:1;aspect-ratio:auto;min-height:100%}
  .site:not(.sv-admin-site) .sv-home-campaign .hero-copy{grid-column:1;grid-row:1;align-items:flex-start;text-align:left;padding:clamp(26px,4vw,64px)}
  .site:not(.sv-admin-site) .sv-home-campaign .hero-copy :is(h1,.hero-lead){text-align:left}
- .site:not(.sv-admin-site) .sv-home-campaign .hero-copy h1{font-size:clamp(32px,4vw,60px)}
- .site:not(.sv-admin-site) .sv-home-campaign .hero-actions{justify-content:flex-start}
+ .site:not(.sv-admin-site) .sv-home-campaign .hero-copy h1{font-size:clamp(32px,4vw,60px);line-height:1.07;letter-spacing:-.018em}
+ .site:not(.sv-admin-site) .sv-home-campaign .hero-actions{justify-content:flex-start;margin-top:10px}
+ .site:not(.sv-admin-site) .sv-home-campaign .hero-copy{gap:14px;background:radial-gradient(ellipse at 100% 80%,#244637,transparent 75%),#142e24}
+ .site:not(.sv-admin-site) .sv-home-campaign .hero-copy::before{content:"";width:74px;height:10px;background:#dab77c;clip-path:polygon(0 45%,86% 45%,93% 0,100% 50%,93% 100%,86% 55%,0 55%)}
  .site:not(.sv-admin-site) .sv-home-campaign .sv-cloud-campaign img{object-fit:cover}
 }
 .site:not(.sv-admin-site) :is(.sv-retail-categories,.sv-signature-section){padding-block:clamp(24px,3vw,46px)}
 .site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category-photo{aspect-ratio:3/2}
 .site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category{gap:7px;padding-bottom:10px}
 .site:not(.sv-admin-site) .sv-signature-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
-.site:not(.sv-admin-site) .sv-signature-photo{aspect-ratio:1.16}
+.site:not(.sv-admin-site) .sv-signature-photo{aspect-ratio:1}
 .site:not(.sv-admin-site) .sv-signature-copy{padding:clamp(10px,1.15vw,16px);gap:6px}
 .site:not(.sv-admin-site) .sv-signature-card h3{font-size:clamp(17px,1.6vw,23px);margin:0}
 .site:not(.sv-admin-site) #sv-main .sv-signature-meta>span:last-child{font:inherit;color:inherit}
 .site:not(.sv-admin-site) .sv-signature-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;text-align:center;border-radius:4px;background:#193c2e;color:#fffdf8;font:600 13px/1.3 system-ui}
 .site:not(.sv-admin-site) .sv-signature-card a:hover .sv-signature-cta{background:#102d21}
 .site:not(.sv-admin-site) #sv-main .sv-signature-grid .sv-browse-all{grid-column:1/-1;justify-self:center;flex-direction:row;background:transparent;color:#193c2e;box-shadow:none;border-radius:4px;padding:10px 20px;font:600 14px/1.35 system-ui}
-.site:not(.sv-admin-site) .sv-tile .tile-picture{aspect-ratio:1.15}
 .site:not(.sv-admin-site) .sv-tile .tile-info{padding:clamp(10px,1vw,14px);gap:6px}
 .site:not(.sv-admin-site) .sv-tile-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .site:not(.sv-admin-site) .sv-retail-editorial .sv-palace-story-copy{padding:clamp(20px,3vw,44px)}
@@ -52,7 +53,6 @@
 }
 @media(max-width:700px){
  .site:not(.sv-admin-site) :is(.sv-signature-grid,.sv-tile-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
- .site:not(.sv-admin-site) .sv-signature-photo,.site:not(.sv-admin-site) .sv-tile .tile-picture{aspect-ratio:1}
  .site:not(.sv-admin-site) .sv-home-campaign .hero-copy{padding:20px 14px}
  .site:not(.sv-admin-site) .sv-home-campaign .hero-visual{aspect-ratio:16/9}
  .site:not(.sv-admin-site) .sv-retail-editorial .sv-editorial-collection .sv-cloud-campaign>img{aspect-ratio:3/2}
@@ -130,4 +130,39 @@
 @media(max-width:760px){
  .site :is(.sv-delivery-unavailable,.sv-pin-feedback) a{display:inline-flex;align-items:center;min-height:44px}
  .site .sv-photos .sv-photo-tools button{min-width:44px;min-height:44px}
+}
+
+/* Match the product grid to the catalogue covers and keep sorting close to the results. */
+.site:not(.sv-admin-site) :is(.sv-tile,.sv-signature-card,.sv-retail-categories .sv-retail-category){border-radius:6px}
+.site:not(.sv-admin-site) .sv-retail-categories .sv-retail-category-photo{border-radius:0}
+.site:not(.sv-admin-site) :is(.sv-tile,.sv-signature-card) h3{letter-spacing:-.015em}
+.site:not(.sv-admin-site) .sv-tile .tile-picture{aspect-ratio:1}
+.site:not(.sv-admin-site) .sv-signature-copy{gap:8px}
+.site:not(.sv-admin-site) .sv-home-shelf .section-intro>div{width:100%;text-align:center}
+.site:not(.sv-admin-site) .sv-home-shelf .section-intro p{margin:6px auto 0}
+.site:not(.sv-admin-site) .sv-tile .tile-badge{color:#fff9ed;background:#203f32;border-radius:2px;box-shadow:none}
+.site:not(.sv-admin-site) .sv-tile .tile-action{border-radius:4px}
+@media(max-width:800px){.site:not(.sv-admin-site) .site-header .menu-trigger svg{vertical-align:middle;margin-right:4px}}
+.site:not(.sv-admin-site) #sv-main .sv-luxury-shop{padding-top:clamp(18px,2.5vw,34px)}
+.site:not(.sv-admin-site) #sv-main .sv-luxury-shop .page-heading{padding-block:0 14px;margin:0 0 12px}
+.site:not(.sv-admin-site) #sv-main .sv-luxury-shop .page-heading h1{font-size:clamp(27px,3.1vw,44px);margin:0 0 5px;line-height:1.12}
+.site .sv-luxury-shop .collection-tools{gap:8px 12px;padding-bottom:0;margin-bottom:12px;border-bottom:0}
+.site .sv-luxury-shop .sv-catalogue-results{margin:0;padding:0;border:0;min-width:0}
+.site .sv-luxury-shop .sv-catalogue-results .result-count{margin:0;padding:5px 0;border:0}
+@media(min-width:801px){
+ .site .sv-luxury-shop .sv-refine-filters:not([open]){flex:0 1 230px}
+ .site .sv-luxury-shop .collection-tools>.catalogue-sort{margin-left:auto}
+ .site .sv-luxury-shop .sv-catalogue-results{flex:1 1 200px;justify-content:flex-start}
+ .site .sv-luxury-shop .sv-category-rail .filter-pills{padding-bottom:4px;border:0}
+}
+@media(max-width:800px){
+ .site .sv-luxury-shop .sv-catalogue-results{flex-basis:100%;order:1}
+}
+@media(min-width:360px) and (max-width:800px){
+ .site .sv-luxury-shop .collection-tools{column-gap:8px}
+ .site .sv-luxury-shop .collection-tools>.catalogue-sort{min-width:0;flex:1 1 150px;gap:0}
+ .site .sv-luxury-shop .collection-tools>.catalogue-sort>span{display:none}
+ .site .sv-luxury-shop .collection-tools>.catalogue-sort select{min-width:0;width:100%;font-size:16px}
+ .site .sv-luxury-shop .sv-refine-filters:not([open]){flex:0 1 42%}
+ .site .sv-luxury-shop .sv-refine-filters summary{padding:6px 9px;min-height:44px;gap:4px;flex-wrap:wrap}
 }

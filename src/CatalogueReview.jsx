@@ -1,15 +1,38 @@
-import {searchThumbnail} from "./catalogue-media.js";
+import {searchThumbnail,productConceptGallery} from "./catalogue-media.js";
 import React from "react";
+import {localImageProps} from "./responsive-images.js";
 import {merchantImages,checks,packReview,photosOf,missingDetails} from "./catalogue-review.js";
 import "./catalogue-review.css";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2}).format(n/100);
+function PackWarning({pack}){
+ const {alternative:a,paise,size}=pack;
+ if(!a)return null;
+ const mix=(a.parts||[a]).map(part=>part.count+" × "+part.size).join(" + ");
+ return <p className="pack-warning">{size} costs {money(paise)}. {mix} costs {money(a.cost)}, a difference of {money(paise-a.cost)}.</p>;
+}
+
 export function CataloguePlan({items}){
- const rows=items.map(p=>({...p,count:merchantImages(p).length,missing:[...(!p.description?.trim()?["Description"]:[]),...missingDetails(p)]}));
- return <details className="sv-panel">
-  <summary>Photography and product details · {rows.length} matching products</summary>
-  <p>Use four original views per listing where available. Photograph the front, label, packaging and contents. Check each image against the pack before publishing. Counts include merchant links only and cannot verify authenticity.</p>
-  <div style={{overflowX:"auto"}}><table><thead><tr><th>Product</th><th>Photo links</th><th>Suggested filename</th><th>Details to verify</th></tr></thead>
-  <tbody>{rows.map(p=><tr key={p.id}><td>{p.name} · {p.code}</td><td>{p.count}</td><td>{p.count>=4?"Review gallery":p.code+"-"+["front","label","pack","contents"][p.count]+".jpg"}</td><td>{p.missing.join(", ")||"Review complete fields"}</td></tr>)}</tbody></table></div>
+ const [opened,setOpened]=React.useState(false);
+ return <details className="sv-panel catalogue-plan" onToggle={event=>setOpened(event.currentTarget.open)}>
+  <summary>Photography and product details · {items.length} matching products</summary>
+  {opened&&<>
+   <p>Check the front, label, packaging and contents against the actual pack. Merchant links take priority over illustrations. Search thumbnails are excluded. Price checks compare equal quantities before discounts or stock limits.</p>
+   <ul>{items.map(p=>{
+    const count=merchantImages(p).length;
+    const art=count?[]:productConceptGallery(p);
+    const missing=[...(!p.description?.trim()?["Description"]:[]),...missingDetails(p)];
+    return <li key={p.id}>
+     <div><strong>{p.name} · {p.code}</strong>
+      <div>{count?count+" merchant photo link"+(count===1?"":"s"):art.length?art.length+" illustrations · No merchant photos":"No product photos"}</div>
+      {art.length>0&&<div className="plan-views">{art.map((url,i)=><img key={url} alt={p.name+" illustration "+(i+1)} width="52" height="52" loading="lazy" decoding="async" src={url} {...localImageProps(url,"56px")}/>)}</div>}
+     </div>
+     <div>{count<4&&<div>Suggested file · <strong>{p.code+"-"+["front","label","pack","contents"][count]+".jpg"}</strong></div>}
+      {missing.length>0&&<div>Verify · {missing.join(", ")}</div>}
+      {packReview(p).filter(pack=>pack.alternative).map(pack=><PackWarning key={pack.size} pack={pack}/>)}
+     </div>
+    </li>
+   })}</ul>
+  </>}
  </details>
 }
 export function ReviewFilters({products,value,change}){
@@ -23,9 +46,9 @@ export function PriceReview({product}){
  const rows=packReview(product);
  if(!rows.length)return null;
  return <div className="pack-review" aria-live="polite">
-  {rows.map(({size,amount,unit,paise,alternative:a})=><div key={size}>
-   <strong>{size}</strong> · {money(paise/amount)} per {unit}
-   {a&&<p>{a.count} × {a.size} costs {money(a.cost)}. That’s {money(paise-a.cost)} less than one {size} pack.</p>}
+  {rows.map(pack=><div key={pack.size}>
+   <strong>{pack.size}</strong> · {money(pack.paise/pack.amount)} per {pack.unit}
+   <PackWarning pack={pack}/>
   </div>)}
  </div>;
 }
@@ -52,7 +75,7 @@ export function ProductPhotos({draft,setDraft,upload,disabled}){
   {images.some(searchThumbnail)&&<p role="alert">Search thumbnails are hidden from the shop. Remove them and upload original photos before saving.</p>}
   <label>Upload photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={images.length>=6} onChange={upload}/></label>
   <div className="pack-gallery">{images.map((url,i)=><div key={url}>
-   {/^https:\/\//i.test(url)&&<img src={url} alt={"Packaging view "+(i+1)} referrerPolicy="no-referrer"/>}
+   {/^https:\/\//i.test(url)&&!searchThumbnail(url)&&<img src={url} alt={"Packaging view "+(i+1)} referrerPolicy="no-referrer"/>}
    <strong>{i?"Image "+(i+1):"Cover"}</strong>
    {i>0&&<button type="button" onClick={()=>move(i,0)}>Make cover</button>}
    {i>1&&<button type="button" onClick={()=>move(i,i-1)}>Move earlier</button>}

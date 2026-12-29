@@ -1,4 +1,4 @@
-import {lifestyleConcept} from "./catalogue-media.js";
+import {productConceptGallery} from "./catalogue-media.js";
 import {localImageProps} from "./responsive-images.js";
 import React,{useEffect,useState} from "react";
 const names=["Gulab-e-Shahi","Mogra Mehfil","Mitti Ki Khushboo","Khus-e-Bahar","Chandan Amrit","Oud-e-Sultan","Musk Safed","Shahi Shamama","Kesar Mahal","Kewra Noor"];
@@ -19,15 +19,22 @@ const scentStyles={
 // Photo assets are served as ordinary optimized WebP files from public/products.
 // Keep admin-selected image URLs authoritative and fall back to the drawn bottle.
 export function ProductVisual({product,priority=false,photoCodes=[],imageSizes,background=false}){
- const [failed,setFailed]=useState(false);
+ const [broken,setBroken]=useState([]);
  const nonAttar=["Rose Water","Dhoop Batti","Agarbatti"].includes(product.category);
  const code=String(product.code||"");
- const supported=/^SV-(?:00[1-9]|01[0-9]|020)$/.test(code);
- const hasConcept=photoCodes.includes(code)&&supported;
- const localPhoto=hasConcept?"/products/"+code+".webp":lifestyleConcept(product);
- const photo=product.imageUrl||localPhoto;
- useEffect(()=>setFailed(false),[photo]);
- if(photo&&!failed)return <div className="photo-frame"><img className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={product.imageUrl?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":background?"low":"auto"} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/></div>;
+ const concepts=productConceptGallery(product);
+ const hasConcept=photoCodes.includes(code)&&concepts.length>0;
+ const usable=url=>url&&!broken.includes(url);
+ const merchant=[product.imageUrl,...(product.gallery||[])].find(usable);
+ const photo=merchant||concepts.find(usable);
+ useEffect(()=>setBroken([]),[product.imageUrl,product.gallery,code]);
+ if(photo)return <div className="photo-frame"><img key={photo} className="product-image" src={photo} {...localImageProps(photo,imageSizes??(priority?"(max-width: 800px) 90vw, 560px":"(max-width: 800px) 45vw, 300px"))} alt={merchant?product.name+" product image":product.name+" — AI-generated product illustration"} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":background?"low":"auto"} decoding="async" referrerPolicy="no-referrer" onError={event=>{
+  const img=event.currentTarget;
+  if(img.hasAttribute("srcset")&&img.currentSrc!==img.src){
+   img.removeAttribute("srcset");img.src=photo;return;
+  }
+  setBroken(previous=>[...previous,photo]);
+ }}/></div>;
  if(nonAttar)return <div className="sv-lifestyle-placeholder" role="img" aria-label={product.name+" — product photo pending"}><span aria-hidden="true">{product.category==="Rose Water"?"✿":product.category==="Dhoop Batti"?"♨":"❋"}</span><strong>{product.category}</strong><small>PRODUCT PHOTO COMING SOON</small></div>;
  if(hasConcept&&Number(code.slice(3))<=10){
   const index=Number(code.slice(3))-1;

@@ -5,6 +5,8 @@ import LaunchChecks from "./LaunchChecks.jsx";
 import FieldReport,{CheckoutReport} from "./FieldReport.jsx";
 import "./admin-workspace.css";
 import {CataloguePlan,PriceReview,PricingPreview,ProductPhotos,ReviewFilters} from "./CatalogueReview.jsx";
+import {productConceptGallery,storefrontMedia} from "./catalogue-media.js";
+import {localImageProps} from "./responsive-images.js";
 import {photosOf,commonSizes,checks} from "./catalogue-review.js";
 import {attributes} from "../api/merchandising.js";
 import {CATEGORIES,sizesForCategory,ATTAR_SIZES} from "../api/product-variants.js";
@@ -236,14 +238,10 @@ export default function Admin({testing=false,exitGuard}){
    setMessage("Photos uploaded. Save the product to publish.");
   }catch(err){setError(completed+" of "+files.length+" uploaded. "+err.message)}finally{setUploading(false)}
  }
- function productPicture(p){
-  const code=String(p.code||"");
-  const local=/^SV-0(?:0[1-9]|1[0-9]|20)$/.test(code)?"/products/"+code+".webp":null;
-  return p.imageUrl||p.gallery?.[0]||local;
- }
  function productImage(p){
-  const src=productPicture(p);
-  return src?<span className="sv-admin-image-wrap"><img className="sv-admin-thumb" src={src} alt={p.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextElementSibling.style.display="inline-flex"}}/><span className="sv-admin-placeholder" style={{display:"none"}} role="img" aria-label={"Image unavailable for "+p.name}>❦</span></span>:<span className="sv-admin-placeholder" role="img" aria-label={"No image for "+p.name}>❦</span>;
+  const merchant=storefrontMedia(p).imageUrl;
+  const src=merchant||productConceptGallery(p)[0];
+  return src?<span key={src} className="sv-admin-image-wrap"><img className="sv-admin-thumb" src={src} {...localImageProps(src,"56px")} alt={merchant?p.name:p.name+" illustration"} loading="lazy" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextElementSibling.style.display="inline-flex"}}/><span className="sv-admin-placeholder" style={{display:"none"}} role="img" aria-label={"Image unavailable for "+p.name}>❦</span></span>:<span className="sv-admin-placeholder" role="img" aria-label={"No image for "+p.name}>❦</span>;
  }
  const enquiryCard=e=><article className="sv-enquiry-card" key={e.id}>
   <div className="sv-enquiry-top"><div className="sv-enquiry-avatar">{(e.name||"?").slice(0,1).toUpperCase()}</div><div className="sv-enquiry-customer"><strong>{e.name}</strong><span>{e.type} · {dateTime(e.createdAt)}</span></div><span className={"sv-status sv-status-"+String(e.status||"New").toLowerCase().replace(/\s+/g,"-")}>{e.status||"New"}</span></div>
