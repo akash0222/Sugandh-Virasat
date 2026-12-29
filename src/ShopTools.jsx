@@ -35,7 +35,7 @@ export function Search({products,query,filters,setQuery,choose,submit}){
   if(name===q||code===q)return 0;
   return name.startsWith(q)||code.startsWith(q)?1:2;
  };
- const matches=open&&query.trim()?discoverProducts(products,filters).sort((a,b)=>rank(a)-rank(b)).slice(0,6):[];
+ const matches=query.trim()?discoverProducts(products,filters).sort((a,b)=>rank(a)-rank(b)).slice(0,6):[];
  const visible=open&&matches.length>0;
  useEffect(()=>{
   if(!visible)return;
