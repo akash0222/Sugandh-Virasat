@@ -8,7 +8,7 @@ function PackWarning({pack}){
  const {alternative:a,paise,size}=pack;
  if(!a)return null;
  const mix=(a.parts||[a]).map(part=>part.count+" × "+part.size).join(" + ");
- return <p className="pack-warning">{size} costs {money(paise)}. {mix} costs {money(a.cost)}, a difference of {money(paise-a.cost)}.</p>;
+ return <p className="pack-warning">One pack of {size} costs {money(paise)}. Pay {money(a.cost)} for {mix} and save {money(paise-a.cost)}.</p>;
 }
 
 export function CataloguePlan({items}){

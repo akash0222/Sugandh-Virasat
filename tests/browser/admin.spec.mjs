@@ -551,6 +551,6 @@ test('catalogue plan distinguishes illustrations and flags mixed-pack prices wit
  await plan.locator('summary').click();
  await expect(plan.locator('img')).toHaveCount(4);
  await expect(plan).toContainText('4 illustrations · No merchant photos');
- await expect(plan.locator('.pack-warning')).toHaveText('100 sticks costs ₹480.00. 2 × 40 sticks + 1 × 20 sticks costs ₹460.00, a difference of ₹20.00.');
+ await expect(plan.locator('.pack-warning')).toHaveText('One pack of 100 sticks costs ₹480.00. Pay ₹460.00 for 2 × 40 sticks + 1 × 20 sticks and save ₹20.00.');
  expect(writes).toEqual([]);
 });

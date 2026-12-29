@@ -69,6 +69,15 @@ export function Details({product}){
 export function Photos({product,children,size}){
  const [chosen,setChosen]=useState(""),[zoom,setZoom]=useState(false),[broken,setBroken]=useState([]);
  const [expanded,setExpanded]=useState(false);
+ // Larger desktop previews use the original when needed. Phones fetch it on zoom.
+ const [desktop,setDesktop]=useState(()=>matchMedia("(min-width: 801px)").matches);
+ useEffect(()=>{
+  const layout=matchMedia("(min-width: 801px)");
+  const sync=()=>setDesktop(layout.matches);
+  sync();
+  layout.addEventListener("change",sync);
+  return ()=>layout.removeEventListener("change",sync);
+ },[]);
  const swipe=useRef(null),viewer=useRef(null),dialog=useRef(null),large=useRef(null);
  const photos=[...new Set([product.imageUrl,...(product.gallery||[])])].filter(u=>u&&!broken.includes(u));
  const fallback=productConceptGallery(product);
@@ -124,7 +133,7 @@ export function Photos({product,children,size}){
      focalPoint.current={x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height};
     }
     setZoom(v=>!v)}}>
-   <img key={current} src={current} {...(!zoom?viewerImageProps(current):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={e=>imageFailed(e.currentTarget,current)}/>
+   <img key={current} src={current} {...(!zoom?viewerImageProps(current,desktop):{})} loading="eager" decoding="async" fetchPriority="high" referrerPolicy="no-referrer" alt={product.name+(photos.length?" view "+(currentIndex+1):" — illustrative product concept, view "+(currentIndex+1))} onError={e=>imageFailed(e.currentTarget,current)}/>
   </button>
   <div className="sv-photo-tools"><span className="sv-screen-reader" role="status">{`Image ${currentIndex+1} of ${links.length}`}</span>
    <button type="button" aria-label="Full screen" aria-haspopup="dialog" onClick={()=>{setZoom(false);setExpanded(true);dialog.current.showModal()}}><span aria-hidden="true">⛶</span></button>

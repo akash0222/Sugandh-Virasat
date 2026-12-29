@@ -944,3 +944,17 @@ test('broken merchant media falls back to matching illustrations only',async({pa
  await expect(page.getByRole('img',{name:'Illustrative bottle for New fragrance'})).toBeVisible();
  await expect(page.locator('img[src*="/products/SV-001"]')).toHaveCount(0);
 });
+
+test('mobile gallery reserves the original for zoom and desktop offers a sharper cover',async({page})=>{
+ const rose={...items[0],code:'SV-001',name:'Gulab-e-Shahi',imageUrl:'',gallery:[]};
+ await page.route('**/api/products*',r=>r.fulfill({json:{items:[rose]}}));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/product/SV-001');
+ const cover=page.locator('.sv-zoom img');
+ await expect(cover).toHaveAttribute('srcset',/480w$/);
+ await page.getByRole('button',{name:'Zoom product image'}).click();
+ await expect.poll(()=>cover.evaluate(el=>el.currentSrc.endsWith('/products/SV-001.webp')&&el.naturalWidth>0)).toBe(true);
+ await page.getByRole('button',{name:'Reset zoom'}).click();
+ await page.setViewportSize({width:1366,height:900});
+ await expect(cover).toHaveAttribute('srcset',/SV-001\.webp 768w$/);
+});

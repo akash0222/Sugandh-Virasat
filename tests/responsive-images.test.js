@@ -17,7 +17,8 @@ test('main viewer offers bundled originals at their actual widths without inflat
  for(const [code,listing] of Object.entries(manifest)){
   for(const url of productConceptGallery({...listing,code})){
    const {width}=await sharp('public'+url).metadata();
-   const source=viewerImageProps(url).srcSet.split(', ').at(-1);
+   assert.equal(viewerImageProps(url,false).srcSet.includes(url+" "),false);
+   const source=viewerImageProps(url,true).srcSet.split(', ').at(-1);
    assert.ok(source.endsWith(' '+width+'w'),url);
    assert.equal(source.startsWith(url+' '),width>480);
    assert.equal(localImageProps(url,'68px').srcSet.includes(url+' '),false);
