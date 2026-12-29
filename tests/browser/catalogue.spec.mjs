@@ -37,13 +37,13 @@ test('search, empty results and reset',async({page})=>{
  await search.fill('nonexistent');await expect(page.getByRole('heading',{name:'No matching products'})).toBeVisible();
  await page.getByRole('button',{name:'Reset catalogue filters'}).click();await expect(cards(page)).toHaveCount(3);
 });
-test('category and COD filters',async({page})=>{
+test('category and stock filters',async({page})=>{
  await shop(page);
  const filters=page.getByRole('group',{name:'Filter by product category'});
  await filters.getByRole('button',{name:'Woody',exact:true}).click();await expect(cards(page)).toHaveText(['Fixture Oud']);
  await filters.getByRole('button',{name:'All',exact:true}).click();
  await page.locator('.sv-refine-filters summary').click();
- await page.getByRole('checkbox',{name:'Available for COD'}).check();await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+ await page.getByRole('checkbox',{name:'In stock'}).check();await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
 });
 test('price sorting keeps hidden prices last',async({page})=>{
  await shop(page);
@@ -71,15 +71,29 @@ test('product navigation, gallery and unavailable pack',async({page})=>{
  await expect(page.getByRole('button',{name:/Buy now/i})).toHaveCount(0);
 });
 
-test('changing packs keeps exactly one share panel and one labelled URL',async({page})=>{
+test('pack changes update every sharing action and the recipient opens the chosen size',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'share',{value:async({url})=>{window.shared=url}});
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.copied=url}}});
+ });
  await shop(page);
  await cards(page).getByRole('link',{name:'Fixture Rose'}).click();
  const packs=page.getByRole('group',{name:'Choose pack / bottle size'});
  for(const name of ['6 ml','3 ml','6 ml']){
   await packs.getByRole('button',{name,exact:true}).click();
   await expect(page.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(1);
-  await expect(page.getByLabel('Share this product',{exact:true})).toHaveValue(/product\/TEST-ROSE$/);
+  const url=new URL('/product/TEST-ROSE',page.url());
+  url.searchParams.set('pack',name);
+  await expect(page.getByLabel('Share this product',{exact:true})).toHaveValue(url.href);
+  const share=page.locator('.sv-product-share');
+  await expect(share.getByRole('link',{name:/WhatsApp/})).toHaveAttribute('href','https://wa.me/?text='+encodeURIComponent(url.href));
+  await share.getByRole('button',{name:'Copy link'}).click();
+  await share.getByRole('button',{name:'More sharing options'}).click();
+  expect(await page.evaluate(()=>[window.copied,window.shared])).toEqual([url.href,url.href]);
  }
+ await page.goto(await page.evaluate(()=>window.copied));
+ await expect(page.locator('.modal-price')).toContainText('6 ml');
+ await expect(packs.getByRole('button',{name:'6 ml',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 test('footer has one destination per support action',async({page})=>{
  await page.goto('/');
@@ -383,7 +397,7 @@ test('editorial filters retain selected criteria when collapsed',async({page})=>
  const refine=page.locator('.sv-refine-filters');
  await expect(refine).not.toHaveAttribute('open','');
  await refine.locator('summary').click();
- await refine.getByRole('checkbox',{name:'Available for COD'}).check();
+ await refine.getByRole('checkbox',{name:'In stock'}).check();
  await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
  await refine.locator('summary').click();
  await expect(refine.locator('summary')).toContainText('Active');
@@ -677,13 +691,13 @@ test('home catalogue link, category scrolling and independent filter removal',as
  await page.getByRole('button',{name:'More categories',exact:true}).click();
  await expect(page.getByRole('button',{name:'Previous categories',exact:true})).toBeEnabled();
  await page.locator('.sv-refine-filters summary').click();
- await page.getByRole('checkbox',{name:'Available for COD'}).check();
+ await page.getByRole('checkbox',{name:'In stock'}).check();
  await page.locator('.sv-price-range input').last().fill('250');
  await page.locator('.sv-refine-filters summary').click();
  await expect(cards(page)).toHaveCount(1);
  await page.getByRole('button',{name:'Remove maximum price'}).click();
  await expect(cards(page)).toHaveCount(2);
- await page.getByRole('button',{name:'Remove COD filter'}).click();
+ await page.getByRole('button',{name:'Remove stock filter'}).click();
  await expect(cards(page)).toHaveCount(3);
 });
 
@@ -757,13 +771,13 @@ test('shoppers can remove a query and a sort independently of stock filters',asy
  await search.press('Enter');
  await page.getByLabel('Sort products').selectOption('price-desc');
  await page.locator('.sv-refine-filters summary').click();
- await page.getByLabel('Available for COD').check();
+ await page.getByLabel('In stock').check();
  await expect(cards(page)).toHaveCount(1);
  await page.getByRole('button',{name:'Remove search filter'}).click();
  await expect(cards(page)).toHaveText(['Fixture Oud','Fixture Rose']);
  await page.getByRole('button',{name:'Reset sort order'}).click();
  await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
- await expect(page.getByLabel('Available for COD')).toBeChecked();
+ await expect(page.getByLabel('In stock')).toBeChecked();
 });
 
 test('unsupported PIN offers help and clears feedback when edited',async({page})=>{
@@ -842,7 +856,7 @@ test('filtered links survive reload, Back and clear without losing the selected 
  await page.getByLabel('Sort products').selectOption('price-desc');
  await page.locator('.sv-refine-filters summary').click();
  await page.getByLabel('Available pack',{exact:true}).selectOption('3 ml');
- await page.getByLabel('Available for COD').check();
+ await page.getByLabel('In stock').check();
  await page.locator('.sv-price-range input').last().fill('220');
  await expect(page).toHaveURL(/#shop\?category=Floral&pack=3\+ml&sort=price-desc&cod=1&max=220$/);
  const original=page.url();
@@ -957,4 +971,73 @@ test('mobile gallery reserves the original for zoom and desktop offers a sharper
  await page.getByRole('button',{name:'Reset zoom'}).click();
  await page.setViewportSize({width:1366,height:900});
  await expect(cover).toHaveAttribute('srcset',/SV-001\.webp 768w$/);
+});
+
+test('exact product codes agree in suggestions and catalogue, even with a shared suffix',async({page})=>{
+ const products=[{...items[0],code:'SV-001'}, {...items[1],code:'SV-AG-001'}, {...items[1],name:'Water',code:'SV-RW-001'}];
+ await page.route('**/api/products',r=>r.fulfill({json:{items:products}}));
+ await shop(page);
+ const search=page.getByRole('combobox',{name:'Search all products'});
+ for(const query of ['SV-001','sv001','SV 001']){
+  await search.fill(query);
+  await expect(page.getByRole('listbox',{name:'Matching products'}).getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('listbox',{name:'Matching products'}).getByRole('option')).toContainText('Fixture Rose');
+  await expect(cards(page)).toHaveText(['Fixture Rose']);
+ }
+ await search.press('Enter');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+});
+
+test('typed sizes select the matching pack through filtering, reload and keyboard search',async({page})=>{
+ const rose={...items[0],sizes:['3 ml','12 ml'],prices:{'3 ml':150,'12 ml':580},availability:{'3 ml':true,'12 ml':true},maxOrderQuantity:{'3 ml':3,'12 ml':2}};
+ await page.route('**/api/products',r=>r.fulfill({json:{items:[rose,{...items[1],name:'Rose mist'}]}}));
+ await page.goto('/#shop');
+ const input=page.getByRole('combobox',{name:'Search all products'});
+ await input.fill('rose 12 ml');
+ await expect(cards(page)).toHaveText(['Fixture Rose']);
+ await expect(page.locator('.sv-tile .tile-price')).toContainText('₹580');
+ await expect(page.getByRole('listbox',{name:'Matching products'}).getByRole('option')).toContainText('12 ml');
+ await input.press('Enter');
+ await expect(page).toHaveURL(/#shop\?q=rose&pack=12\+ml$/);
+ await page.reload();
+ await expect(cards(page).getByRole('link')).toHaveAttribute('href','/product/TEST-ROSE?pack=12+ml');
+ await page.getByRole('button',{name:'Remove pack filter'}).click();
+ await expect(cards(page)).toHaveCount(2);
+ await input.fill('rose 12ml');
+ await expect(page.getByRole('listbox',{name:'Matching products'}).getByRole('option')).toHaveCount(1);
+ await input.press('ArrowDown');
+ await input.press('Enter');
+ await expect(page.locator('.modal-price')).toContainText('₹580');
+ await input.fill('rose 3ml');
+ await expect(page.getByRole('listbox',{name:'Matching products'}).getByRole('option',{name:/Fixture Rose/})).toBeVisible();
+ await page.getByRole('listbox',{name:'Matching products'}).getByRole('option',{name:/Fixture Rose/}).click();
+ await expect(page.locator('.modal-price')).toContainText('₹150');
+ await expect(page).toHaveURL(/TEST-ROSE\?pack=3\+ml$/);
+});
+
+test('saved stock filters never confirm delivery without a PIN quote',async({page})=>{
+ await page.goto('/#shop?cod=1');
+ await expect(cards(page)).toHaveText(['Fixture Rose','Fixture Oud']);
+ await page.locator('.sv-refine-filters summary').click();
+ const stock=page.getByRole('checkbox',{name:'In stock',exact:true});
+ await expect(stock).toBeChecked();
+ await expect(stock).toHaveAccessibleDescription(/Check your PIN/);
+ await expect(page.locator('.collection-tools')).not.toContainText('Available for COD');
+ await expect(page.getByRole('button',{name:'Remove stock filter'})).toHaveText('In stock ×');
+});
+
+test('stick and cone links stay distinct, and a removed size cannot be shared as a different pack',async({page})=>{
+ const product={...base,code:'SV-DB-001',name:'Dhoop',category:'Dhoop Batti',sizes:['20 sticks','20 cones'],
+  prices:{'20 sticks':100,'20 cones':95},availability:{'20 sticks':true,'20 cones':true},maxOrderQuantity:{'20 sticks':2,'20 cones':2}};
+ await page.route('**/api/products',r=>r.fulfill({json:{items:[product]}}));
+ await page.goto('/product/SV-DB-001?pack=40+sticks');
+ await expect(page.getByText(/This pack is no longer listed/)).toBeVisible();
+ await expect(page.getByLabel('Share this product',{exact:true})).toHaveCount(0);
+ for(const unit of ['sticks','cones']){
+  await page.getByRole('button',{name:'20 '+unit,exact:true}).click();
+  const url=new URL('/product/SV-DB-001?pack=20+'+unit,page.url());
+  await expect(page.getByLabel('Share this product',{exact:true})).toHaveValue(url.href);
+  await page.goto(url.href);
+  await expect(page.locator('.modal-price')).toContainText('20 '+unit);
+ }
 });
