@@ -11,14 +11,24 @@ export function visibleStartingPrice(product) {
   return prices.length ? Math.min(...prices) : null;
 }
 
-export function availableForCOD(product) {
-  if (product?.showPrice !== true || product?.trackInventory !== true) return false;
-  return (product.sizes || []).some(size =>
-    product.availability?.[size] === true &&
-    typeof product.prices?.[size] === "number" &&
-    Number.isFinite(product.prices[size]) && product.prices[size] > 0
-  );
+// Inventory, price and order limits determine stock. Delivery requires a separate PIN quote.
+export function hasStock(product) {
+ return !!lowestPack(product);
 }
+
+// Keep the raw input intact while typing. Use the same pack constraint for
+// suggestions, card prices, deep links and the removable filter on submission.
+export function withSearchPack(filters) {
+ const query=filters.search||"";
+ const sizes=[...query.matchAll(/(?:^|\s)(\d{1,5})[\s-]*(ml|sticks?|cones?)(?=\s|$)/gi)];
+ if(sizes.length!==1)return filters;
+ const [token,amount,unit]=sizes[0];
+ const suffix=unit.toLowerCase().replace(/^(stick|cone)$/,"$1s");
+ const search=query.replace(token," ").trim().replace(/\s+/g," ");
+ return {...filters,search,pack:amount+" "+suffix};
+}
+
+const compactCode=value=>String(value||"").toLowerCase().replace(/[\s_-]+/g,"");
 
 export function matchesSearch(product,query){
  const normalize=value=>String(value).toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
@@ -37,12 +47,17 @@ export function matchesCategory(product,category){
  return category==="All"||(category==="Attar"?isAttarCategory(product.category):product.category===category);
 }
 
-export function discoverProducts(products, { category = "All", search = "", sort = "default", pack = "", codOnly = false, minPrice = "", maxPrice = "" } = {}) {
+export function discoverProducts(products,filters={}) {
+  const {category="All",search="",sort="default",pack="",codOnly=false,minPrice="",maxPrice=""}=withSearchPack(filters);
   const term = String(search).trim().toLocaleLowerCase();
+  // Resolve a complete code before word matching. SV-001 must not match SV-AG-001.
+  const code=compactCode(term);
+  const exact=code&&(products.find(p=>p.code?.toLowerCase()===term)||
+    products.find(p=>compactCode(p.code)===code));
   const restrictPack = !!pack || minPrice !== "" || maxPrice !== "";
   const prices = new Map();
-  const filtered = products.filter(product => {
-    if (!matchesCategory(product,category) || (codOnly && !availableForCOD(product)) || !matchesSearch(product,term)) return false;
+  const filtered = (exact?[exact]:products).filter(product => {
+    if (!matchesCategory(product,category) || (codOnly && !hasStock(product)) || (!exact && !matchesSearch(product,term))) return false;
     const size = restrictPack ? lowestPack(product,{pack,minPrice,maxPrice}) : "";
     if (restrictPack && !size) return false;
     prices.set(product,size ? product.prices[size] : visibleStartingPrice(product));

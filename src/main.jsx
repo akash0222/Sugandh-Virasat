@@ -28,7 +28,7 @@ function DeferredReviews({children,reserve=false}){
 const OrderTracking=React.lazy(()=>import("./OrderTracking.jsx"));
 const MyOrders=React.lazy(()=>import("./MyOrders.jsx"));
 const CustomerAccount=React.lazy(()=>import("./CustomerAccount.jsx"));
-import {availableForCOD,visibleStartingPrice,matchesCategory} from "./catalogue-discovery.js";
+import {hasStock,withSearchPack,visibleStartingPrice,matchesCategory} from "./catalogue-discovery.js";
 import {sanitizeCodes,toggleWishlist,recordView,resolveCodes,RECENT_LIMIT} from "./customer-collections.js";
 import {Campaign,Categories,ShopCard} from "./CompactShop.jsx";
 import "./style.css";
@@ -161,9 +161,9 @@ function ProductDeliveryCheck({subtotal,shippingPolicy,question,children}){
  {children({blocked:result?.available===false,checking:pending,changePin})}
  </>
 }
-function ShareProduct({code}){
+function ShareProduct({code,pack}){
  const [message,setMessage]=useState("");
- const url=location.origin+productPath(code);
+ const url=location.origin+productPath(code,pack);
  async function copy(){
   try{await navigator.clipboard.writeText(url);setMessage("Link copied")}
   catch{document.getElementById("sv-product-share-url").select();setMessage("Link selected. Copy it to share.")}
@@ -210,7 +210,8 @@ React.useLayoutEffect(()=>{try{localStorage.setItem("sv_wishlist",JSON.stringify
 useEffect(()=>{try{localStorage.setItem("sv_recent",JSON.stringify(recent))}catch{}},[recent]);
 useEffect(()=>{const sync=()=>{try{setWishlist(sanitizeCodes(JSON.parse(localStorage.getItem("sv_wishlist")||"[]")))}catch{}};window.addEventListener("sv-wishlist-sync",sync);return()=>window.removeEventListener("sv-wishlist-sync",sync)},[]);
 const [filters,setFilters]=useState(()=>readShopFilters(location));
-const {category,search,pack:packFilter}=filters;
+const {category,search}=filters;
+const searchFilters=withSearchPack(page==="shop"?filters:{search});
 const lastUrl=useRef("");
 const [bestSellerCodes,setBestSellerCodes]=useState([]);
 const [businessInfo,setBusinessInfo]=useState(null);
@@ -221,7 +222,7 @@ const [storeConfig,setStoreConfig]=useState(null),[storeConfigState,setStoreConf
 const [products,setProducts]=useState([]),[catalogueState,setCatalogueState]=useState("loading"),[cart,setCart]=useState(()=>{try{return validateCart(JSON.parse(sessionStorage.getItem("sv_cart")||"[]"))}catch{return []}}),[menu,setMenu]=useState(false);
 
 const packOptions=useMemo(()=>[...new Set(products.flatMap(sellableSizes))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})),[products]);
-const activePack=packOptions.includes(packFilter)?packFilter:"";
+const activePack=packOptions.includes(searchFilters.pack)?searchFilters.pack:"";
 useEffect(()=>{
  if(page==="admin")return;
  const controller=new AbortController();
@@ -329,7 +330,7 @@ useEffect(()=>{
  window.addEventListener("scroll",scroll,{passive:true});
  return()=>window.removeEventListener("scroll",scroll);
 },[]);
-const orderableProducts=products.filter(availableForCOD);
+const orderableProducts=products.filter(hasStock);
 // Preserve delivered-order ranking while omitting duplicates and sold-out items.
 const actualBestSellers=[...new Set(bestSellerCodes)]
  .map(code=>orderableProducts.find(p=>p.code===code))
@@ -361,7 +362,11 @@ const catalogueNotice=loadingCatalogue?<p role="status" className="section-block
  <button type="button" className="btn" onClick={()=>setCatalogueAttempt(v=>v+1)}>Retry loading products</button></div>;
 function choose(p,pack){
  setMenu(false);
- if(selected?.code===p.code){window.scrollTo(0,0);return}
+ if(selected?.code===p.code){
+  if(pack&&pack!==size){setSize(pack);setProductQty(1)}
+  window.scrollTo(0,0);
+  return;
+ }
  location.hash=productPath(p.code,pack).slice(1);
 }
 const rate=unitPrice(size,publicPrice(selected,size));
@@ -419,7 +424,7 @@ return <div className={"site"+(page==="admin"?" sv-admin-site":"")}>{page!=="adm
  const main=document.getElementById("sv-main");
  main.focus({preventScroll:true});
  main.scrollIntoView({block:"start"});
-}}>Skip to main content</button>{storeConfig?.orderMode==="testing"?<div className="top" role="status">Testing only · Orders will not be shipped</div>:homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home"><img className="brand-icon" src="/favicon.svg?v=sv1" alt="" width="30" height="40" style={{width:"0.81em",height:"1.08em",flexShrink:0}}/><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} setQuery={search=>updateFilters({...filters,search})} choose={p=>{setMenu(false);choose(p)}} submit={()=>openShop({search:search.trim()})}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+(wishlist.length===1?" saved product":" saved products")} title="Wishlist"><Icon name="heart"/> <span className="sv-header-label">Wishlist</span><span className="sv-header-count">{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+(cartUnits(cart)===1?" unit":" units")} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span className="sv-header-label">Bag</span><span className="sv-header-count">{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
+}}>Skip to main content</button>{storeConfig?.orderMode==="testing"?<div className="top" role="status">Testing only · Orders will not be shipped</div>:homeContent.announcement.enabled&&homeContent.announcement.text&&<div className="top" role="status">{homeContent.announcement.text}</div>}<header className={"site-header"+(compact?" scrolled":"")}><a className="brand" href="#home"><img className="brand-icon" src="/favicon.svg?v=sv1" alt="" width="30" height="40" style={{width:"0.81em",height:"1.08em",flexShrink:0}}/><span>SUGANDH VIRASAT<small>HERITAGE FRAGRANCES</small></span></a><button className="mobile menu-trigger" type="button" aria-expanded={menu} aria-controls="public-nav" onClick={()=>setMenu(!menu)}><Icon name={menu?"close":"menu"}/>{menu?"Close":"Menu"}</button><Search products={products} query={search} filters={searchFilters} setQuery={search=>updateFilters({...filters,search})} choose={choose} submit={()=>openShop({...searchFilters,search:searchFilters.search.trim()})}/><div className="sv-header-shortcuts"><a href="#wishlist" aria-label={"Wishlist, "+wishlist.length+(wishlist.length===1?" saved product":" saved products")} title="Wishlist"><Icon name="heart"/> <span className="sv-header-label">Wishlist</span><span className="sv-header-count">{wishlist.length}</span></a><a href="#cart" aria-label={"Shopping bag, "+cartUnits(cart)+(cartUnits(cart)===1?" unit":" units")} title="Shopping bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span className="sv-header-label">Bag</span><span className="sv-header-count">{cartUnits(cart)}</span></a></div><nav id="public-nav" className={menu?"open":""} aria-label="Main navigation" onClick={e=>{
  const details=e.target.closest("details");
  e.currentTarget.querySelectorAll("details[open]").forEach(d=>{if(d!==details||e.target.closest("a"))d.open=false});
  if(e.target.closest("a"))setMenu(false);
@@ -460,7 +465,7 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 {products.length>0&&<DeferredReviews><ReviewHighlights products={products}/></DeferredReviews>}
 <section className="sv-retail-editorial"><div className="sv-retail-editorial-art sv-editorial-collection"><CloudCampaignMedia kind="heritage"><img src="/campaign/atelier-heritage.webp" {...(import.meta.env.PROD?{srcSet:"/campaign/atelier-heritage-480.webp 480w, /campaign/atelier-heritage-768.webp 768w, /campaign/atelier-heritage.webp 1120w",sizes:"(max-width:800px) 92vw, 48vw"}:{})} fetchPriority="low" width="1120" height="747" alt="Illustrative Indian fragrance workshop with copper distillation vessels and fresh roses" loading="lazy" decoding="async"/></CloudCampaignMedia></div><div className="sv-palace-story-copy"><h2>Our Kannauj heritage</h2><p>From rose petals to the scent of rain on earth, discover how Kannauj’s attar tradition inspires our fragrances.</p><a href="#about" className="text-link">Our story →</a></div></section>
 </>}
-{page==="shop"&&<ShopCollection filters={filters} update={updateFilters} resetCatalogueFilters={resetCatalogueFilters}
+{page==="shop"&&<ShopCollection filters={searchFilters} update={updateFilters} resetCatalogueFilters={resetCatalogueFilters}
  products={products} packOptions={packOptions} activePack={activePack} card={card} loadingCatalogue={loadingCatalogue} offlineCatalogue={offlineCatalogue}
  retry={()=>setCatalogueAttempt(v=>v+1)} familyDetails={familyDetails} editorialScent={editorialScent} editorialPath={editorialPath} editorialImageProps={editorialImageProps}/>}
 {(page==="home"||page==="shop")&&recentlyViewed.length>0&&<section className="section-block sv-recent-section"><div className="section-intro"><div><h2>Recently <em>viewed.</em></h2></div><button type="button" className="outline" onClick={clearRecent}>Clear history</button></div><p className="sv-recent-note">Your browsing history is saved only in this browser.</p><div className="sv-recent-horizontal" aria-label="Recently viewed products">{recentlyViewed.map(p=><button className="sv-recent-mini" type="button" key={p.code} onClick={()=>choose(p)}><span className="sv-recent-mini-photo"><ProductVisual imageSizes="83px" product={p} photoCodes={photoCodes}/></span><span className="sv-recent-mini-info"><small>{p.category}</small><strong>{p.name}</strong><span>{startingPrice(p)!==null?currency(startingPrice(p)):"Explore details"}</span></span></button>)}</div></section>}
@@ -500,7 +505,7 @@ return <button type="button" className="sv-retail-category" key={item.name} onCl
 <details className="sv-order-guide"><summary>Delivery, returns and product questions</summary>
 <p>Delivery depends on your PIN. Sign in to order and pay on delivery.</p>
 <a href="#shipping-policy">Shipping policy</a><a href="#return-policy">Returns policy</a><a href={questionLink(selected.code,size)}>Ask about ingredients or packaging</a>
-</details></div><div className="sv-product-review-area"><ShareProduct key={"share:"+selected.code} code={selected.code}/><DeferredReviews key={"reviews:"+selected.code} reserve><ProductReviews code={selected.code}/></DeferredReviews></div></section>{products.some(p=>p.category===selected.category&&p.code!==selected.code)&&<section className="sv-product-recommendations"><h2>More in <em>{selected.category}</em></h2><div className="sv-tile-grid">{products.filter(p=>p.category===selected.category&&p.code!==selected.code).slice(0,4).map(card)}</div></section>}</ProductLayout></React.Suspense>:
+</details></div><div className="sv-product-review-area">{!missingPack&&<ShareProduct key={"share:"+selected.code+":"+size} code={selected.code} pack={size}/>}<DeferredReviews key={"reviews:"+selected.code} reserve><ProductReviews code={selected.code}/></DeferredReviews></div></section>{products.some(p=>p.category===selected.category&&p.code!==selected.code)&&<section className="sv-product-recommendations"><h2>More in <em>{selected.category}</em></h2><div className="sv-tile-grid">{products.filter(p=>p.category===selected.category&&p.code!==selected.code).slice(0,4).map(card)}</div></section>}</ProductLayout></React.Suspense>:
  loadingCatalogue?<ProductPlaceholder/>:<div className="empty-feature" role="status"><h1>{offlineCatalogue?"Unable to load product":"Product unavailable"}</h1>
  {offlineCatalogue&&<button className="outline" onClick={()=>setCatalogueAttempt(v=>v+1)}>Try again</button>} <a href="#shop" className="btn">Browse the shop</a></div>}
 </section>}

@@ -1,7 +1,7 @@
 import {localImageProps,viewerImageProps} from "./responsive-images.js";
 import {inspiration} from "./scent-inspiration.js";
 import {productConceptGallery} from "./catalogue-media.js";
-import {matchesSearch} from "./catalogue-discovery.js";
+import {discoverProducts} from "./catalogue-discovery.js";
 import React,{useState,useEffect,useRef,useLayoutEffect} from "react";
 import {attributes} from "../api/merchandising.js";
 const paths={
@@ -27,15 +27,15 @@ export function Support(){
  },[]);
  return <details ref={ref} className="sv-customer-nav support-dropdown" onKeyDown={e=>{if(e.key==="Escape"){ref.current.open=false;ref.current.firstChild.focus()}}}><summary><Icon name="support"/>Customer Support<Icon name="down"/></summary><div className="sv-customer-menu" onClick={()=>ref.current.open=false}><a href="#contact">Contact us</a><a href="#enquiry">Product enquiries</a><a href="#track-order">Track an order</a></div></details>
 }
-export function Search({products,query,setQuery,choose,submit}){
+export function Search({products,query,filters,setQuery,choose,submit}){
  const [open,setOpen]=useState(false),[index,setIndex]=useState(-1);
- const q=query.trim().toLowerCase();
+ const q=filters.search.trim().toLowerCase();
  const rank=p=>{
   const name=p.name.toLowerCase(),code=p.code.toLowerCase();
   if(name===q||code===q)return 0;
   return name.startsWith(q)||code.startsWith(q)?1:2;
  };
- const matches=q?products.filter(p=>matchesSearch(p,q)).sort((a,b)=>rank(a)-rank(b)).slice(0,6):[];
+ const matches=query.trim()?discoverProducts(products,filters).sort((a,b)=>rank(a)-rank(b)).slice(0,6):[];
  const visible=open&&matches.length>0;
  useEffect(()=>{
   if(!visible)return;
@@ -47,14 +47,14 @@ export function Search({products,query,setQuery,choose,submit}){
   const top=option.offsetTop,bottom=top+option.offsetHeight;
   if(top<list.scrollTop)list.scrollTop=top;
   else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight;
- },[visible,index,q]);
- function pick(product){setOpen(false);document.getElementById("sv-global-product-search")?.blur();setIndex(-1);choose(product)}
+ },[visible,index,query]);
+ function pick(product){setOpen(false);document.getElementById("sv-global-product-search")?.blur();setIndex(-1);choose(product,filters.pack)}
  return <form className="sv-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setOpen(false);setIndex(-1)}}} onSubmit={e=>{e.preventDefault();if(visible&&matches[index])pick(matches[index]);else{setOpen(false);e.currentTarget.querySelector("input").blur();submit()}}}>
  <Icon name="search"/><input id="sv-global-product-search" type="search" autoComplete="off" aria-label="Search all products" role="combobox" aria-expanded={visible} aria-controls="sv-options" aria-autocomplete="list" aria-activedescendant={visible&&matches[index]?"result-"+index:undefined} placeholder="Search fragrances" value={query} onChange={e=>{setQuery(e.target.value);setOpen(true);setIndex(-1)}} onFocus={()=>{setOpen(true);setIndex(-1)}} onKeyDown={e=>{
  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setOpen(false);setIndex(-1);return}
  if(matches.length&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();setOpen(true);setIndex(i=>e.key==="ArrowDown"?(i+1)%matches.length:i<=0?matches.length-1:i-1)}
  }}/><button type="submit" aria-label="Search products">Search</button>
- <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}{p.category&&!p.name.toLowerCase().endsWith(p.category.toLowerCase())&&<small>{p.category}</small>}</div>)}</div></form>
+ <div id="sv-options" role="listbox" aria-label="Matching products" hidden={!visible}>{matches.map((p,i)=><div role="option" key={p.code} id={"result-"+i} aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(p)}>{p.name}{filters.pack?<small>{filters.pack}</small>:p.category&&!p.name.toLowerCase().endsWith(p.category.toLowerCase())&&<small>{p.category}</small>}</div>)}</div></form>
 }
 export function ProfilePreview({product}){
  const profile=product.scentProfile?.trim()||product.fragranceNotes?.trim()||inspiration(product);

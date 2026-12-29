@@ -43,13 +43,14 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  <option key={size}>{size}</option>)}</select>
  </label>}
  <label className="catalogue-cod-filter">
- <input type="checkbox" checked={codOnly} onChange={e=>setCodOnly(e.target.checked)}/> Available for COD</label>
+ <input type="checkbox" checked={codOnly} onChange={e=>setCodOnly(e.target.checked)} aria-describedby="stock-delivery-note"/> In stock</label>
  <div className="sv-price-range" role="group" aria-label={activePack?activePack+" price range":"Available pack price range"}>
  <label>From ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/>
  </label>
  <label>To ₹<input type="number" inputMode="decimal" min="0" max="10000000" step="0.01" aria-invalid={invalidRange} aria-describedby={invalidRange?"sv-price-error":undefined} placeholder="Any" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/>
  </label>
  </div>
+ <small id="stock-delivery-note">Check your PIN on the product page for cash on delivery.</small>
  </div>
  </details>
  </div>
@@ -59,7 +60,7 @@ export default function ShopCollection({filters,update,resetCatalogueFilters,pro
  {sort!=="default"&&<button type="button" onClick={()=>setSort("default")} aria-label="Reset sort order">{{featured:"Featured first",name:"Name A–Z","price-asc":"Lowest price first","price-desc":"Highest price first"}[sort]} ×</button>}
  {unavailablePack&&<button type="button" onClick={()=>setPackFilter("")} aria-label="Remove unavailable pack">Pack unavailable ×</button>}
  {activePack&&<button type="button" onClick={()=>setPackFilter("")} aria-label="Remove pack filter">{activePack} ×</button>}
- {codOnly&&<button type="button" onClick={()=>setCodOnly(false)} aria-label="Remove COD filter">COD available ×</button>}
+ {codOnly&&<button type="button" onClick={()=>setCodOnly(false)} aria-label="Remove stock filter">In stock ×</button>}
  {minPrice!==""&&<button type="button" onClick={()=>setMinPrice("")} aria-label="Remove minimum price">From ₹{minPrice} ×</button>}
  {maxPrice!==""&&<button type="button" onClick={()=>setMaxPrice("")} aria-label="Remove maximum price">To ₹{maxPrice} ×</button>}
 </div>}
