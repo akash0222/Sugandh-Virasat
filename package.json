@@ -20,7 +20,7 @@
     "helmet": "^9.0.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",
-    "mongodb": "^7.10.0"
+    "mongodb": "^8.0.0"
   },
   "devDependencies": {
     "vite": "8.4.4",
